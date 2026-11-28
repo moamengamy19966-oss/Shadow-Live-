@@ -116,12 +116,9 @@ class VoiceRoomSessionController extends ChangeNotifier {
   // report the presence service's default ticket error as the root cause.
   String get roomVoiceAdmissionDiagnostic => _lastVoiceAdmissionCode;
   static String _safeVoiceAdmissionCode(Object error) {
-    final raw = error is VoiceException
-        ? error.code
-        : error is StateError ? error.message.toString() : 'voice_join_failed';
-    return RegExp(r'^[a-z][a-z0-9_]{0,63}$').hasMatch(raw)
-        ? raw : 'voice_join_failed';
-  }
+  if (error is VoiceException) return '${error.code}: ${error.message}';
+  return error.toString();
+}
 
   VoiceConnectionState get connectionState => _connectionState;
   Map<String, dynamic> get roomArguments =>
