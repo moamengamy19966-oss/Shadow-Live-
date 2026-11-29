@@ -21,3 +21,4 @@
 -keepattributes Signature
 -keepattributes InnerClasses
 -keepattributes EnclosingMethod
+-dontwarn com.google.android.play.core.**
