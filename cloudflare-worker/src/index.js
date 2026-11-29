@@ -243,11 +243,10 @@ async function dispatchRequest(request, env, ctx) {
   }
   if (url.pathname === "/api/room-gift") {
     annotatePressureRequest(request, { action: "sendRoomGift" });
-    return roomGift(request, env, ctx);
-  }if (url.pathname === "/api/voice-session" || url.pathname.startsWith("/api/voice") || url.pathname.startsWith("/voice")) {
-) {
-    return voiceSession(request, env);
-  }
+          }
+      if (url.pathname === "/api/voice-session" || url.pathname.startsWith("/api/voice") || url.pathname.startsWith("/voice")) {
+        return voiceSession(request, env);
+      }
   if (url.pathname === "/api/room-realtime") {
     return roomRealtime(request, env);
   }
