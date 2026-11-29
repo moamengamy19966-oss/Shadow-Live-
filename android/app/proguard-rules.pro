@@ -1,0 +1,2 @@
+-keep class im.zego.** { *; }
+-dontwarn im.zego.**
