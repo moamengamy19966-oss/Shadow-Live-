@@ -18,10 +18,8 @@ Future<void> initializeControlFirebase() async {
     }
   }
 
-  app ??= await Firebase.initializeApp(
-    name: 'shadow-control',
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  app ??= await Firebase.initializeApp();
+
 
   _controlFirebaseApp = app;
   final auth = FirebaseAuth.instanceFor(app: app);
