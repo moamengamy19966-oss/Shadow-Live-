@@ -244,8 +244,8 @@ async function dispatchRequest(request, env, ctx) {
   if (url.pathname === "/api/room-gift") {
     annotatePressureRequest(request, { action: "sendRoomGift" });
     return roomGift(request, env, ctx);
-  }
-  if (url.pathname === "/api/voice-session") {
+  }if (url.pathname === "/api/voice-session" || url.pathname.startsWith("/api/voice") || url.pathname.startsWith("/voice")) {
+) {
     return voiceSession(request, env);
   }
   if (url.pathname === "/api/room-realtime") {
@@ -319,7 +319,10 @@ async function dispatchRequest(request, env, ctx) {
     "/api/economy-control": "economy-control",
     "/api/gift-catalog": "gift-catalog",
     "/api/gift-economy-config": "gift-economy-config",
-    "/api/recharge-config": "recharge-config",
+     "/api/gifts": "gift-catalog",
+  "/api/gifts/catalog": "gift-catalog",
+  "/gift-catalog": "gift-catalog",
+ "/api/recharge-config": "recharge-config",
     "/api/room-rocket-config": "room-rocket-config",
     "/api/room-rocket": "room-rocket",
     "/api/reward-inventory": "reward-inventory",
