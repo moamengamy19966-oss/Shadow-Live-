@@ -7,12 +7,17 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:186717648805:android:14a40c1aa6cda409b0da4c",
+        "mobilesdk_app_id": "1:186717648805:android:420343fdf17d1279b0da4c",
         "android_client_info": {
-          "package_name": "com.memo.voiceapp"
+          "package_name": "com.memo.shadowlive"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "186717648805-2cfehiot90t7u5090mn3bndjolput87t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCYaTaVwhQppuxIGpGyQ8zWi1QHRl5eJN8"
@@ -20,7 +25,41 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "186717648805-2cfehiot90t7u5090mn3bndjolput87t.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:186717648805:android:14a40c1aa6cda409b0da4c",
+        "android_client_info": {
+          "package_name": "com.memo.voiceapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "186717648805-2cfehiot90t7u5090mn3bndjolput87t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCYaTaVwhQppuxIGpGyQ8zWi1QHRl5eJN8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "186717648805-2cfehiot90t7u5090mn3bndjolput87t.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
