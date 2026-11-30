@@ -342,7 +342,10 @@ async function dispatchRequest(request, env, ctx) {
         return agencyPackages(request, env);
       }
       if (url.pathname.startsWith("/api/inventory") || url.pathname.startsWith("/api/my-items") || url.pathname.startsWith("/api/items")) {
-        return economyRouter(request, env, "reward-inventory");
+        return economyRouter(request, env, "reward-inventory");  
+      }
+        if (url.pathname.includes("gift") && !url.pathname.includes("catalog") && !url.pathname.includes("config")) {
+        return roomGift(request, env);
       }
   annotatePressureRequest(request, { action: "route_not_found" });
   return json(request, env, { ok: false, code: "route_not_found" }, 404);
