@@ -332,7 +332,15 @@ async function dispatchRequest(request, env, ctx) {
     annotatePressureRequest(request, { action: economyAliases[url.pathname] });
     return economyRouter(request, env, economyAliases[url.pathname]);
   }
-
+      if (url.pathname.startsWith("/api/vip") || url.pathname.startsWith("/vip")) {
+        return vipActions(request, env);
+      }
+      if (url.pathname.startsWith("/api/agency")) {
+        return agencyPackages(request, env);
+      }
+      if (url.pathname.startsWith("/api/inventory") || url.pathname.startsWith("/api/my-items") || url.pathname.startsWith("/api/items")) {
+        return economyRouter(request, env, "reward-inventory");
+      }
   annotatePressureRequest(request, { action: "route_not_found" });
   return json(request, env, { ok: false, code: "route_not_found" }, 404);
 }
