@@ -193,6 +193,9 @@ async function dispatchRequest(request, env, ctx) {
   if (url.pathname === "/api/wallet-actions") {
     return walletActions(request, env);
   }
+   if (url.pathname !== "/" && url.pathname !== "/health" && !url.pathname.startsWith("/api/")) {
+    url.pathname = "/api" + (url.pathname.startsWith("/") ? url.pathname : "/" + url.pathname);
+  }
   if (url.pathname === "/api/vip") {
     annotatePressureRequest(request, { action: "vip" });
     return vipActions(request, env);
