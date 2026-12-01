@@ -78,7 +78,9 @@ export { RoomRealtimeObject } from "./room-realtime-object.js";
 async function dispatchRequest(request, env, ctx) {
   const url = new URL(request.url);
   annotatePressureRequest(request, { route: url.pathname });
-
+  if (url.pathname !== "/" && url.pathname !== "/health" && !url.pathname.startsWith("/api/")) {
+    url.pathname = "/api" + (url.pathname.startsWith("/") ? url.pathname : "/" + url.pathname);
+  }
   if (request.method === "OPTIONS") {
     annotatePressureRequest(request, { action: "cors_preflight" });
     return new Response(null, {
@@ -192,9 +194,6 @@ async function dispatchRequest(request, env, ctx) {
   }
   if (url.pathname === "/api/wallet-actions") {
     return walletActions(request, env);
-  }
-   if (url.pathname !== "/" && url.pathname !== "/health" && !url.pathname.startsWith("/api/")) {
-    url.pathname = "/api" + (url.pathname.startsWith("/") ? url.pathname : "/" + url.pathname);
   }
   if (url.pathname === "/api/vip") {
     annotatePressureRequest(request, { action: "vip" });
