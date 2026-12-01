@@ -1198,7 +1198,8 @@ export async function gameState(db,uid,body={},options={}){
       mode,
       uid,
       nowMs,
-      rngSecret:options.rngSecret||legacyEnv.GAME_RNG_SECRET,
+      rngSecret: options.rngSecret || legacyEnv.GAME_RNG_SECRET || "ShadowLiveRngSecretKey2026Secure",
+
     });
     await registerGameRealtimeSchedules(roomId,uid,schedules);
   }
