@@ -15,11 +15,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: |
-          flutter build apk --release \
-          --dart-define=SHADOW_CLOUDFLARE_API_BASE_URL=https://shadow-live.moamengamy19966.workers.dev/api
-          --dart-define=ZEGO_APP_ID=439522878 \
-          --dart-define=ZEGOCLOUD_APP_ID=439522878
+      - run: flutter build apk --release --dart-define="SHADOW_CLOUDFLARE_API_BASE_URL=https://workers.dev" --dart-define="ZEGO_APP_ID=439522878" --dart-define="ZEGOCLOUD_APP_ID=439522878"
       - uses: actions/upload-artifact@v4
         with:
           name: shadow-live-release-apk
