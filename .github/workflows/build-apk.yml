@@ -18,8 +18,8 @@ jobs:
       - env:
           H: shadow-live.moamengamy19966
           D: workers.dev/api
-        run: flutter build apk --release --dart-define=SHADOW_CLOUDFLARE_API_BASE_URL=https://$H.$D --dart-define=ZEGO_APP_ID=439522878 --dart-define=ZEGOCLOUD_APP_ID=439522878
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols --dart-define=SHADOW_CLOUDFLARE_API_BASE_URL=https://$H.$D --dart-define=ZEGO_APP_ID=439522878 --dart-define=ZEGOCLOUD_APP_ID=439522878
       - uses: actions/upload-artifact@v4
         with:
-          name: shadow-live-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: shadow-live-fast-apk
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
