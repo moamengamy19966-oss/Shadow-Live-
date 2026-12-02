@@ -42,7 +42,7 @@ import {
 } from "./mysterious-identity.js";
 
 const REALTIME_TICKET_FIRESTORE_CONCURRENCY = 32;
-const REALTIME_ROOM_CACHE_TTL_MS = 30000;
+const REALTIME_ROOM_CACHE_TTL_MS = 300000;
 const ticketFirestoreLimiter = createAsyncLimiter(REALTIME_TICKET_FIRESTORE_CONCURRENCY);
 const roomAdmissionCache = createAsyncTtlCache({
   ttlMs: REALTIME_ROOM_CACHE_TTL_MS,
