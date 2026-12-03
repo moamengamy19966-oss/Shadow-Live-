@@ -611,19 +611,20 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
                         ),
                       )
                                 else
-              RichText(
+                            RichText(
                 text: _messageSpan(message.text),
                 textDirection: TextDirection.rtl,
               ),
-          ],
+            ],
+          ),
         ),
-      ),
-    ],
-  ),
- ),
-);
-    }          
-              @override
+      ],
+    ),
+    ),
+    ),
+  );
+}
+  @override
   Widget build(BuildContext context) {
     if (widget.roomId.trim().isEmpty) return const SizedBox.shrink();
 
