@@ -620,6 +620,7 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
       ),
     ],
   ),
+ ),
 );
     }          
               @override
