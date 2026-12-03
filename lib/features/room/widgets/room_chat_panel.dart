@@ -531,14 +531,12 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
       gameLevel: message.gameLevel,
       micro: true,
     ),
-    ...message.badges.map(
-      (badgeKey) => RegistryBadge(
-        badgeKey: badgeKey,
-        size: 16,
-      ),
-    ),
-  ],
-),
+     ...message.badges.map(
+   (badgeKey) => RegistryBadge(
+     assetKey: normalizePublicBadgeKey(badgeKey),
+     label: publicBadgeLabel(badgeKey),
+   ),
+ ),
                       ),
                     ),
                     if ((message.replyPreview ?? '').isNotEmpty) ...[
