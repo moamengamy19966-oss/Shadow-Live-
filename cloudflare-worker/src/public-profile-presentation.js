@@ -93,10 +93,7 @@ export async function loadPublicProfilePresentations(
   );
   const boundedConcurrency = Math.max(
     1,
-    Math.min(
-      PUBLIC_PROFILE_PRESENTATION_CONCURRENCY,
-      Number(concurrency || 1),
-    ),
+    Math.min(PUBLIC_PROFILE_PRESENTATION_CONCURRENCY, Number(concurrency || 1)),
   );
   const uids = [...new Set(
     (Array.isArray(uidInputs) ? uidInputs : [])
@@ -107,35 +104,50 @@ export async function loadPublicProfilePresentations(
   const result = new Map();
   if (!uids.length) return result;
 
+  const now = Date.now();
+  const missingUids = [];
+  for (const uid of uids) {
+    const cached = PUBLIC_PROFILE_CACHE.get(uid);
+    if (cached && cached.expiresAt > now) {
+      result.set(uid, cached.value);
+    } else {
+      missingUids.push(uid);
+    }
+  }
+  if (!missingUids.length) return result;
+
+  const cacheSet = (uid, value) => {
+    if (PUBLIC_PROFILE_CACHE.size > 5000) PUBLIC_PROFILE_CACHE.clear();
+    PUBLIC_PROFILE_CACHE.set(uid, {
+      value,
+      expiresAt: Date.now() + PUBLIC_PROFILE_CACHE_TTL_MS,
+    });
+    result.set(uid, value);
+  };
+
   if (
     typeof db?.getAll === "function" &&
     typeof db?.collection === "function"
   ) {
-    const refs = uids.map((uid) => db.collection("public_profiles").doc(uid));
+    const refs = missingUids.map((uid) => db.collection("public_profiles").doc(uid));
     const snapshots = await db.getAll(...refs);
-    for (let index = 0; index < uids.length; index += 1) {
-      const uid = uids[index];
-      result.set(
-        uid,
-        publicProfilePresentation(uid, snapshotData(snapshots[index])),
-      );
+    for (let index = 0; index < missingUids.length; index += 1) {
+      const uid = missingUids[index];
+      cacheSet(uid, publicProfilePresentation(uid, snapshotData(snapshots[index])));
     }
     return result;
   }
-
-  for (let offset = 0; offset < uids.length; offset += boundedConcurrency) {
-    const batch = uids.slice(offset, offset + boundedConcurrency);
+  for (let offset = 0; offset < missingUids.length; offset += boundedConcurrency) {
+    const batch = missingUids.slice(offset, offset + boundedConcurrency);
     const snapshots = await Promise.all(
       batch.map((uid) => readPublicProfileSnapshot(db, uid)),
     );
     for (let index = 0; index < batch.length; index += 1) {
       const uid = batch[index];
-      result.set(
-        uid,
-        publicProfilePresentation(uid, snapshotData(snapshots[index])),
-      );
+      cacheSet(uid, publicProfilePresentation(uid, snapshotData(snapshots[index])));
     }
   }
+
   return result;
 }
 
