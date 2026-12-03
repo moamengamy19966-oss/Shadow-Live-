@@ -51,6 +51,9 @@ function snapshotData(snapshot) {
   return snapshot.data || {};
 }
 
+const PUBLIC_PROFILE_CACHE = new Map();
+const PUBLIC_PROFILE_CACHE_TTL_MS = 120000;
+
 export async function loadPublicProfilePresentation(
   db,
   uidInput,
@@ -58,8 +61,22 @@ export async function loadPublicProfilePresentation(
 ) {
   const uid = clean(uidInput);
   if (!uid) return publicProfilePresentation("", {});
+  if (!transaction) {
+    const cached = PUBLIC_PROFILE_CACHE.get(uid);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value;
+    }
+  }
   const snapshot = await readPublicProfileSnapshot(db, uid, transaction);
-  return publicProfilePresentation(uid, snapshotData(snapshot));
+  const result = publicProfilePresentation(uid, snapshotData(snapshot));
+  if (!transaction) {
+    if (PUBLIC_PROFILE_CACHE.size > 5000) PUBLIC_PROFILE_CACHE.clear();
+    PUBLIC_PROFILE_CACHE.set(uid, {
+      value: result,
+      expiresAt: Date.now() + PUBLIC_PROFILE_CACHE_TTL_MS,
+    });
+  }
+  return result;
 }
 
 export async function loadPublicProfilePresentations(
