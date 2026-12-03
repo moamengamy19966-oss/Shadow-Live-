@@ -5,6 +5,19 @@ export const PUBLIC_PROFILE_PRESENTATION_CONCURRENCY = 8;
 
 export function publicProfilePresentation(uidInput, data = {}) {
   const uid = clean(uidInput);
+  const effectiveVipLevel = Math.max(
+    0,
+    Math.min(
+      10,
+      Number(data.effectiveVipLevel ?? data.vipLevel ?? 0) || 0,
+    ),
+  );
+  const rawBadges = Array.isArray(data.badges)
+    ? data.badges
+    : Array.isArray(data.publicBadges)
+      ? data.publicBadges
+      : [];
+  const badges = [...new Set(rawBadges.map(clean).filter(Boolean))];
   return {
     uid,
     publicId: clean(data.publicId) || null,
@@ -24,16 +37,14 @@ export function publicProfilePresentation(uidInput, data = {}) {
       Math.max(0, Number(data.activeProfileFrameExpiresAtMs || 0)),
     activeProfileFramePermanent:
       data.activeProfileFramePermanent === true,
-    effectiveVipLevel: Math.max(
-      0,
-      Math.min(
-        10,
-        Number(data.effectiveVipLevel ?? data.vipLevel ?? 0) || 0,
-      ),
-    ),
+    vipLevel: effectiveVipLevel,
+    effectiveVipLevel,
+    wealthLevel: Math.max(0, Number(data.wealthLevel || 0) || 0),
+    attractionLevel: Math.max(0, Number(data.attractionLevel || 0) || 0),
+    gameLevel: Math.max(0, Number(data.gameLevel || 0) || 0),
+    badges,
   };
 }
-
 async function readPublicProfileSnapshot(db, uid, transaction = null) {
   if (typeof db?.get === "function") {
     return db.get("public_profiles/" + uid, transaction);
