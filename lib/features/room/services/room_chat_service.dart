@@ -15,7 +15,8 @@ class RoomChatMessage {
     this.wealthLevel = 0,
     this.attractionLevel = 0,
     this.gameLevel = 0,
-    this.mysteriousMode = false,
+ this.badges = const [],
+   this.mysteriousMode = false,
     this.mysteriousId = '',
     required this.text,
     required this.mentionUids,
@@ -52,6 +53,7 @@ class RoomChatMessage {
   final String publicId;
   final int wealthLevel;
   final int attractionLevel;
+final List<String> badges;
   final int gameLevel;
   final bool mysteriousMode;
   final String mysteriousId;
@@ -95,7 +97,13 @@ class RoomChatMessage {
       activeProfileFramePermanent:
           data['activeProfileFramePermanent'] == true,
       publicId: (data['publicId'] ?? '').toString(),
-      wealthLevel: (data['wealthLevel'] as num?)?.toInt() ?? 0,
+   badges: data['badges'] is List
+    ? (data['badges'] as List)
+        .map((value) => value.toString().trim())
+        .where((value) => value.isNotEmpty)
+        .toList(growable: false)
+    : const [],
+   wealthLevel: (data['wealthLevel'] as num?)?.toInt() ?? 0,
       attractionLevel: (data['attractionLevel'] as num?)?.toInt() ?? 0,
       gameLevel: (data['gameLevel'] as num?)?.toInt() ?? 0,
       mysteriousMode: data['mysteriousMode'] == true,
