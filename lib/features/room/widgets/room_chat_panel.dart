@@ -525,10 +525,11 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
           ),
         ),
       ),
-    UserLevelBadges.fromLevels(
+          UserLevelBadges.fromLevels(
       wealthLevel: message.wealthLevel,
       attractionLevel: message.attractionLevel,
       gameLevel: message.gameLevel,
+      onTap: (_) {},
       micro: true,
     ),
      ...message.badges.map(
