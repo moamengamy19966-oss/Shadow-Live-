@@ -800,16 +800,14 @@ function roomResponse(roomId,data){
     visibility:clean(data.visibility||"public"),
     isHidden:data.isHidden===true||clean(data.visibility)==="hidden",
     passwordProtected:clean(data.visibility)==="password",
-    roomImageUrl:clean(data.roomImageUrl||data.coverImageUrl||data.imageUrl),
+        roomImageUrl:clean(data.roomImageUrl||data.coverImageUrl||data.imageUrl||data.ownerProfileImageUrl||data.hostProfileImageUrl),
     roomImageObjectId:clean(data.roomImageObjectId||data.coverImageObjectId),
-    coverImageUrl:clean(data.coverImageUrl||data.roomImageUrl||data.imageUrl),
+    coverImageUrl:clean(data.coverImageUrl||data.roomImageUrl||data.imageUrl||data.ownerProfileImageUrl||data.hostProfileImageUrl),
     coverImageObjectId:clean(data.coverImageObjectId||data.roomImageObjectId),
     onlineCount:Math.max(0,Number(data.onlineCount||data.participantsCount||0)),
     level:Math.max(1,Number(data.level||1)),
     isActive:data.isActive!==false,
-  };
-}
-
+  }
 async function openPersonalRoom(db,uid,{forceAgency=false}={}){
   const roomId="personal_"+uid;
   const roomRef=db.collection("rooms").doc(roomId);
@@ -2343,12 +2341,12 @@ export async function roomSeatAction(db,uid,body){
         ...seat,
         index:seatIndex,
         uid,
-        displayName:mysteriousActive
-          ?"الشخص الغامض"
-          :String(profile.displayName||profile.username||"مستخدم Shadow Live"),
-        profileImageUrl:mysteriousActive
-          ?""
-          :String(profile.profileImageUrl||""),
+             displayName:mysteriousActive
+       ?"الشخص الغامض"
+       :clean(profile.displayName||profile.username||actor.displayName||actor.username||"مستخدم Shadow Live"),
+     profileImageUrl:mysteriousActive
+       ?""
+       :clean(profile.profileImageUrl||profile.photoUrl||actor.profileImageUrl||actor.photoUrl||actor.avatarUrl),
         mysteriousMode:mysteriousActive,
         mysteriousId,
         muted:seat.muteLocked===true||!keepMicActive,
@@ -4829,7 +4827,9 @@ async function roomBootstrap(db,decoded,body){
   }
 
   const roomData={
-    ...roomResponse(roomId,room),
+  ...roomResponse(roomId,room),
+  roomImageUrl:clean(roomResponse(roomId,room).roomImageUrl||ownerProfile.profileImageUrl),
+  coverImageUrl:clean(roomResponse(roomId,room).coverImageUrl||ownerProfile.profileImageUrl),
     // Transient bootstrap-only snapshot. Not written to rooms/{roomId}.
     ...(battle?{starBattleState:{
       id:battle.id,
