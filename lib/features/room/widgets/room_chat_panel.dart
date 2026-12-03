@@ -616,7 +616,8 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
     ],
   ),
 );
-  @override
+              }
+              @override
   Widget build(BuildContext context) {
     if (widget.roomId.trim().isEmpty) return const SizedBox.shrink();
 
