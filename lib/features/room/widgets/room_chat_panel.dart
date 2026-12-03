@@ -459,87 +459,91 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
                     ),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-  Wrap(
-  spacing: 4,
-  runSpacing: 3,
-  crossAxisAlignment: WrapCrossAlignment.center,
-  children: [
-    InkWell(
-      onTap: () => _mention(message),
-      child: Stack(
-        alignment: AlignmentDirectional.centerStart,
-        children: [
-          if (vipNameKey.isNotEmpty)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: .88,
-                  child: CosmeticAssetVisual(
-                    assetKey: vipNameKey,
-                    fit: BoxFit.fill,
+                      Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 4,
+                runSpacing: 3,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  InkWell(
+                    onTap: () => _mention(message),
+                    child: Stack(
+                      alignment: AlignmentDirectional.centerStart,
+                      children: [
+                        if (vipNameKey.isNotEmpty)
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: Opacity(
+                                opacity: .88,
+                                child: CosmeticAssetVisual(
+                                  assetKey: vipNameKey,
+                                  fit: BoxFit.fill,
+                                ),
+                              ),
+                            ),
+                          ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: vipNameKey.isEmpty ? 0 : 7,
+                            vertical: vipNameKey.isEmpty ? 0 : 2,
+                          ),
+                          child: Text(
+                            message.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: mine
+                                  ? const Color(0xFFFFD54A)
+                                  : const Color(0xFF88A5FF),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-            ),
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: vipNameKey.isEmpty ? 0 : 7,
-              vertical: vipNameKey.isEmpty ? 0 : 2,
-            ),
-            child: Text(
-              message.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: mine
-                    ? const Color(0xFFFFD54A)
-                    : const Color(0xFF88A5FF),
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-    if (message.vipLevel > 0)
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFD54A), Color(0xFFFF8F00)],
-          ),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(
-          'VIP ${message.vipLevel}',
-          style: const TextStyle(
-            color: Color(0xFF1A1200),
-            fontSize: 8.5,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ),
-          UserLevelBadges.fromLevels(
-      wealthLevel: message.wealthLevel,
-      attractionLevel: message.attractionLevel,
-      gameLevel: message.gameLevel,
-      onTap: (_) {},
-      micro: true,
-    ),
-     ...message.badges.map(
-   (badgeKey) => RegistryBadge(
-     assetKey: normalizePublicBadgeKey(badgeKey),
-     label: publicBadgeLabel(badgeKey),
-   ),
- ),
+                  if (message.vipLevel > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFD54A), Color(0xFFFF8F00)],
+                        ),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'VIP ${message.vipLevel}',
+                        style: const TextStyle(
+                          color: Color(0xFF1A1200),
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
+                  UserLevelBadges.fromLevels(
+                    wealthLevel: message.wealthLevel,
+                    attractionLevel: message.attractionLevel,
+                    gameLevel: message.gameLevel,
+                    onTap: (_) {},
+                    micro: true,
+                  ),
+                  ...message.badges.map(
+                    (badgeKey) => RegistryBadge(
+                      assetKey: normalizePublicBadgeKey(badgeKey),
+                      label: publicBadgeLabel(badgeKey),
+                    ),
+                  ),
+                ],
+              ),
+
                     if ((message.replyPreview ?? '').isNotEmpty) ...[
                       const SizedBox(height: 5),
                       Container(
@@ -617,7 +621,7 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
     ],
   ),
 );
-              }
+              
               @override
   Widget build(BuildContext context) {
     if (widget.roomId.trim().isEmpty) return const SizedBox.shrink();
