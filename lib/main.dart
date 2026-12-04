@@ -2834,26 +2834,28 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
                               color: seat.occupied
                                   ? const Color(0x998A3DFF)
                                   : const Color(0x33FFFFFF),
-                              width: seat.occupied ? 1.5 : 1,
-                            ),
-                            image: seat.profileImageUrl.isEmpty
-                                ? null
-                                : DecorationImage(
-                                    image: NetworkImage(
-                                      seat.profileImageUrl,
-                                    ),
-                                    fit: BoxFit.cover,
-                                  ),
-                          ),
-                          child: seat.occupied
-                              ? (seat.profileImageUrl.isEmpty
-                                  ? Icon(
-                                      Icons.person_rounded,
-                                      size: compact ? 20 : 24,
-                                      color: Colors.white70,
-                                    )
-                                  : null)
-                              : Icon(
+                                        width: seat.occupied ? 1.5 : 1,
+        ),
+      ),
+      child: seat.occupied
+          ? (seat.mysteriousMode
+              ? const MysteriousIdentityAvatar(diameter: 44)
+              : ProfileAvatarWithFrame(
+                  diameter: compact ? 42 : 48,
+                  userId: seat.uid,
+                  snapshotOnly: true,
+                  backgroundColor: const Color(0xFF251B3F),
+                  placeholderColor: Colors.white70,
+                  fallbackProfile: <String, dynamic>{
+                    'profileImageUrl': seat.profileImageUrl,
+                    'activeProfileFrameAssetKey': seat.frameAssetKey,
+                    'activeProfileFrameImageUrl': seat.frameImageUrl,
+                  },
+                  fallbackIsVisualSnapshot: true,
+                  useVipFallback: true,
+                ))
+          : Icon(
+                      
                                   seat.locked
                                       ? Icons.lock_rounded
                                       : seat.muteLocked
@@ -5867,21 +5869,18 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
                             color: accent.withValues(alpha: .72),
                           ),
                         ),
-                        child: CircleAvatar(
-                          radius: 20.5,
-                          backgroundColor: const Color(0xFF171D2B),
-                          backgroundImage: _roomHeaderImageUrl.isEmpty
-                              ? null
-                              : NetworkImage(_roomHeaderImageUrl),
-                          child: _roomHeaderImageUrl.isEmpty
-                              ? Icon(
-                                  _isOfficialRoom
-                                      ? Icons.shield_rounded
-                                      : Icons.person_rounded,
-                                  color: accent.withValues(alpha: .8),
-                                )
-                              : null,
-                        ),
+                                              child: ProfileAvatarWithFrame(
+                        diameter: 43,
+                        userId: (_roomArguments['ownerUid'] ?? '').toString().trim(),
+                        backgroundColor: const Color(0xFF171D2B),
+                        placeholderColor: accent.withValues(alpha: .8),
+                        fallbackProfile: <String, dynamic>{
+                          'profileImageUrl': _roomHeaderImageUrl.isNotEmpty
+                              ? _roomHeaderImageUrl
+                              : _ownerPhotoUrl,
+                        },
+                        useVipFallback: true,
+                      ),
                       ),
                       if (storeRoomFrame != null && storeRoomFrame.activeNow)
                         Positioned.fill(
