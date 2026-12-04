@@ -57,7 +57,14 @@ class VoiceSeat {
         index: (json['index'] as num?)?.toInt() ?? 0,
         uid: (json['uid'] ?? '').toString(),
         displayName: (json['displayName'] ?? '').toString(),
-        profileImageUrl: (json['profileImageUrl'] ?? '').toString(),
+                profileImageUrl: (json['profileImageUrl'] ??
+                json['avatarUrl'] ??
+                json['photoUrl'] ??
+                json['imageUrl'] ??
+                json['userImageUrl'] ??
+                '')
+            .toString(),
+
         muted: json['muted'] != false,
         locked: json['locked'] == true,
         muteLocked: json['muteLocked'] == true,
