@@ -4951,7 +4951,7 @@ async function setRoomFollow(db,uid,roomId,following){
     }else if(!following&&followSnap.exists){
       tx.delete(followRef);
       count=Math.max(0,count-1);
-      tx.update(roomRef,
+      tx.update(roomRef,{
         followerCount:count,
         updatedAt:FieldValue.serverTimestamp(),
       });
