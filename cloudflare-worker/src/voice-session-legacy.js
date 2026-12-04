@@ -1932,7 +1932,6 @@ async function controlRoomPolicy(db,uid,body){
   }
     return result;
 }
-
 export async function announceRoomEntrance(db,uid,roomId){
 
   if(!/^[A-Za-z0-9_-]{1,180}$/.test(roomId)){
