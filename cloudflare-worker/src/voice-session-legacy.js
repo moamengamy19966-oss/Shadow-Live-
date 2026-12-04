@@ -4915,11 +4915,14 @@ async function roomBootstrap(db,decoded,body){
           progressCoins:0,
           levelThresholdCoins:100000,
           levelContributors:{},
-        },
-    games,
+        },  };
+  return {
+    ok: true,
+    roomId,
+    serverNowMs: Date.now(),
+    room: roomData,
   };
 }
-
 async function setRoomFollow(db,uid,roomId,following){
   if(!/^[A-Za-z0-9_-]{1,180}$/.test(roomId))throw new ApiError("invalid_room_id",400);
   const roomRef=db.collection("rooms").doc(roomId);
@@ -4948,7 +4951,7 @@ async function setRoomFollow(db,uid,roomId,following){
     }else if(!following&&followSnap.exists){
       tx.delete(followRef);
       count=Math.max(0,count-1);
-      tx.update(roomRef,{
+      tx.update(roomRef,
         followerCount:count,
         updatedAt:FieldValue.serverTimestamp(),
       });
@@ -4960,7 +4963,6 @@ async function setRoomFollow(db,uid,roomId,following){
 export default async function handler(req,res){
   if(cors(req,res))return;
   const cfg=config();
-
   if(req.method==="GET"){
     return out(res,200,{
       ok:true,
