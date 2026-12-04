@@ -4956,7 +4956,7 @@ async function setRoomFollow(db,uid,roomId,following){
     return {ok:true,roomId,following,followerCount:count};
   });
 }
-
+   }
 export default async function handler(req,res){
   if(cors(req,res))return;
   const cfg=config();
