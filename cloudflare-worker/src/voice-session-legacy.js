@@ -800,7 +800,10 @@ function roomResponse(roomId,data){
     visibility:clean(data.visibility||"public"),
     isHidden:data.isHidden===true||clean(data.visibility)==="hidden",
     passwordProtected:clean(data.visibility)==="password",
-        roomImageUrl:clean(data.roomImageUrl||data.coverImageUrl||data.imageUrl||data.ownerProfileImageUrl||data.hostProfileImageUrl),
+    imageUrl:clean(data.imageUrl||data.roomImageUrl||data.coverImageUrl||data.ownerProfileImageUrl||data.hostProfileImageUrl),
+    avatarUrl:clean(data.avatarUrl||data.imageUrl||data.roomImageUrl||data.coverImageUrl||data.ownerProfileImageUrl||data.hostProfileImageUrl),
+    ownerProfileImageUrl:clean(data.ownerProfileImageUrl||data.hostProfileImageUrl||data.imageUrl||data.roomImageUrl),
+    roomImageUrl:clean(data.roomImageUrl||data.coverImageUrl||data.imageUrl||data.ownerProfileImageUrl||data.hostProfileImageUrl),
     roomImageObjectId:clean(data.roomImageObjectId||data.coverImageObjectId),
     coverImageUrl:clean(data.coverImageUrl||data.roomImageUrl||data.imageUrl||data.ownerProfileImageUrl||data.hostProfileImageUrl),
     coverImageObjectId:clean(data.coverImageObjectId||data.roomImageObjectId),
@@ -2342,12 +2345,15 @@ export async function roomSeatAction(db,uid,body){
         ...seat,
         index:seatIndex,
         uid,
-             displayName:mysteriousActive
-       ?"الشخص الغامض"
-       :clean(profile.displayName||profile.username||actor.displayName||actor.username||"مستخدم Shadow Live"),
-     profileImageUrl:mysteriousActive
-       ?""
-       :clean(profile.profileImageUrl||profile.photoUrl||actor.profileImageUrl||actor.photoUrl||actor.avatarUrl),
+                     profileImageUrl:mysteriousActive
+          ?""
+          :clean(profile.profileImageUrl||profile.photoUrl||actor.profileImageUrl||actor.photoUrl||actor.avatarUrl),
+        avatarUrl:mysteriousActive
+          ?""
+          :clean(profile.profileImageUrl||profile.photoUrl||actor.profileImageUrl||actor.photoUrl||actor.avatarUrl),
+        photoUrl:mysteriousActive
+          ?""
+          :
         mysteriousMode:mysteriousActive,
         mysteriousId,
         muted:seat.muteLocked===true||!keepMicActive,
@@ -4818,29 +4824,20 @@ async function roomBootstrap(db,decoded,body){
           ownerProfile={
             displayName:clean(profile.displayName||profile.username||ownerProfile.displayName),
             profileImageUrl:clean(profile.profileImageUrl||profile.photoUrl||ownerProfile.profileImageUrl),
-            location:clean(profile.location||ownerProfile.location),
-          };
-        }
-      }catch(_){
-        // Owner identity fallback from room metadata is enough for bootstrap.
-      }
-    }
   }
-
   const roomData={
   ...roomResponse(roomId,room),
-  roomImageUrl:clean(roomResponse(roomId,room).roomImageUrl||ownerProfile.profileImageUrl),
-  coverImageUrl:clean(roomResponse(roomId,room).coverImageUrl||ownerProfile.profileImageUrl),
     // Transient bootstrap-only snapshot. Not written to rooms/{roomId}.
     ...(battle?{starBattleState:{
       id:battle.id,
       status:"active",
       scores:starScoreByUid,
     }}:{}),
-    selfVipLevel:actorVipEntitlements.level,
-    canUseVipEmoji:actorVipEntitlements.exclusiveEmoji,
-    vipCustomerService:actorVipEntitlements.vipCustomerService,
-    exclusiveCustomerService:actorVipEntitlements.exclusiveCustomerService,
+      imageUrl:clean(roomResponse(roomId,room).imageUrl||ownerProfile.profileImageUrl),
+  avatarUrl:clean(roomResponse(roomId,room).avatarUrl||ownerProfile.profileImageUrl),
+  ownerProfileImageUrl:clean(roomResponse(roomId,room).ownerProfileImageUrl||ownerProfile.profileImageUrl),
+  roomImageUrl:clean(roomResponse(roomId,room).roomImageUrl||ownerProfile.profileImageUrl),
+  coverImageUrl:clean(roomResponse(roomId,room).coverImageUrl||ownerProfile.profileImageUrl),
     levelGuarantee:actorVipEntitlements.levelGuarantee,
     viewerAgencyId:clean(actor.agencyId),
     viewerAgencyRole:clean(actor.agencyRole),
