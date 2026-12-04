@@ -2353,7 +2353,7 @@ export async function roomSeatAction(db,uid,body){
           :clean(profile.profileImageUrl||profile.photoUrl||actor.profileImageUrl||actor.photoUrl||actor.avatarUrl),
         photoUrl:mysteriousActive
           ?""
-          :
+       :clean(profile.profileImageUrl||profile.photoUrl||actor.profileImageUrl||actor.photoUrl||actor.avatarUrl),
         mysteriousMode:mysteriousActive,
         mysteriousId,
         muted:seat.muteLocked===true||!keepMicActive,
