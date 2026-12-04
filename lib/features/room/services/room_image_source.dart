@@ -15,6 +15,11 @@ String roomSurfaceImageUrl(Map<String, dynamic> room) {
           room['coverImageUrl'],
           room['imageUrl'],
           room['photoUrl'],
+          room['ownerProfileImageUrl'],
+          room['ownerAvatarUrl'],
+          room['hostProfileImageUrl'],
+          room['hostAvatarUrl'],
+          room['avatarUrl'],
         ];
 
   for (final candidate in candidates) {
