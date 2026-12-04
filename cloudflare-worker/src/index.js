@@ -357,7 +357,133 @@ export default {
   async fetch(request, env, ctx) {
     const startedAtMs = Date.now();
     try {
-      const response = await dispatchRequest(request, env, ctx);
+            let response = await dispatchRequest(request, env, ctx);
+      const reqPath = new URL(request.url).pathname;
+      if (
+        response &&
+        response.ok &&
+        (reqPath.includes("voice-session") ||
+          reqPath.includes("/voice") ||
+          reqPath.includes("room-realtime") ||
+          reqPath.includes("/room")) &&
+        (response.headers.get("content-type") || "").includes("application/json")
+      ) {
+        try {
+          const payload = await response.clone().json();
+          if (payload && typeof payload === "object") {
+            const avatarMap = new Map();
+            const collectAvatars = (list) => {
+              if (!Array.isArray(list)) return;
+              for (const item of list) {
+                if (!item || typeof item !== "object") continue;
+                const id = String(item.uid || item.userId || item.id || "").trim();
+                const img = String(
+                  item.profileImageUrl ||
+                    item.avatarUrl ||
+                    item.photoUrl ||
+                    item.imageUrl ||
+                    ""
+                ).trim();
+                if (id && img) avatarMap.set(id, img);
+              }
+            };
+            collectAvatars(payload.members);
+            collectAvatars(payload.participants);
+            collectAvatars(payload.audience);
+            collectAvatars(payload.users);
+            collectAvatars(payload.seats);
+            if (payload.room && typeof payload.room === "object") {
+              collectAvatars(payload.room.members);
+              collectAvatars(payload.room.participants);
+              collectAvatars(payload.room.seats);
+            }
+            if (payload.user && typeof payload.user === "object") {
+              collectAvatars([payload.user]);
+            }
+            if (payload.profile && typeof payload.profile === "object") {
+              collectAvatars([payload.profile]);
+            }
+
+            const patchSeats = (seats) => {
+              if (!Array.isArray(seats)) return;
+              for (const s of seats) {
+                if (!s || typeof s !== "object" || s.mysteriousMode) continue;
+                const suid = String(s.uid || s.userId || "").trim();
+                if (!suid) continue;
+                const resolved =
+                  String(
+                    s.profileImageUrl || s.avatarUrl || s.photoUrl || ""
+                  ).trim() ||
+                  avatarMap.get(suid) ||
+                  "";
+                if (resolved) {
+                  s.profileImageUrl = resolved;
+                  s.avatarUrl = resolved;
+                  s.photoUrl = resolved;
+                }
+              }
+            };
+
+            patchSeats(payload.seats);
+            const roomObj =
+              payload.room && typeof payload.room === "object"
+                ? payload.room
+                : payload.roomId || payload.ownerUid
+                ? payload
+                : null;
+            if (roomObj) {
+              patchSeats(roomObj.seats);
+              const ownerId = String(
+                roomObj.ownerUid || roomObj.hostUid || roomObj.creatorUid || ""
+              ).trim();
+              let roomImg = String(
+                roomObj.roomImageUrl ||
+                  roomObj.coverImageUrl ||
+                  roomObj.imageUrl ||
+                  roomObj.avatarUrl ||
+                  roomObj.ownerProfileImageUrl ||
+                  roomObj.hostProfileImageUrl ||
+                  (ownerId ? avatarMap.get(ownerId) : "") ||
+                  ""
+              ).trim();
+              if (!roomImg && ownerId) {
+                try {
+                  const db = getFirestore();
+                  const [uSnap, pSnap] = await Promise.all([
+                    db.collection("users").doc(ownerId).get(),
+                    db.collection("public_profiles").doc(ownerId).get(),
+                  ]);
+                  const u = uSnap.exists ? uSnap.data() || {} : {};
+                  const p = pSnap.exists ? pSnap.data() || {} : {};
+                  roomImg = String(
+                    p.profileImageUrl ||
+                      p.photoUrl ||
+                      u.profileImageUrl ||
+                      u.photoUrl ||
+                      u.avatarUrl ||
+                      ""
+                  ).trim();
+                } catch (_) {}
+              }
+              if (roomImg) {
+                roomObj.roomImageUrl = roomImg;
+                roomObj.coverImageUrl = roomImg;
+                roomObj.imageUrl = roomImg;
+                roomObj.avatarUrl = roomImg;
+                roomObj.ownerProfileImageUrl = roomImg;
+              }
+            }
+
+            const newHeaders = new Headers(response.headers);
+            newHeaders.delete("content-length");
+            response = new Response(JSON.stringify(payload), {
+              status: response.status,
+              statusText: response.statusText,
+              headers: newHeaders,
+            });
+          }
+        } catch (_) {}
+      }
       recordRequestTelemetry(request, env, response, startedAtMs);
       return response;
     } catch (error) {
