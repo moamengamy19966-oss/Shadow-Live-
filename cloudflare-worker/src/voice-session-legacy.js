@@ -1930,7 +1930,8 @@ async function controlRoomPolicy(db,uid,body){
     try{await setRoomRealtimeVisibilityPolicy(legacyEnv,result.roomId,result.visibility);}
     catch(_){}
   }
-    return result;
+      return result;
+}
 }
 export async function announceRoomEntrance(db,uid,roomId){
 
