@@ -800,17 +800,16 @@ function roomResponse(roomId,data){
     visibility:clean(data.visibility||"public"),
     isHidden:data.isHidden===true||clean(data.visibility)==="hidden",
     passwordProtected:clean(data.visibility)==="password",
-    imageUrl:clean(data.imageUrl||data.roomImageUrl||data.coverImageUrl||data.ownerProfileImageUrl||data.hostProfileImageUrl),
-    avatarUrl:clean(data.avatarUrl||data.imageUrl||data.roomImageUrl||data.coverImageUrl||data.ownerProfileImageUrl||data.hostProfileImageUrl),
-    ownerProfileImageUrl:clean(data.ownerProfileImageUrl||data.hostProfileImageUrl||data.imageUrl||data.roomImageUrl),
-    roomImageUrl:clean(data.roomImageUrl||data.coverImageUrl||data.imageUrl||data.ownerProfileImageUrl||data.hostProfileImageUrl),
+    roomImageUrl:clean(data.roomImageUrl||data.coverImageUrl||data.imageUrl),
     roomImageObjectId:clean(data.roomImageObjectId||data.coverImageObjectId),
-    coverImageUrl:clean(data.coverImageUrl||data.roomImageUrl||data.imageUrl||data.ownerProfileImageUrl||data.hostProfileImageUrl),
+    coverImageUrl:clean(data.coverImageUrl||data.roomImageUrl||data.imageUrl),
     coverImageObjectId:clean(data.coverImageObjectId||data.roomImageObjectId),
     onlineCount:Math.max(0,Number(data.onlineCount||data.participantsCount||0)),
     level:Math.max(1,Number(data.level||1)),
     isActive:data.isActive!==false,
-  }
+  };
+}
+
 async function openPersonalRoom(db,uid,{forceAgency=false}={}){
   const roomId="personal_"+uid;
   const roomRef=db.collection("rooms").doc(roomId);
@@ -1933,11 +1932,10 @@ async function controlRoomPolicy(db,uid,body){
     try{await setRoomRealtimeVisibilityPolicy(legacyEnv,result.roomId,result.visibility);}
     catch(_){}
   }
-      return result;
+  return result;
 }
-}
-export async function announceRoomEntrance(db,uid,roomId){
 
+export async function announceRoomEntrance(db,uid,roomId){
   if(!/^[A-Za-z0-9_-]{1,180}$/.test(roomId)){
     throw new ApiError("invalid_room_id",400);
   }
@@ -2345,15 +2343,12 @@ export async function roomSeatAction(db,uid,body){
         ...seat,
         index:seatIndex,
         uid,
-                     profileImageUrl:mysteriousActive
+        displayName:mysteriousActive
+          ?"الشخص الغامض"
+          :String(profile.displayName||profile.username||"مستخدم Shadow Live"),
+        profileImageUrl:mysteriousActive
           ?""
-          :clean(profile.profileImageUrl||profile.photoUrl||actor.profileImageUrl||actor.photoUrl||actor.avatarUrl),
-        avatarUrl:mysteriousActive
-          ?""
-          :clean(profile.profileImageUrl||profile.photoUrl||actor.profileImageUrl||actor.photoUrl||actor.avatarUrl),
-        photoUrl:mysteriousActive
-          ?""
-       :clean(profile.profileImageUrl||profile.photoUrl||actor.profileImageUrl||actor.photoUrl||actor.avatarUrl),
+          :String(profile.profileImageUrl||""),
         mysteriousMode:mysteriousActive,
         mysteriousId,
         muted:seat.muteLocked===true||!keepMicActive,
@@ -4824,20 +4819,27 @@ async function roomBootstrap(db,decoded,body){
           ownerProfile={
             displayName:clean(profile.displayName||profile.username||ownerProfile.displayName),
             profileImageUrl:clean(profile.profileImageUrl||profile.photoUrl||ownerProfile.profileImageUrl),
+            location:clean(profile.location||ownerProfile.location),
+          };
+        }
+      }catch(_){
+        // Owner identity fallback from room metadata is enough for bootstrap.
+      }
+    }
   }
+
   const roomData={
-  ...roomResponse(roomId,room),
+    ...roomResponse(roomId,room),
     // Transient bootstrap-only snapshot. Not written to rooms/{roomId}.
     ...(battle?{starBattleState:{
       id:battle.id,
       status:"active",
       scores:starScoreByUid,
     }}:{}),
-      imageUrl:clean(roomResponse(roomId,room).imageUrl||ownerProfile.profileImageUrl),
-  avatarUrl:clean(roomResponse(roomId,room).avatarUrl||ownerProfile.profileImageUrl),
-  ownerProfileImageUrl:clean(roomResponse(roomId,room).ownerProfileImageUrl||ownerProfile.profileImageUrl),
-  roomImageUrl:clean(roomResponse(roomId,room).roomImageUrl||ownerProfile.profileImageUrl),
-  coverImageUrl:clean(roomResponse(roomId,room).coverImageUrl||ownerProfile.profileImageUrl),
+    selfVipLevel:actorVipEntitlements.level,
+    canUseVipEmoji:actorVipEntitlements.exclusiveEmoji,
+    vipCustomerService:actorVipEntitlements.vipCustomerService,
+    exclusiveCustomerService:actorVipEntitlements.exclusiveCustomerService,
     levelGuarantee:actorVipEntitlements.levelGuarantee,
     viewerAgencyId:clean(actor.agencyId),
     viewerAgencyRole:clean(actor.agencyRole),
@@ -4915,14 +4917,11 @@ async function roomBootstrap(db,decoded,body){
           progressCoins:0,
           levelThresholdCoins:100000,
           levelContributors:{},
-        },  };
-  return {
-    ok: true,
-    roomId,
-    serverNowMs: Date.now(),
-    room: roomData,
+        },
+    games,
   };
 }
+
 async function setRoomFollow(db,uid,roomId,following){
   if(!/^[A-Za-z0-9_-]{1,180}$/.test(roomId))throw new ApiError("invalid_room_id",400);
   const roomRef=db.collection("rooms").doc(roomId);
@@ -4959,10 +4958,11 @@ async function setRoomFollow(db,uid,roomId,following){
     return {ok:true,roomId,following,followerCount:count};
   });
 }
-   }
+
 export default async function handler(req,res){
   if(cors(req,res))return;
   const cfg=config();
+
   if(req.method==="GET"){
     return out(res,200,{
       ok:true,
