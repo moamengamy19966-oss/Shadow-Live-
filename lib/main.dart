@@ -2843,7 +2843,7 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
               : ProfileAvatarWithFrame(
                   diameter: compact ? 42 : 48,
                   userId: seat.uid,
-                  snapshotOnly: true,
+                  
                   backgroundColor: const Color(0xFF251B3F),
                   placeholderColor: Colors.white70,
                   fallbackProfile: <String, dynamic>{
@@ -4940,12 +4940,25 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
                                     } catch (_) {}
                                   }
 
-                                  if (!mounted) return;
-                                  setState(() {
-                                    _roomArguments = {
-                                      ..._roomArguments,
-                                      ...updatedRoom!,
-                                      if (agencyRoomImageUrl != null)
+                                      final savedCover = isAgencyRoom
+        ? (agencyRoomImageUrl ?? existingCoverImageUrl)
+        : (nextCoverImageUrl ?? '');
+    if (!mounted) return;
+    setState(() {
+      _roomArguments = {
+        ..._roomArguments,
+        if (updatedRoom != null) ...updatedRoom,
+        'name': name,
+        'description': description,
+        'category': isAgencyRoom ? 'وكالة' : (category.isEmpty ? 'دردشة' : category),
+        'tags': tags,
+        'visibility': visibility,
+        'roomImageUrl': savedCover,
+        'coverImageUrl': savedCover,
+        'imageUrl': savedCover,
+      };
+    });
+
                                         'agencyRoomImageUrl':
                                             agencyRoomImageUrl,
                                       if (agencyRoomImageObjectId != null)
