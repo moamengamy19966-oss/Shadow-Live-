@@ -168,7 +168,11 @@ class StarBattleService {
       }, SetOptions(merge: true));
     }
   }
-
+  Future<void> sync(String roomId) async {
+    try {
+      await _post({'action': 'syncStarBattle', 'roomId': roomId});
+    } catch (_) {}
+  }
 
   /// Read the current Top99 only when the player opens or manually
   /// refreshes the sheet; no additional Firestore listener or polling.
