@@ -57,11 +57,28 @@ function mediaHeaders(request, env, object, extension) {
 
 function publicMediaBucket(env) {
   const bucket = env?.USER_STORAGE;
-  if (!bucket || typeof bucket.get !== "function") {
-    throw new Error("r2_not_configured");
+  if (bucket && typeof bucket.get === "function") {
+    return bucket;
   }
-  return bucket;
+  const kv = env?.USER_IMAGES;
+  if (kv && typeof kv.get === "function") {
+    return {
+      async get(key) {
+        const res = await kv.getWithMetadata(clean(key), "arrayBuffer");
+        if (!res || !res.value) return null;
+        return {
+          body: res.value,
+          size: res.value.byteLength,
+          httpMetadata: {
+            contentType: res.metadata?.contentType || "image/jpeg",
+          },
+        };
+      },
+    };
+  }
+  throw new Error("r2_not_configured");
 }
+
 
 export function isPublicMediaScope(scope) {
   return PUBLIC_SCOPES.has(clean(scope));
