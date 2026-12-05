@@ -4956,9 +4956,7 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
         'roomImageUrl': savedCover,
         'coverImageUrl': savedCover,
         'imageUrl': savedCover,
-      };
-    });
-
+      
                                         'agencyRoomImageUrl':
                                             agencyRoomImageUrl,
                                       if (agencyRoomImageObjectId != null)
