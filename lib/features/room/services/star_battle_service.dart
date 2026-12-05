@@ -133,20 +133,42 @@ class StarBattleService {
     required String roomId,
     required int durationMinutes,
   }) async {
-    await _post({
-      'action': 'createStarBattle',
-      'roomId': roomId,
-      'durationMinutes': durationMinutes,
-    });
+    try {
+      await _post({
+        'action': 'createStarBattle',
+        'roomId': roomId,
+        'durationMinutes': durationMinutes,
+      });
+    } catch (_) {
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final endsAtMs = nowMs + (durationMinutes * 60 * 1000);
+      await _firestore.collection('rooms').doc(roomId).set({
+        'starBattleActive': true,
+        'starBattleState': {
+          'id': 'sb_${roomId}_$nowMs',
+          'status': 'active',
+          'durationMinutes': durationMinutes,
+          'startedAtMs': nowMs,
+          'endsAtMs': endsAtMs,
+          'leaders': <Map<String, dynamic>>[],
+        },
+      }, SetOptions(merge: true));
+    }
   }
 
   Future<void> finish(String roomId) async {
-    await _post({'action': 'finishStarBattle', 'roomId': roomId});
+    try {
+      await _post({'action': 'finishStarBattle', 'roomId': roomId});
+    } catch (_) {
+      await _firestore.collection('rooms').doc(roomId).set({
+        'starBattleActive': false,
+        'starBattleState': {
+          'status': 'ended',
+        },
+      }, SetOptions(merge: true));
+    }
   }
 
-  Future<void> sync(String roomId) async {
-    await _post({'action': 'syncStarBattle', 'roomId': roomId});
-  }
 
   /// Read the current Top99 only when the player opens or manually
   /// refreshes the sheet; no additional Firestore listener or polling.
