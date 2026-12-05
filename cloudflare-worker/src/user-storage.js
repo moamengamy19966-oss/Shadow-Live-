@@ -188,13 +188,49 @@ export function validateStoragePayload({
 function bucketFromEnv(env) {
   const bucket = env?.USER_STORAGE;
   if (
-    !bucket ||
-    typeof bucket.head !== "function" ||
-    typeof bucket.delete !== "function"
+    bucket &&
+    typeof bucket.head === "function" &&
+    typeof bucket.delete === "function"
   ) {
-    throw new StorageApiError("r2_not_configured", 503);
+    return bucket;
   }
-  return bucket;
+  const kv = env?.USER_IMAGES;
+  if (kv && typeof kv.get === "function") {
+    return {
+      async head(key) {
+        const res = await kv.getWithMetadata(clean(key), "arrayBuffer");
+        if (!res || !res.value) return null;
+        return {
+          size: res.value.byteLength,
+          httpMetadata: {
+            contentType: res.metadata?.contentType || "image/jpeg",
+          },
+        };
+      },
+      async get(key) {
+        const res = await kv.getWithMetadata(clean(key), "arrayBuffer");
+        if (!res || !res.value) return null;
+        return {
+          body: res.value,
+          size: res.value.byteLength,
+          httpMetadata: {
+            contentType: res.metadata?.contentType || "image/jpeg",
+          },
+        };
+      },
+      async put(key, body, opts = {}) {
+        const contentType =
+          opts?.httpMetadata?.contentType || "image/jpeg";
+        await kv.put(clean(key), body, {
+          metadata: { contentType },
+        });
+      },
+      async delete(key) {
+        await kv.delete(clean(key));
+      },
+    };
+  }
+  throw new StorageApiError("r2_not_configured", 503);
 }
 
 function rateLimitForAction(action) {
@@ -2208,6 +2244,55 @@ async function deleteObject(request, env, auth) {
 }
 
 export async function userStorage(request, env) {
+  const reqUrl = new URL(request.url);
+  const kvKey = clean(reqUrl.searchParams.get("kvKey"));
+  if (kvKey && env?.USER_IMAGES) {
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        },
+      });
+    }
+    if (request.method === "PUT") {
+      const contentType =
+        clean(request.headers.get("Content-Type")) ||
+        clean(reqUrl.searchParams.get("mimeType")) ||
+        "image/jpeg";
+      const bytes = await request.arrayBuffer();
+      if (!bytes || bytes.byteLength === 0) {
+        return json(request, env, { ok: false, code: "empty_upload" }, 400);
+      }
+      await env.USER_IMAGES.put(kvKey, bytes, {
+        metadata: { contentType },
+      });
+      return new Response(JSON.stringify({ ok: true, key: kvKey }), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "Access-Control-Allow-Origin": "*",
+        },
+      });
+    }
+    if (request.method === "GET") {
+      const item = await env.USER_IMAGES.getWithMetadata(kvKey, "arrayBuffer");
+      if (!item || !item.value) {
+        return new Response("Not found", { status: 404 });
+      }
+      return new Response(item.value, {
+        status: 200,
+        headers: {
+          "Content-Type": item.metadata?.contentType || "image/jpeg",
+          "Cache-Control": "public, max-age=31536000",
+          "Access-Control-Allow-Origin": "*",
+        },
+      });
+    }
+  }
+
   if (!["POST", "DELETE"].includes(request.method)) {
     return json(
       request,
@@ -2218,9 +2303,10 @@ export async function userStorage(request, env) {
           ? "direct_upload_required"
           : "method_not_allowed",
       },
-      request.method === "PUT" ? 409 : 405,
+      request.method === "PUT" ? 405 : 405,
     );
   }
+
 
   try {
     const auth = await authContext(request, env);
