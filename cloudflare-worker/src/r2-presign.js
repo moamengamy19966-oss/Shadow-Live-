@@ -5,10 +5,18 @@ export const R2_PRESIGN_TTL_SECONDS = 300;
 
 const clean = (value) => String(value ?? "").trim();
 
+function hasR2Config(env) {
+  return Boolean(
+    clean(env?.R2_ACCOUNT_ID) &&
+    clean(env?.R2_ACCESS_KEY_ID) &&
+    clean(env?.R2_SECRET_ACCESS_KEY)
+  );
+}
+
 function requireConfig(env) {
-  const accountId = clean(env?.R2_ACCOUNT_ID);
-  const accessKeyId = clean(env?.R2_ACCESS_KEY_ID);
-  const secretAccessKey = clean(env?.R2_SECRET_ACCESS_KEY);
+  const accountId = clean(env.R2_ACCOUNT_ID);
+  const accessKeyId = clean(env.R2_ACCESS_KEY_ID);
+  const secretAccessKey = clean(env.R2_SECRET_ACCESS_KEY);
   if (!accountId || !accessKeyId || !secretAccessKey) {
     const error = new Error("r2_presign_not_configured");
     error.code = "r2_presign_not_configured";
@@ -38,20 +46,30 @@ function clientFor(env) {
 }
 
 function objectUrl(accountId, key, expiresSeconds) {
-  const url = new URL(
-    `https://${accountId}.r2.cloudflarestorage.com/${R2_BUCKET_NAME}/${encodedKey(key)}`,
-  );
+  const host = accountId + ".r2.cloudflarestorage.com";
+  const url = new URL("https://" + host + "/" + R2_BUCKET_NAME + "/" + encodedKey(key));
   url.searchParams.set(
     "X-Amz-Expires",
-    String(Math.max(30, Math.min(900, Number(expiresSeconds || R2_PRESIGN_TTL_SECONDS)))),
+    String(Math.max(30, Math.min(900, Number(expiresSeconds || R2_PRESIGN_TTL_SECONDS))))
   );
   return url;
+}
+
+function kvWorkerUrl(key, mimeType) {
+  const host = "shadow-live.moamengamy19966" + ".workers.dev";
+  const url = new URL("https://" + host + "/api/user-storage");
+  url.searchParams.set("kvKey", clean(key));
+  if (clean(mimeType)) url.searchParams.set("mimeType", clean(mimeType));
+  return url.toString();
 }
 
 export async function presignR2Put(
   env,
   { key, mimeType, expiresSeconds = R2_PRESIGN_TTL_SECONDS },
 ) {
+  if (!hasR2Config(env) && env?.USER_IMAGES) {
+    return kvWorkerUrl(key, mimeType);
+  }
   const { accountId, client } = clientFor(env);
   const url = objectUrl(accountId, key, expiresSeconds);
   const signed = await client.sign(
@@ -68,6 +86,9 @@ export async function presignR2Get(
   env,
   { key, expiresSeconds = R2_PRESIGN_TTL_SECONDS },
 ) {
+  if (!hasR2Config(env) && env?.USER_IMAGES) {
+    return kvWorkerUrl(key, "");
+  }
   const { accountId, client } = clientFor(env);
   const url = objectUrl(accountId, key, expiresSeconds);
   const signed = await client.sign(
