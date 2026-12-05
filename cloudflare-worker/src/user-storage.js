@@ -745,7 +745,7 @@ async function confirmUpload(request, env, auth, body) {
     }
     // The public copy is delayed until all replacement/authorization
     // checks are complete, immediately before committing its metadata.
-  
+  }
 
   let previous = null;
   const replaceObjectId = clean(ticket.replaceObjectId);
@@ -1134,7 +1134,7 @@ async function confirmUpload(request, env, auth, body) {
     orphanDeleteAtMs: diaryOrphanDeleteAtValue?.getTime() || null,
     publicUrl: stablePublicUrl,
   });
-
+}
 
 export async function storageQueueObjectStillReferenced(
   db,
