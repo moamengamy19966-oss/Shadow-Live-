@@ -13,3 +13,6 @@ class_name = "RoomRealtimeObject"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RoomRealtimeObject"]
+[[kv_namespaces]]
+binding = "USER_IMAGES"
+id = "1d9431009e234a6eb2b142be38a4d4cd"
