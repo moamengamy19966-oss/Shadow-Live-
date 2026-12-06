@@ -3672,7 +3672,8 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
   }
 
   Future<void> _showStarBattleSheet() async {
-        final roomId = (_roomArguments?['roomId'] ?? _roomId ?? '').toString().trim();
+            final roomId = (_roomArguments?['roomId'] ?? '').toString().trim();
+
     if (roomId.isEmpty) return;
     await showModalBottomSheet<void>(
       context: context,
