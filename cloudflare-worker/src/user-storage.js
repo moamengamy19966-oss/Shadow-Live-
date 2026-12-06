@@ -697,7 +697,8 @@ async function confirmUpload(request, env, auth, body) {
 
       throw new StorageApiError("moderation_in_progress", 409);
     }
-    if (!ticket.moderationDecision) {
+      if (moderationDecision) {
+
       // Record the verdict once before any public copy; a failed metric write
       // must never be interpreted as permission to publish.
       await recordModerationOutcome(auth.db, objectId,
