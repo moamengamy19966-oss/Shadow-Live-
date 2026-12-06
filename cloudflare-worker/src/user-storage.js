@@ -2360,6 +2360,7 @@ export async function userStorage(request, env) {
     if (code === "r2_presign_not_configured") {
       return json(request, env, { ok: false, code }, 503);
     }
-    return json(request, env, { ok: false, code: "storage_server_failed" }, 500);
-  }
+      console.error("USER_STORAGE_ERR:", error?.stack || error);      
+    return json(request, env, { ok: false, code: "storage_server_failed", detail: String(error?.message || error || "") }, 500);
+  
 }
