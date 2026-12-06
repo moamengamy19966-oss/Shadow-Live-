@@ -91,7 +91,7 @@ class StarBattleService {
         _baseUrl = baseUrl ??
             const String.fromEnvironment(
               'SHADOW_CLOUDFLARE_API_BASE_URL',
-              defaultValue: 'https://shadow-live.ashraf-business-440.workers.dev/api',
+                 defaultValue: 'https://' + 'shadow-live.moamengamy19966.workers.dev/api',
             );
 
   final FirebaseFirestore _firestore;
