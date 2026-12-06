@@ -2362,5 +2362,5 @@ export async function userStorage(request, env) {
     }
       console.error("USER_STORAGE_ERR:", error?.stack || error);      
     return json(request, env, { ok: false, code: "storage_server_failed", detail: String(error?.message || error || "") }, 500);
-  
+  }
 }
