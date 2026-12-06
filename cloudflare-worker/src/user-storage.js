@@ -745,7 +745,6 @@ async function confirmUpload(request, env, auth, body) {
     }
     // The public copy is delayed until all replacement/authorization
     // checks are complete, immediately before committing its metadata.
-  }
 
   let previous = null;
   const replaceObjectId = clean(ticket.replaceObjectId);
