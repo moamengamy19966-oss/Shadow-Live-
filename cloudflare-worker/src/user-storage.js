@@ -690,7 +690,6 @@ async function confirmUpload(request, env, auth, body) {
     };
   }
 
-    }
     // A concurrent confirmation has already reserved this one-off receipt.
     // Never overwrite its eventual verdict or publish on a replay.
     if (moderationDecision.reason === "already_reserved") {
