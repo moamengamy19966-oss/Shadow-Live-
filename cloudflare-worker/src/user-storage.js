@@ -1103,7 +1103,8 @@ async function confirmUpload(request, env, auth, body) {
     );
   }
 
-      if (moderationDecision) {
+          if (ticket.publicStorageKey) {
+
       const stagedObj = await bucket.get(clean(ticket.storageKey));
       if (!stagedObj || !stagedObj.body) {
         throw new StorageApiError("uploaded_object_missing", 404);
