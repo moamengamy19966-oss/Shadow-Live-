@@ -294,9 +294,10 @@ class _StarBattleSheetState extends State<StarBattleSheet> {
   Widget build(BuildContext context) {
     final battle = _battle;
     final active = battle?.active == true;
-    final leaders = _liveRanking?.id == battle?.id
+        final leaders = (battle != null && _liveRanking != null && _liveRanking!.id == battle.id)
         ? _liveRanking!.leaders
         : (battle?.leaders ?? const <StarBattleLeader>[]);
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: SafeArea(
