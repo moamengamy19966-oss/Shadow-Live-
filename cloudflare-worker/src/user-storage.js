@@ -693,7 +693,8 @@ async function confirmUpload(request, env, auth, body) {
   }
     // A concurrent confirmation has already reserved this one-off receipt.
     // Never overwrite its eventual verdict or publish on a replay.
-    if (moderationDecision.reason === "already_reserved") {
+      if (moderationDecision?.reason === "already_reserved") {
+
       throw new StorageApiError("moderation_in_progress", 409);
     }
     if (!ticket.moderationDecision) {
@@ -706,8 +707,8 @@ async function confirmUpload(request, env, auth, body) {
           moderationDecision, moderationCheckedAt: new Date(),
         }, ["moderationDecision", "moderationCheckedAt"]),
       ]);
-    }
-    if (moderationDecision.status !== "approved") {
+    }  if (moderationDecision && moderationDecision.status !== "approved") {
+
       const now = new Date();
       const status = moderationDecision.status === "blocked"
         ? "blocked" : "needs_review";
