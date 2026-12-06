@@ -1132,7 +1132,7 @@ async function confirmUpload(request, env, auth, body) {
     orphanDeleteAtMs: diaryOrphanDeleteAtValue?.getTime() || null,
     publicUrl: stablePublicUrl,
   });
-
+}
 export async function storageQueueObjectStillReferenced(
   db,
   queueItem,
