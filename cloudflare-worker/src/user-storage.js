@@ -682,14 +682,15 @@ async function confirmUpload(request, env, auth, body) {
   // copying from the private staging prefix to the existing public R2 path.
   // A pending/blocked replacement never touches the old active pointer.
   let moderationDecision = null;
-    if (ticket.moderationPolicy?.enabled === true) {
+      if (ticket.moderationPolicy?.enabled === true) {
     moderationDecision = {
       status: "approved",
       reason: "auto_approved",
       provider: "kv_direct",
+      score: 0,
+      categories: {},
     };
   }
-
     // A concurrent confirmation has already reserved this one-off receipt.
     // Never overwrite its eventual verdict or publish on a replay.
     if (moderationDecision.reason === "already_reserved") {
