@@ -4634,30 +4634,96 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
                           ),
+                        ),                      subtitle: const Text(
+                        'اختيار صورة من الهاتف مقابل 10,000 عملة',
+                        style: TextStyle(
+                          color: Colors.white54,
+                          fontSize: 10,
                         ),
-                        subtitle: const Text(
-                          'اختيار من مقتنياتي — لا يتم رفع صورة الجهاز كخلفية.',
-                          style: TextStyle(
-                            color: Colors.white54,
-                            fontSize: 10,
-                          ),
-                        ),
-                        trailing: const Icon(
-                          Icons.chevron_left_rounded,
-                          color: Colors.white38,
-                        ),
-                        onTap: saving
-                            ? null
-                            : () {
-                                Navigator.pop(sheetContext);
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const MyItemsScreen(
-                                      initialType: 'room_background',
-                                    ),
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_left_rounded,
+                        color: Colors.white38,
+                      ),
+                      onTap: saving
+                          ? null
+                          : () async {
+                              final bool? confirm = await showDialog<bool>(
+                                context: sheetContext,
+                                builder: (ctx) => AlertDialog(
+                                  title: const Text('تغيير خلفية الغرفة'),
+                                  content: const Text(
+                                    'سيتم خصم 10,000 عملة من رصيدك لتغيير خلفية الغرفة، هل تريد المتابعة؟',
                                   ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, false),
+                                      child: const Text('إلغاء'),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text('موافق (10,000)'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm != true) return;
+
+                              final picked = await _roomCoverPicker.pickImage(
+                                source: ImageSource.gallery,
+                                imageQuality: 88,
+                                maxWidth: 1600,
+                                maxHeight: 1600,
+                                requestFullMetadata: false,
+                              );
+                              if (picked == null) return;
+                              final bytes = await picked.readAsBytes();
+                              try {
+                                detectSupportedImageMime(bytes);
+                              } catch (_) {
+                                if (sheetContext.mounted) {
+                                  ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('صيغة الصورة غير مدعومة، استخدم JPG أو PNG أو WebP.'),
+                                    ),
+                                  );
+                                }
+                                return;
+                              }
+
+                              setSheetState(() {
+                                saving = true;
+                              });
+                              try {
+                                await _userStorage.upload(
+                                  scope: 'room_background',
+                                  targetId: widget.roomId,
+                                  bytes: bytes,
                                 );
-                              },
+                                if (sheetContext.mounted) {
+                                  ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('تم تغيير خلفية الغرفة وخصم 10,000 عملة بنجاح'),
+                                    ),
+                                  );
+                                }
+                              } catch (e) {
+                                if (sheetContext.mounted) {
+                                  final msg = e.toString().contains('insufficient_coins')
+                                      ? 'رصيدك غير كافٍ (تحتاج إلى 10,000 عملة)'
+                                      : 'تعذر تغيير خلفية الغرفة، حاول مرة أخرى';
+                                  ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                    SnackBar(content: Text(msg)),
+                                  );
+                                }
+                              } finally {
+                                if (sheetContext.mounted) {
+                                  setSheetState(() {
+                                    saving = false;
+                                  });
+                                }
+                              }
+                            },
                       ),
                     ),
                     const SizedBox(height: 14),
