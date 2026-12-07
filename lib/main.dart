@@ -4702,7 +4702,7 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
   targetId: roomId,
 );
                                   );
-                                }
+                                
                               } catch (e) {
                                 if (sheetContext.mounted) {
                                   final msg = e.toString().contains('insufficient_coins')
