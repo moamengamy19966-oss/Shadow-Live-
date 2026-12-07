@@ -4856,6 +4856,25 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
 
                                   if (!isAgencyRoom &&
                                       pendingCoverBytes != null) {
+                                               final bool? confirmCover = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('تغيير خلفية الغرفة'),
+                content: const Text('تغيير الخلفية سيكلفك 10,000 عملة، هل تريد المتابعة؟'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('إلغاء'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('موافق'),
+                  ),
+                ],
+              ),
+            );
+            if (confirmCover != true) return;
+
                                     final bytes = pendingCoverBytes!;
                                     final upload = await _userStorage.upload(
                                       scope: 'room_cover',
