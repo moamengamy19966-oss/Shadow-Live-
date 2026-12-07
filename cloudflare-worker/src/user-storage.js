@@ -808,6 +808,19 @@ async function confirmUpload(request, env, auth, body) {
       previous = { objectId: replaceObjectId, ...snap.data };
     }
   }
+  const ROOM_COVER_COST = 10000;
+  let roomCoverCurrentCoins = 0;
+
+  if (clean(ticket.scope) === "room_cover" && transaction) {
+    const userSnap = await auth.db.get(`users/${auth.uid}`, transaction);
+    roomCoverCurrentCoins = Number(userSnap.data?.coins ?? userSnap.data?.balance ?? 0);
+
+    if (roomCoverCurrentCoins < ROOM_COVER_COST) {
+      await auth.db.rollback(transaction);
+      await bucket.delete(clean(ticket.storageKey)).catch(() => {});
+      throw new StorageApiError("insufficient_coins", 402);
+    }
+  }
 
   let linkedAgencyRoom = null;
   let linkedAgencyRoomId = "";
@@ -875,6 +888,16 @@ async function confirmUpload(request, env, auth, body) {
       createdAt: now,
     }),
   ];
+   if (metadata.scope === "room_cover") {
+    writes.push(
+      auth.db.writeUpdate(
+        `users/${auth.uid}`,
+        { coins: roomCoverCurrentCoins - ROOM_COVER_COST, walletUpdatedAt: now },
+        ["coins", "walletUpdatedAt"]
+      )
+    );
+  }
+
   let diaryOrphanDeleteAtValue = null;
   if (metadata.scope === "diary_image") {
     if (!stablePublicUrl) {
