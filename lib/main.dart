@@ -4701,8 +4701,7 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
   mimeType: detectSupportedImageMime(bytes),
   targetId: roomId,
 );
-                                  );
-                                
+ if (sheetContext.mounted) { ScaffoldMessenger.of(sheetContext).showSnackBar(const SnackBar(content: Text('تم تغيير خلفية الغرفة وخصم 10,000 عملة بنجاح'))); }                               
                               } catch (e) {
                                 if (sheetContext.mounted) {
                                   final msg = e.toString().contains('insufficient_coins')
