@@ -39,6 +39,7 @@ const REPLACEABLE_SCOPES = new Set([
   "profile_avatar_animation",
   "profile_cover",
   "room_cover",
+ "room_background",
   "agency_logo",
   "agency_background",
   "agency_room_image",
@@ -49,6 +50,7 @@ export const STORAGE_SCOPE_CONFIG = Object.freeze({
   profile_avatar_animation: Object.freeze({ maxBytes: MAX_PROFILE_BYTES }),
   profile_cover: Object.freeze({ maxBytes: MAX_COVER_BYTES }),
   room_cover: Object.freeze({ maxBytes: MAX_COVER_BYTES }),
+   room_background: Object.freeze({ maxBytes: MAX_COVER_BYTES }), 
   agency_logo: Object.freeze({ maxBytes: MAX_PROFILE_BYTES }),
   agency_background: Object.freeze({ maxBytes: MAX_COVER_BYTES }),
   agency_room_image: Object.freeze({ maxBytes: MAX_COVER_BYTES }),
@@ -141,6 +143,8 @@ export function buildStorageObjectKey({
       return `users/${safeUid}/diaries/${safeObject}.${safeExt}`;
     case "room_cover":
       return `rooms/${safeTarget}/covers/${safeObject}.${safeExt}`;
+        case "room_background":
+      return `rooms/${safeTarget}/backgrounds/${safeObject}.${safeExt}`;
     case "agency_logo":
       return `agencies/${safeTarget}/logo/${safeObject}.${safeExt}`;
     case "agency_background":
@@ -362,7 +366,7 @@ async function authorizeUpload(db, uid, scope, rawTargetId) {
     throw new StorageApiError("invalid_target", 400);
   }
 
-  if (scope === "room_cover") {
+    if (scope === "room_cover" || scope === "room_background") {
     await authorizeRoomCoverManagement(db, uid, targetId);
     return { targetId };
   }
@@ -435,6 +439,7 @@ async function authorizeRead(db, uid, metadata) {
     scope === "profile_cover" ||
     scope === "diary_image" ||
     scope === "room_cover" ||
+       scope === "room_background" ||
     scope === "agency_logo" ||
     scope === "agency_background" ||
     scope === "agency_room_image"
@@ -458,7 +463,7 @@ async function authorizeRead(db, uid, metadata) {
 }
 
 async function authorizeDelete(db, uid, metadata) {
-  if (clean(metadata.scope) === "room_cover") {
+     if (clean(metadata.scope) === "room_cover" || clean(metadata.scope) === "room_background") {
     await authorizeRoomCoverManagement(db, uid, clean(metadata.targetId));
     return true;
   }
@@ -628,8 +633,7 @@ async function confirmUpload(request, env, auth, body) {
     clean(ticket.mimeType).toLowerCase() === "image/gif"
   ) {
     await authorizeVipAnimatedProfileImage(auth.db, auth.uid);
-  }
-  if (clean(ticket.scope) === "room_cover") {
+  }  if (clean(ticket.scope) === "room_cover" || clean(ticket.scope) === "room_background") {
     await authorizeRoomCoverManagement(
       auth.db,
       auth.uid,
@@ -793,6 +797,7 @@ async function confirmUpload(request, env, auth, body) {
         (
           ![
             "room_cover",
+            "room_background",
             "agency_logo",
             "agency_background",
             "agency_room_image",
@@ -806,6 +811,19 @@ async function confirmUpload(request, env, auth, body) {
         throw new StorageApiError("replace_conflict", 409);
       }
       previous = { objectId: replaceObjectId, ...snap.data };
+    }
+  }
+  const ROOM_BG_COST = 10000;
+  let roomBgCurrentCoins = 0;
+
+  if (clean(ticket.scope) === "room_background" && transaction) {
+    const userSnap = await auth.db.get(`users/${auth.uid}`, transaction);
+    roomBgCurrentCoins = Number(userSnap.data?.coins ?? userSnap.data?.balance ?? 0);
+
+    if (roomBgCurrentCoins < ROOM_BG_COST) {
+      await auth.db.rollback(transaction);
+      await bucket.delete(clean(ticket.storageKey)).catch(() => {});
+      throw new StorageApiError("insufficient_coins", 402);
     }
   }
 
@@ -875,6 +893,36 @@ async function confirmUpload(request, env, auth, body) {
       createdAt: now,
     }),
   ];
+  if (metadata.scope === "room_background") {
+    writes.push(
+      auth.db.writeUpdate(
+        `users/${auth.uid}`,
+        { coins: roomBgCurrentCoins - ROOM_BG_COST, walletUpdatedAt: now },
+        ["coins", "walletUpdatedAt"]
+      ),
+      auth.db.writeUpdate(
+        `rooms/${metadata.targetId}`,
+        {
+          activeRoomBackgroundRewardId: "custom_upload",
+          activeRoomBackgroundAssetKey: "",
+          activeRoomBackgroundImageUrl: stablePublicUrl,
+          activeRoomBackgroundExpiresAtMs: 0,
+          roomBackgroundUpdatedAt: now,
+          roomBackgroundUpdatedBy: auth.uid,
+          updatedAt: now,
+        },
+        [
+          "activeRoomBackgroundRewardId",
+          "activeRoomBackgroundAssetKey",
+          "activeRoomBackgroundImageUrl",
+          "activeRoomBackgroundExpiresAtMs",
+          "roomBackgroundUpdatedAt",
+          "roomBackgroundUpdatedBy",
+          "updatedAt",
+        ]
+      )
+    );
+  }
 
   let diaryOrphanDeleteAtValue = null;
   if (metadata.scope === "diary_image") {
