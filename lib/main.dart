@@ -4696,15 +4696,11 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
                               });
                               try {
                                 await _userStorage.upload(
-                                  scope: 'room_background',
-                                  targetId: widget.roomId,
-                                  bytes: bytes,
-                                );
-                                if (sheetContext.mounted) {
-                                  ScaffoldMessenger.of(sheetContext).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('تم تغيير خلفية الغرفة وخصم 10,000 عملة بنجاح'),
-                                    ),
+  scope: 'room_background',
+  bytes: bytes,
+  mimeType: detectSupportedImageMime(bytes),
+  targetId: roomId,
+);
                                   );
                                 }
                               } catch (e) {
