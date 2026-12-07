@@ -4695,13 +4695,14 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
                                 saving = true;
                               });
                               try {
-                                await _userStorage.upload(
+                               final upload = await _userStorage.upload(
   scope: 'room_background',
   bytes: bytes,
   mimeType: detectSupportedImageMime(bytes),
   targetId: roomId,
 );
- if (sheetContext.mounted) { ScaffoldMessenger.of(sheetContext).showSnackBar(const SnackBar(content: Text('تم تغيير خلفية الغرفة وخصم 10,000 عملة بنجاح'))); }                               
+if (mounted) { setState(() { _roomArguments['activeRoomBackgroundRewardId'] = 'custom_upload'; _roomArguments['activeRoomBackgroundAssetKey'] = ''; _roomArguments['activeRoomBackgroundImageUrl'] = upload.publicUrl; _roomArguments['activeRoomBackgroundExpiresAtMs'] = 0; }); }
+                                if (sheetContext.mounted) { ScaffoldMessenger.of(sheetContext).showSnackBar(const SnackBar(content: Text('تم تغيير خلفية الغرفة وخصم 10,000 عملة بنجاح'))); }                               
                               } catch (e) {
                                 if (sheetContext.mounted) {
                                   final msg = e.toString().contains('insufficient_coins')
