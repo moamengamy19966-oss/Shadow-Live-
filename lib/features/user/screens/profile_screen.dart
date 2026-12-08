@@ -1134,8 +1134,17 @@ void _openFollowList({required String? uid, required bool followersMode}) {
                         final u = userSnap.data?.data() ?? const {};
                         final name = (u['displayName'] ?? u['name'] ?? 'مستخدم')
                             .toString();
-                        final photo = (u['photoUrl'] ?? u['avatarUrl'] ?? '')
-                            .toString();
+                        final photo = (u['profileImageUrl'] ??
+        u['photoUrl'] ??
+        u['photoURL'] ??
+        u['avatarUrl'] ??
+        u['avatar'] ??
+        u['imageUrl'] ??
+        u['image'] ??
+        '')
+    .toString()
+    .trim();
+
                         return ListTile(
                           leading: CircleAvatar(
                             backgroundColor: Colors.white12,
