@@ -4694,7 +4694,8 @@ String? _localUploadedBackgroundUrl;
                               }
 final cropCtrl = CropController();
 final Uint8List? cropped = await showDialog<Uint8List>(
-  context: sheetContext,
+  context: context,
+useRootNavigator: true,
   builder: (c) => Scaffold(
     backgroundColor: Colors.black,
     appBar: AppBar(
