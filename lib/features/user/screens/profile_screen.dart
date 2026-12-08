@@ -1132,8 +1132,8 @@ void _openFollowList({required String? uid, required bool followersMode}) {
                           .get(),
                       builder: (_, userSnap) {
                         final u = userSnap.data?.data() ?? const {};
-                        final name = (u['displayName'] ?? u['name'] ?? 'مستخدم')
-                            .toString();
+final name = (u['displayName'] ?? u['username'] ?? u['name'] ?? data['displayName'] ?? data['username'] ?? 'مستخدم')
+    .toString();
                         final photo = (u['profileImageUrl'] ??
         u['photoUrl'] ??
         u['photoURL'] ??
@@ -1146,14 +1146,12 @@ void _openFollowList({required String? uid, required bool followersMode}) {
     .trim();
 
                         return ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: Colors.white12,
-                            backgroundImage:
-                                photo.isNotEmpty ? NetworkImage(photo) : null,
-                            child: photo.isEmpty
-                                ? const Icon(Icons.person, color: Colors.white70)
-                                : null,
-                          ),
+                          leading: ProfileAvatarWithFrame(
+  diameter: 44,
+  userId: otherUid,
+  fallbackProfile: u,
+),
+
                           title: Text(
                             name,
                             style: const TextStyle(
