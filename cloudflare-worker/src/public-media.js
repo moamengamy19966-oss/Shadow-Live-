@@ -10,6 +10,7 @@ const PUBLIC_SCOPES = new Set([
   "diary_image",
   "moderated_diary_image",
   "room_cover",
+  "room_background",
   "agency_logo",
   "agency_background",
   "agency_room_image",
