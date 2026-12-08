@@ -228,6 +228,7 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
   bool _voiceStarted = false;
   bool _minimizeAfterJoin = false;
   bool _roomNavigationInFlight = false;
+String? _localUploadedBackgroundUrl;
 
   @override
   void initState() {
@@ -4701,7 +4702,17 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
   mimeType: detectSupportedImageMime(bytes),
   targetId: roomId,
 );
-if (mounted) { setState(() { _roomArguments['activeRoomBackgroundRewardId'] = 'custom_upload'; _roomArguments['activeRoomBackgroundAssetKey'] = ''; _roomArguments['activeRoomBackgroundImageUrl'] = upload.publicUrl?.trim() ?? ''; _roomArguments['activeRoomBackgroundExpiresAtMs'] = 0; }); }
+final uploadedUrl = upload.publicUrl?.trim() ?? '';
+if (mounted && uploadedUrl.isNotEmpty) {
+  setState(() {
+    _localUploadedBackgroundUrl = uploadedUrl;
+    _roomArguments['activeRoomBackgroundRewardId'] = 'custom_upload';
+    _roomArguments['activeRoomBackgroundAssetKey'] = '';
+    _roomArguments['activeRoomBackgroundImageUrl'] = uploadedUrl;
+    _roomArguments['activeRoomBackgroundExpiresAtMs'] = 0;
+  });
+}
+
                                 if (sheetContext.mounted) { ScaffoldMessenger.of(sheetContext).showSnackBar(const SnackBar(content: Text('تم تغيير خلفية الغرفة وخصم 10,000 عملة بنجاح'))); }                               
                               } catch (e) {
                                 if (sheetContext.mounted) {
@@ -7089,10 +7100,11 @@ if (mounted) { setState(() { _roomArguments['activeRoomBackgroundRewardId'] = 'c
     final rewardBackgroundExpiresAtMs =
         (_roomArguments['activeRoomBackgroundExpiresAtMs'] as num?)?.toInt() ??
             0;
-    final rawRewardBackgroundImageUrl =
-        (_roomArguments['activeRoomBackgroundImageUrl'] ?? '')
-            .toString()
-            .trim();
+    final rawRewardBackgroundImageUrl = (_localUploadedBackgroundUrl ??
+        _roomArguments['activeRoomBackgroundImageUrl'] ??
+        '')
+    .toString()
+    .trim();
     final rawRewardBackgroundAssetKey =
         (_roomArguments['activeRoomBackgroundAssetKey'] ?? '')
             .toString()
