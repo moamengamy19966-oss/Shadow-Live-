@@ -11,7 +11,7 @@ const ID = /^[a-f0-9]{32}$/;
 const KEY = /^[A-Za-z0-9_-]{12,180}$/;
 const REPLACEABLE = new Set([
   "profile_image", "profile_avatar_animation", "profile_cover",
-  "room_cover", "agency_logo", "agency_background", "agency_room_image",
+    "room_cover", "room_background", "agency_logo", "agency_background", "agency_room_image",
 ]);
 
 function validateSource(doc, objectId) {
@@ -52,7 +52,7 @@ async function verifyTarget(db, tx, doc) {
     }
     return { user };
   }
-  if (scope === "room_cover") {
+  if (scope === "room_cover" || scope === "room_background") {
     const room = await db.get("rooms/" + targetId, tx);
     if (!room.exists ||
         ![clean(room.data?.ownerUid || room.data?.ownerId),
