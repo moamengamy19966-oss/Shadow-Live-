@@ -170,19 +170,24 @@ class _GiftTile extends StatelessWidget {
     final assetKey = (data['assetKey'] ?? data['giftAssetKey'] ?? data['giftId'] ?? data['id'] ?? '').toString().trim();
 
         final k = '${assetKey.toLowerCase()} ${name.toLowerCase()}';
-    final emoji = k.contains('coffee') || k.contains('قهو')
-        ? '☕'
-        : k.contains('rose') || k.contains('ورد')
-            ? '🌹'
-            : k.contains('heart') || k.contains('قلب')
-                ? '❤️'
-                : k.contains('choc') || k.contains('شوكول')
-                    ? '🍫'
-                    : k.contains('crown') || k.contains('تاج')
-                        ? '👑'
-                        : k.contains('ring') || k.contains('خاتم') || k.contains('ألماس')
-                            ? '💍'
-                            : (data['emoji'] ?? '').toString().trim();
+        String emoji = (data['emoji'] ?? '').toString().trim();
+    if (emoji.isEmpty) {
+      if (k.contains('coffee') || k.contains('قهو')) emoji = '☕';
+      else if (k.contains('rose') || k.contains('ورد')) emoji = '🌹';
+      else if (k.contains('heart') || k.contains('قلب')) emoji = '❤️';
+      else if (k.contains('choc') || k.contains('شوكول')) emoji = '🍫';
+      else if (k.contains('crown') || k.contains('تاج')) emoji = '👑';
+      else if (k.contains('ring') || k.contains('خاتم') || k.contains('ألماس')) emoji = '💍';
+      else if (k.contains('dragon') || k.contains('تنين')) emoji = '🐉';
+      else if (k.contains('galaxy') || k.contains('مجر')) emoji = '🌌';
+      else if (k.contains('plane') || k.contains('jet') || k.contains('طائر')) emoji = '✈️';
+      else if (k.contains('castle') || k.contains('palace') || k.contains('قصر')) emoji = '🏰';
+      else if (k.contains('car') || k.contains('سيار')) emoji = '🏎️';
+      else if (k.contains('lion') || k.contains('أسد')) emoji = '🦁';
+      else if (k.contains('rocket') || k.contains('صاروخ')) emoji = '🚀';
+      else if (k.contains('yacht') || k.contains('يخت')) emoji = '🛥️';
+    }
+
 
     Widget fallback() => emoji.isNotEmpty
         ? Text(emoji, style: const TextStyle(fontSize: 34))
