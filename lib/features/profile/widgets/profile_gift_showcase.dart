@@ -92,7 +92,10 @@ class _ProfileGiftShowcaseState extends State<ProfileGiftShowcase> {
               ),
               itemCount: docs.length,
               itemBuilder: (context, index) {
-                return _GiftTile(data: docs[index].data());
+                final itemData = Map<String, dynamic>.from(docs[index].data());
+                itemData.putIfAbsent('giftId', () => docs[index].id);
+                return _GiftTile(data: itemData);
+
               },
             );
           },
@@ -163,8 +166,8 @@ class _GiftTile extends StatelessWidget {
     final name = (data['name'] ?? data['giftName'] ?? 'هدية').toString();
     final rawCount = data['count'];
     final count = rawCount is num ? rawCount.toInt() : 1;
-    final imageUrl = (data['imageUrl'] ?? '').toString().trim();
-    final assetKey = (data['assetKey'] ?? '').toString().trim();
+        final imageUrl = (data['imageUrl'] ?? data['giftImageUrl'] ?? data['iconUrl'] ?? data['previewUrl'] ?? data['mediaUrl'] ?? data['thumbnailUrl'] ?? data['image'] ?? '').toString().trim();
+    final assetKey = (data['assetKey'] ?? data['giftAssetKey'] ?? data['giftId'] ?? data['id'] ?? '').toString().trim();
 
     Widget fallback() => const Icon(
           Icons.card_giftcard_rounded,
