@@ -119,6 +119,8 @@ export function publicMediaStorageKey({ scope, targetId, filename }) {
       return `moderated-diary/users/${encodedTarget}/diaries/${canonicalFile}`;
     case "room_cover":
       return `rooms/${encodedTarget}/covers/${canonicalFile}`;
+       case "room_background":
+      return `rooms/${encodedTarget}/backgrounds/${canonicalFile}`;
     case "agency_logo":
       return `agencies/${encodedTarget}/logo/${canonicalFile}`;
     case "agency_background":
