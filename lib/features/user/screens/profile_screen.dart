@@ -1127,7 +1127,7 @@ void _openFollowList({required String? uid, required bool followersMode}) {
                     if (otherUid.isEmpty) return const SizedBox.shrink();
                     return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                       future: FirebaseFirestore.instance
-                          .collection('users')
+                        .collection('public_profiles')
                           .doc(otherUid)
                           .get(),
                       builder: (_, userSnap) {
