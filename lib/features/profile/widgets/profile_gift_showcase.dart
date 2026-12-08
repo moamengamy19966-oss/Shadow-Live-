@@ -169,11 +169,25 @@ class _GiftTile extends StatelessWidget {
         final imageUrl = (data['imageUrl'] ?? data['giftImageUrl'] ?? data['iconUrl'] ?? data['previewUrl'] ?? data['mediaUrl'] ?? data['thumbnailUrl'] ?? data['image'] ?? '').toString().trim();
     final assetKey = (data['assetKey'] ?? data['giftAssetKey'] ?? data['giftId'] ?? data['id'] ?? '').toString().trim();
 
-    Widget fallback() => const Icon(
-          Icons.card_giftcard_rounded,
-          color: Color(0xFFFFD54A),
-          size: 42,
-        );
+        final k = '${assetKey.toLowerCase()} ${name.toLowerCase()}';
+    final emoji = k.contains('coffee') || k.contains('قهو')
+        ? '☕'
+        : k.contains('rose') || k.contains('ورد')
+            ? '🌹'
+            : k.contains('heart') || k.contains('قلب')
+                ? '❤️'
+                : k.contains('choc') || k.contains('شوكول')
+                    ? '🍫'
+                    : k.contains('crown') || k.contains('تاج')
+                        ? '👑'
+                        : k.contains('ring') || k.contains('خاتم') || k.contains('ألماس')
+                            ? '💍'
+                            : (data['emoji'] ?? '').toString().trim();
+
+    Widget fallback() => emoji.isNotEmpty
+        ? Text(emoji, style: const TextStyle(fontSize: 34))
+        : const Icon(Icons.card_giftcard_rounded, color: Color(0xFFFFD54A), size: 42);
+
 
     Widget image;
     if (imageUrl.isNotEmpty) {
