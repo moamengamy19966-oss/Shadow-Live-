@@ -13,6 +13,7 @@ import '../../../shared/widgets/loading_indicator.dart';
 import '../../../utils/compact_number.dart';
 import '../../auth/bloc/auth_bloc.dart';
 import '../../wallet/screens/recharge_screen.dart';
+import '../../profile/screens/public_profile_screen.dart';
 import '../../profile/widgets/profile_wallet_overlay.dart';
 import '../../profile/screens/my_items_screen.dart';
 import '../../profile/screens/user_level_screen.dart';
@@ -721,16 +722,35 @@ class _ProfileScreenState extends State<ProfileScreen>
               final counts = snapshot.data;
               return Row(
                 children: [
-                  Expanded(child: _stat(
-                    counts == null ? '—' : formatCompactAmount(counts.followers),
-                    'متابعون',
-                  )),
-                  Expanded(child: _stat(
-                    counts == null ? '—' : formatCompactAmount(counts.following),
-                    'أتابع',
-                  )),
-                  Expanded(child: _stat(formatCompactAmount(rooms), 'غرف')),
-                  Expanded(child: _stat(formatCompactAmount(gifts), 'هدايا')),
+                  Expanded(
+  child: _stat(
+    counts == null ? '-' : formatCompactAmount(counts.followers),
+    'متابعون',
+    onTap: () => _openFollowList(uid: statsUid, followersMode: true),
+  ),
+),
+Expanded(
+  child: _stat(
+    counts == null ? '-' : formatCompactAmount(counts.following),
+    'أتابع',
+    onTap: () => _openFollowList(uid: statsUid, followersMode: false),
+  ),
+),
+Expanded(
+  child: _stat(
+    formatCompactAmount(rooms),
+    'غرف',
+    onTap: () => _tabs.animateTo(1),
+  ),
+),
+Expanded(
+  child: _stat(
+    formatCompactAmount(gifts),
+    'هدايا',
+    onTap: () => _tabs.animateTo(2),
+  ),
+),
+
                 ],
               );
             },
@@ -1004,26 +1024,162 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Widget _stat(String value, String label) => Column(
+  Widget _stat(String value, String label, {VoidCallback? onTap}) => InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white54,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+void _openFollowList({required String? uid, required bool followersMode}) {
+  final targetUid = (uid ?? '').trim();
+  if (targetUid.isEmpty) return;
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: const Color(0xFF141824),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.65,
+      maxChildSize: 0.9,
+      minChildSize: 0.4,
+      builder: (_, scrollCtrl) => Column(
         children: [
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              fontSize: 16,
+          const SizedBox(height: 10),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white24,
+              borderRadius: BorderRadius.circular(4),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white54,
-              fontSize: 11,
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              followersMode ? 'المتابعون' : 'أتابع',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const Divider(height: 1, color: Colors.white12),
+          Expanded(
+            child: FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              future: FirebaseFirestore.instance
+                  .collection('follows')
+                  .where(
+                    followersMode ? 'followingUid' : 'followerUid',
+                    isEqualTo: targetUid,
+                  )
+                  .limit(100)
+                  .get(),
+              builder: (context, snap) {
+                if (snap.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final docs = snap.data?.docs ?? const [];
+                if (docs.isEmpty) {
+                  return Center(
+                    child: Text(
+                      followersMode ? 'لا يوجد متابعون بعد' : 'لا تتابع أحداً بعد',
+                      style: const TextStyle(color: Colors.white60),
+                    ),
+                  );
+                }
+                return ListView.builder(
+                  controller: scrollCtrl,
+                  itemCount: docs.length,
+                  itemBuilder: (_, i) {
+                    final data = docs[i].data();
+                    final otherUid = (followersMode
+                            ? data['followerUid']
+                            : data['followingUid'])
+                        ?.toString() ??
+                        '';
+                    if (otherUid.isEmpty) return const SizedBox.shrink();
+                    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                      future: FirebaseFirestore.instance
+                          .collection('users')
+                          .doc(otherUid)
+                          .get(),
+                      builder: (_, userSnap) {
+                        final u = userSnap.data?.data() ?? const {};
+                        final name = (u['displayName'] ?? u['name'] ?? 'مستخدم')
+                            .toString();
+                        final photo = (u['photoUrl'] ?? u['avatarUrl'] ?? '')
+                            .toString();
+                        return ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: Colors.white12,
+                            backgroundImage:
+                                photo.isNotEmpty ? NetworkImage(photo) : null,
+                            child: photo.isEmpty
+                                ? const Icon(Icons.person, color: Colors.white70)
+                                : null,
+                          ),
+                          title: Text(
+                            name,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          trailing: const Icon(
+                            Icons.chevron_right,
+                            color: Colors.white54,
+                          ),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    PublicProfileScreen(userId: otherUid),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    );
+                  },
+                );
+              },
             ),
           ),
         ],
-      );
+      ),
+    ),
+  );
+}
+
 
   Widget _action(
     IconData icon,
