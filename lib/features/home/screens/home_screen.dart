@@ -1244,8 +1244,6 @@ _heroPageCtrl.dispose();
     );
   }
 
-  }
-
   Widget _sectionHeader(String title, String subtitle, {VoidCallback? onMore}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
