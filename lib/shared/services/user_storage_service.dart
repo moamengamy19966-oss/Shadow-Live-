@@ -15,6 +15,7 @@ const Map<String, int> _userImageScopeMaxBytes = <String, int>{
   'profile_avatar_animation': 2 * 1024 * 1024,
   'profile_cover': userImageGlobalMaxBytes,
   'room_cover': userImageGlobalMaxBytes,
+  'room_background': userImageGlobalMaxBytes,
   'agency_logo': 2 * 1024 * 1024,
   'agency_background': userImageGlobalMaxBytes,
   'agency_room_image': userImageGlobalMaxBytes,
