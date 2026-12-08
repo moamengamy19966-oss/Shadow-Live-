@@ -14,8 +14,8 @@ class LeaderboardScreen extends StatefulWidget {
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
-  int _tabIndex = 0; // 0: الداعمون, 1: المستلمون, 2: الغرف, 3: الوكالات
-  int _periodIndex = 0; // 0: يومي, 1: أسبوعي, 2: شهري
+  int _tabIndex = 0;
+  int _periodIndex = 0;
 
   static const _tabs = ['الداعمون', 'المستلمون', 'الغرف', 'الوكالات'];
   static const _periods = ['يومي', 'أسبوعي', 'شهري'];
@@ -294,3 +294,329 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               decoration: BoxDecoration(
                 color: selected
                     ? const Color(0xFFFFD54A)
+                    : Colors.white.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: selected ? const Color(0xFFFFD54A) : Colors.white24,
+                ),
+              ),
+              child: Text(
+                _periods[i],
+                style: TextStyle(
+                  color: selected ? Colors.black : Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildPodium(List<_RankEntry> items) {
+    final first = items.isNotEmpty ? items[0] : null;
+    final second = items.length > 1 ? items[1] : null;
+    final third = items.length > 2 ? items[2] : null;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: second == null
+                ? const SizedBox.shrink()
+                : _podiumSlot(
+                    entry: second,
+                    rank: 2,
+                    pedestalHeight: 82,
+                    ringColor: const Color(0xFFD0D7E2),
+                    avatarSize: 60,
+                  ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: first == null
+                ? const SizedBox.shrink()
+                : _podiumSlot(
+                    entry: first,
+                    rank: 1,
+                    pedestalHeight: 108,
+                    ringColor: const Color(0xFFFFD54A),
+                    avatarSize: 74,
+                  ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: third == null
+                ? const SizedBox.shrink()
+                : _podiumSlot(
+                    entry: third,
+                    rank: 3,
+                    pedestalHeight: 68,
+                    ringColor: const Color(0xFFCD7F32),
+                    avatarSize: 56,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _podiumSlot({
+    required _RankEntry entry,
+    required int rank,
+    required double pedestalHeight,
+    required Color ringColor,
+    required double avatarSize,
+  }) {
+    return GestureDetector(
+      onTap: entry.isUser
+          ? () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PublicProfileScreen(userId: entry.id),
+                ),
+              )
+          : null,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (rank == 1)
+            const Icon(Icons.workspace_premium_rounded,
+                color: Color(0xFFFFD54A), size: 28),
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: ringColor, width: 3),
+              boxShadow: [
+                BoxShadow(
+                  color: ringColor.withOpacity(0.45),
+                  blurRadius: 12,
+                ),
+              ],
+            ),
+            child: entry.isUser
+                ? ProfileAvatarWithFrame(
+                    diameter: avatarSize,
+                    userId: entry.id,
+                  )
+                : CircleAvatar(
+                    radius: avatarSize / 2,
+                    backgroundColor: Colors.white12,
+                    backgroundImage: entry.photoUrl.isNotEmpty
+                        ? NetworkImage(entry.photoUrl)
+                        : null,
+                    child: entry.photoUrl.isEmpty
+                        ? Icon(
+                            _tabIndex == 2
+                                ? Icons.mic_rounded
+                                : Icons.apartment_rounded,
+                            color: ringColor,
+                            size: 28,
+                          )
+                        : null,
+                  ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            entry.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 3),
+          _scoreChip(entry.score, entry.isCoins, compact: true),
+          const SizedBox(height: 8),
+          Container(
+            height: pedestalHeight,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  ringColor.withOpacity(0.35),
+                  ringColor.withOpacity(0.08),
+                ],
+              ),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+              border: Border.all(color: ringColor.withOpacity(0.5)),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '$rank',
+              style: TextStyle(
+                color: ringColor,
+                fontSize: 28,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRankTile(int rank, _RankEntry entry) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.07),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white10),
+      ),
+      child: InkWell(
+        onTap: entry.isUser
+            ? () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PublicProfileScreen(userId: entry.id),
+                  ),
+                )
+            : null,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 30,
+              child: Text(
+                '$rank',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 15,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            entry.isUser
+                ? ProfileAvatarWithFrame(diameter: 44, userId: entry.id)
+                : CircleAvatar(
+                    radius: 22,
+                    backgroundColor: Colors.white12,
+                    backgroundImage: entry.photoUrl.isNotEmpty
+                        ? NetworkImage(entry.photoUrl)
+                        : null,
+                    child: entry.photoUrl.isEmpty
+                        ? Icon(
+                            _tabIndex == 2
+                                ? Icons.mic_rounded
+                                : Icons.apartment_rounded,
+                            color: Colors.white70,
+                          )
+                        : null,
+                  ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                entry.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+            _scoreChip(entry.score, entry.isCoins),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _scoreChip(int score, bool isCoins, {bool compact = false}) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 10,
+        vertical: compact ? 3 : 5,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.35),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isCoins ? Icons.monetization_on_rounded : Icons.diamond_rounded,
+            color: isCoins ? const Color(0xFFFFD54A) : const Color(0xFF4FE3FF),
+            size: compact ? 14 : 16,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            CompactNumber.format(score),
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: compact ? 11 : 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMyRankBar(int myIndex, _RankEntry? myEntry) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141928),
+        border: Border(top: BorderSide(color: Colors.white.withOpacity(0.12))),
+      ),
+      child: Row(
+        children: [
+          Text(
+            myIndex >= 0 ? '#${myIndex + 1}' : 'خارج القائمة',
+            style: const TextStyle(
+              color: Color(0xFFFFD54A),
+              fontWeight: FontWeight.w900,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'ترتيبك الحالي',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          _scoreChip(myEntry?.score ?? 0, _tabIndex == 0),
+        ],
+      ),
+    );
+  }
+}
+
+class _RankEntry {
+  const _RankEntry({
+    required this.id,
+    required this.name,
+    required this.photoUrl,
+    required this.score,
+    required this.isUser,
+    required this.isCoins,
+  });
+
+  final String id;
+  final String name;
+  final String photoUrl;
+  final int score;
+  final bool isUser;
+  final bool isCoins;
+}
