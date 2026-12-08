@@ -1,3 +1,4 @@
+import 'package:crop_your_image/crop_your_image.dart';
 import 'dart:async';
 import 'dart:typed_data';
 import 'dart:math';
@@ -4691,6 +4692,30 @@ String? _localUploadedBackgroundUrl;
                                 }
                                 return;
                               }
+final cropCtrl = CropController();
+final Uint8List? cropped = await showDialog<Uint8List>(
+  context: sheetContext,
+  builder: (c) => Scaffold(
+    backgroundColor: Colors.black,
+    appBar: AppBar(
+      backgroundColor: Colors.black,
+      title: const Text('ضبط الخلفية'),
+      actions: [
+        TextButton(
+          onPressed: () => cropCtrl.crop(),
+          child: const Text('تم', style: TextStyle(color: Colors.amber, fontSize: 16)),
+        ),
+      ],
+    ),
+    body: Crop(
+      image: bytes,
+      controller: cropCtrl,
+      aspectRatio: 9 / 16,
+      onCropped: (r) => Navigator.pop(c, r is CropSuccess ? r.croppedImage : null),
+    ),
+  ),
+);
+if (cropped == null) return;
 
                               setSheetState(() {
                                 saving = true;
@@ -4698,8 +4723,8 @@ String? _localUploadedBackgroundUrl;
                               try {
                                final upload = await _userStorage.upload(
   scope: 'room_background',
-  bytes: bytes,
-  mimeType: detectSupportedImageMime(bytes),
+  bytes: cropped,
+  mimeType: detectSupportedImageMime(cropped),
   targetId: roomId,
 );
 final uploadedUrl = upload.publicUrl?.trim() ?? '';
