@@ -61,7 +61,7 @@ export function imageModerationApplies(policy, scope) {
     return policy.scope === "public_and_private";
   return [
     "profile_image", "profile_avatar_animation", "profile_cover",
-    "room_cover", "diary_image", "agency_logo", "agency_background",
+    "room_cover","room_background", "diary_image", "agency_logo", "agency_background",
     "agency_room_image",
   ].includes(scope);
 }
