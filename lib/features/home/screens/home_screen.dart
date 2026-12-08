@@ -16,6 +16,7 @@ import '../../room/services/room_follow_navigation.dart';
 import '../../room/widgets/discovery_room_password_dialog.dart';
 import '../services/discovery_service.dart';
 import 'discovery_search_screen.dart';
+import 'leaderboard_screen.dart';
 import 'home_more_rooms_screen.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/country_selector.dart';
@@ -46,6 +47,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _eventsKey = GlobalKey();
   final GlobalKey _rankingKey = GlobalKey();
+final PageController _heroPageCtrl = PageController();
+int _heroPage = 0;
+Timer? _heroAutoTimer;
 
   HomeDiscoveryData? _data;
   // Null means the server follow state has not been verified. No guessed
@@ -89,8 +93,17 @@ class _HomeScreenState extends State<HomeScreen> {
       unawaited(_load());
     });
     _load();
+  
+_heroAutoTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+  if (!mounted || !_heroPageCtrl.hasClients) return;
+  final next = (_heroPage + 1) % 2;
+  _heroPageCtrl.animateToPage(
+    next,
+    duration: const Duration(milliseconds: 420),
+    curve: Curves.easeInOut,
+  );
+});
   }
-
   @override
   void dispose() {
     _authSub?.cancel();
@@ -98,6 +111,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _roomFollowQuery.close();
     _roomFollowExpiry?.cancel();
     _scrollController.dispose();
+  _heroAutoTimer?.cancel();
+_heroPageCtrl.dispose(); 
     super.dispose();
   }
 
@@ -1021,100 +1036,214 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _hero() {
+    Widget _hero() {
     final config = _data?.config ?? const <String, dynamic>{};
     final title = (config['heroTitle'] ?? 'صوتك يجمعنا').toString();
     final subtitle = (config['heroSubtitle'] ??
-            'اكتشف الغرف والأصدقاء\nوعِش اللحظة مع مجتمعك')
+            'اكتشف الغرف والأصدقاء وعش اللحظة مع مجتمعك')
         .toString();
     final imageUrl = config['heroImageUrl']?.toString().trim() ?? '';
 
-    return Container(
-      height: 145,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF5A19B8), Color(0xFF17103B), Color(0xFF08101E)],
-        ),
-        border: Border.all(color: _purple),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (imageUrl.isNotEmpty)
-            CachedNetworkImage(
-              imageUrl: imageUrl,
-              fit: BoxFit.cover,
-              fadeInDuration: const Duration(milliseconds: 180),
-              errorWidget: (_, __, ___) => const SizedBox.shrink(),
-            ),
-          if (imageUrl.isNotEmpty)
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [Color(0x33000000), Color(0xD911082A)],
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 145,
+          child: PageView(
+            controller: _heroPageCtrl,
+            onPageChanged: (idx) => setState(() => _heroPage = idx),
+            children: [
+              // البطاقة 1: صوتك يجمعنا
+              Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF5A199B), Color(0xFF1F1658), Color(0xFF0B101E)],
+                  ),
+                  border: Border.all(color: _purple),
                 ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: _gold,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w900,
-                        ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (imageUrl.isNotEmpty)
+                      CachedNetworkImage(
+                        imageUrl: imageUrl,
+                        fit: BoxFit.cover,
+                        fadeInDuration: const Duration(milliseconds: 180),
+                        errorWidget: (_, __, ___) => const SizedBox.shrink(),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          height: 1.2,
-                          fontSize: 11,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 44,
-                        child: OutlinedButton.icon(
-                          onPressed: widget.onOpenRooms,
-                          icon: const Icon(Icons.meeting_room_rounded, size: 16),
-                          label: const Text('استكشف الغرف'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: _gold),
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                    if (imageUrl.isNotEmpty)
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [Color(0xE0090D18), Color(0xD911182A)],
                           ),
                         ),
                       ),
-                    ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: _gold,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  subtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    height: 1.2,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  height: 44,
+                                  child: OutlinedButton.icon(
+                                    onPressed: widget.onOpenRooms,
+                                    icon: const Icon(Icons.meeting_room_rounded, size: 16),
+                                    label: const Text('استكشف الغرف'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                      side: const BorderSide(color: _gold),
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (imageUrl.isEmpty)
+                            const Icon(Icons.mic_rounded, color: _gold, size: 48),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // البطاقة 2: لوحة المتصدرين
+              GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const LeaderboardScreen(),
                   ),
                 ),
-                if (imageUrl.isEmpty)
-                  const Icon(Icons.mic_rounded, color: _gold, size: 48),
-              ],
-            ),
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF1A3A8F), Color(0xFF14214D), Color(0xFF0B101E)],
+                    ),
+                    border: Border.all(color: const Color(0xFFFFD54A)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                'لوحة المتصدرين',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: _gold,
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              const Text(
+                                'أفضل الداعمين والمستلمين والغرف والوكالات يومياً وأسبوعياً',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  height: 1.2,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                height: 44,
+                                child: OutlinedButton.icon(
+                                  onPressed: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const LeaderboardScreen(),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.emoji_events_rounded, size: 16),
+                                  label: const Text('عرض الترتيب'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    side: const BorderSide(color: _gold),
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.emoji_events_rounded,
+                          color: _gold,
+                          size: 52,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(2, (i) {
+            final active = _heroPage == i;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: active ? 18 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: active ? _gold : Colors.white24,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            );
+          }),
+        ),
+      ],
     );
+  }
+
   }
 
   Widget _sectionHeader(String title, String subtitle, {VoidCallback? onMore}) {
