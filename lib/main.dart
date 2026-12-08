@@ -4701,7 +4701,7 @@ class _VoiceChatRoomState extends State<VoiceChatRoom> {
   mimeType: detectSupportedImageMime(bytes),
   targetId: roomId,
 );
-if (mounted) { setState(() { _roomArguments['activeRoomBackgroundRewardId'] = 'custom_upload'; _roomArguments['activeRoomBackgroundAssetKey'] = ''; _roomArguments['activeRoomBackgroundImageUrl'] = upload.publicUrl; _roomArguments['activeRoomBackgroundExpiresAtMs'] = 0; }); }
+if (mounted) { setState(() { _roomArguments['activeRoomBackgroundRewardId'] = 'custom_upload'; _roomArguments['activeRoomBackgroundAssetKey'] = ''; _roomArguments['activeRoomBackgroundImageUrl'] = upload.publicUrl?.trim() ?? ''; _roomArguments['activeRoomBackgroundExpiresAtMs'] = 0; }); }
                                 if (sheetContext.mounted) { ScaffoldMessenger.of(sheetContext).showSnackBar(const SnackBar(content: Text('تم تغيير خلفية الغرفة وخصم 10,000 عملة بنجاح'))); }                               
                               } catch (e) {
                                 if (sheetContext.mounted) {
@@ -7153,7 +7153,7 @@ if (mounted) { setState(() { _roomArguments['activeRoomBackgroundRewardId'] = 'c
                               rewardImageUrl: rewardBackgroundImageUrl,
                               rewardAssetKey: rewardBackgroundAssetKey,
                             );
-                            if (visual == null || !visual.activeNow) {
+                            if (rewardBackgroundImageUrl.isNotEmpty || visual == null || !visual.activeNow) {
                               return fallback;
                             }
                             return StoreVisualExpiryGate(
