@@ -44,38 +44,73 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     }
   }
 
-  Future<List<_RankEntry>> _loadEntries() async {
+    Future<List<_RankEntry>> _loadEntries() async {
     final db = FirebaseFirestore.instance;
-    final periodKey = ['daily', 'weekly', 'monthly'][_periodIndex];
+    final now = DateTime.now();
+    final Duration window = _periodIndex == 0
+        ? const Duration(days: 1)
+        : _periodIndex == 1
+            ? const Duration(days: 7)
+            : const Duration(days: 30);
+    final cutoff = Timestamp.fromDate(now.subtract(window));
 
+    final Map<String, int> senderTotals = {};
+    final Map<String, int> receiverDiamonds = {};
+    final Map<String, int> roomTotals = {};
+
+    try {
+      final txSnap = await db
+          .collection('gift_transactions')
+          .orderBy('createdAt', descending: true)
+          .limit(500)
+          .get();
+      for (final doc in txSnap.docs) {
+        final d = doc.data();
+        final ts = d['createdAt'];
+        if (ts is Timestamp && ts.compareTo(cutoff) < 0) continue;
+        final cost = ((d['totalCost'] ?? d['paidCost'] ?? 0) as num).toInt();
+        final diamonds =
+            ((d['diamondsEarned'] ?? d['recipientShareCoins'] ?? cost) as num)
+                .toInt();
+        final sId = (d['senderId'] ?? '').toString();
+        final rId = (d['receiverId'] ?? '').toString();
+        final rmId = (d['roomId'] ?? '').toString();
+        if (sId.isNotEmpty && cost > 0) {
+          senderTotals[sId] = (senderTotals[sId] ?? 0) + cost;
+        }
+        if (rId.isNotEmpty && diamonds > 0) {
+          receiverDiamonds[rId] = (receiverDiamonds[rId] ?? 0) + diamonds;
+        }
+        if (rmId.isNotEmpty && cost > 0) {
+          roomTotals[rmId] = (roomTotals[rmId] ?? 0) + cost;
+        }
+      }
+    } catch (_) {}
+
+    // الداعمون (0 - عملات من 10000) والمستلمون (1 - ألماس من 1)
     if (_tabIndex == 0 || _tabIndex == 1) {
       final isSupporter = _tabIndex == 0;
-      final snap = await db.collection('public_profiles').limit(120).get();
+      final totalsMap = isSupporter ? senderTotals : receiverDiamonds;
+      final minRequired = isSupporter ? 10000 : 1;
+      final snap = await db.collection('public_profiles').limit(150).get();
       final list = <_RankEntry>[];
       for (final doc in snap.docs) {
         final d = doc.data();
         final name = (d['displayName'] ?? d['username'] ?? 'مستخدم').toString();
         final photo = (d['profileImageUrl'] ?? '').toString();
-        final num score = isSupporter
-            ? _pickNum(d, [
-                '${periodKey}Wealth',
-                '${periodKey}Spent',
-                'wealthCoins',
-                'totalSpentCoins',
-                'wealthXp',
-              ])
-            : _pickNum(d, [
-                '${periodKey}Charm',
-                '${periodKey}Received',
-                'charmCoins',
-                'totalReceivedCoins',
-                'popularityXp',
-              ]);
+        int score = totalsMap[doc.id] ?? 0;
+        if (score == 0) {
+          score = _pickNum(d, isSupporter
+                  ? ['wealthPoints', 'wealthCoins', 'totalSpentCoins']
+                  : ['diamonds', 'attractionPoints', 'charmCoins'])
+              .toInt();
+        }
+        if (score < minRequired) continue;
         list.add(_RankEntry(
           id: doc.id,
           name: name,
           photoUrl: photo,
-          score: score.toInt(),
+          score: score,
           isUser: true,
           isCoins: isSupporter,
         ));
@@ -84,25 +119,38 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       return list.take(50).toList();
     }
 
+    // الغرف (2 - عملات من 10000)
     if (_tabIndex == 2) {
-      final snap = await db.collection('rooms').limit(100).get();
+      final snap = await db.collection('rooms').limit(120).get();
       final list = <_RankEntry>[];
       for (final doc in snap.docs) {
         final d = doc.data();
         final name = (d['title'] ?? d['name'] ?? 'غرفة صوتية').toString();
-        final photo = (d['coverUrl'] ?? d['imageUrl'] ?? '').toString();
-        final num score = _pickNum(d, [
-          '${periodKey}Gifts',
-          '${periodKey}Coins',
-          'totalGiftCoins',
-          'giftCoins',
-          'popularity',
-        ]);
+        final photo = (d['backgroundUrl'] ??
+                d['roomBackgroundUrl'] ??
+                d['coverImageUrl'] ??
+                d['coverUrl'] ??
+                d['photoUrl'] ??
+                d['imageUrl'] ??
+                d['hostProfileImageUrl'] ??
+                '')
+            .toString()
+            .trim();
+        int score = roomTotals[doc.id] ?? 0;
+        if (score == 0) {
+          score = _pickNum(d, [
+            'totalGiftCoins',
+            'giftCoins',
+            'dailyGifts',
+            'popularity',
+          ]).toInt();
+        }
+        if (score < 10000) continue;
         list.add(_RankEntry(
           id: doc.id,
           name: name,
           photoUrl: photo,
-          score: score.toInt(),
+          score: score,
           isUser: false,
           isCoins: true,
         ));
@@ -111,24 +159,27 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       return list.take(50).toList();
     }
 
+    // الوكالات (3 - عملات من 10000)
     final snap = await db.collection('agencies').limit(100).get();
     final list = <_RankEntry>[];
     for (final doc in snap.docs) {
       final d = doc.data();
       final name = (d['name'] ?? d['title'] ?? 'وكالة').toString();
-      final photo = (d['logoUrl'] ?? d['imageUrl'] ?? '').toString();
-      final num score = _pickNum(d, [
-        '${periodKey}Income',
-        '${periodKey}Coins',
-        'totalCoins',
+      final photo = (d['logoUrl'] ?? d['imageUrl'] ?? d['photoUrl'] ?? '')
+          .toString()
+          .trim();
+      final int score = _pickNum(d, [
         'monthlyCoins',
+        'totalCoins',
+        'totalDiamonds',
         'points',
-      ]);
+      ]).toInt();
+      if (score < 10000) continue;
       list.add(_RankEntry(
         id: doc.id,
         name: name,
         photoUrl: photo,
-        score: score.toInt(),
+        score: score,
         isUser: false,
         isCoins: true,
       ));
