@@ -829,7 +829,7 @@ class _EntranceWelcomeStrip extends StatelessWidget {
           const SizedBox(width: 4),
         ],
       );
-
+    }
     return Container(
       constraints: const BoxConstraints(maxWidth: 330),
       margin: compact
