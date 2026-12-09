@@ -11,7 +11,6 @@ import 'legendary_gift_visual.dart';
 bool isVehicleEntranceAsset({required String assetKey, String imageUrl = ''}) {
   final key = assetKey.trim().toLowerCase();
   if (key == 'mysterious.vehicle' || key.endsWith('.vehicle')) return true;
-  // Existing legacy URLs may not have an asset key; accept only the filename.
   final path = Uri.tryParse(imageUrl)?.path.toLowerCase() ?? '';
   final fileName = path.split('/').last;
   return fileName.contains('_vehicle.') ||
@@ -125,7 +124,6 @@ class RoomEffectCoordinator extends ChangeNotifier {
 
     final joinedAtMs = (raw['joinedAtMs'] as num?)?.toInt() ?? 0;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
-    // Session events are ephemeral: don't replay old joins on rebuild.
     if (joinedAtMs > 0 &&
         (nowMs - joinedAtMs).abs() > 10000) {
       return;
@@ -256,7 +254,7 @@ class RoomEffectCoordinator extends ChangeNotifier {
     _playSound(soundAssetKey);
     if (!_visualEnabled) return;
 
-        final rawMode = (message['giftEffectMode'] ?? 'none').toString().trim();
+    final rawMode = (message['giftEffectMode'] ?? 'none').toString().trim();
     final assetKey =
         (message['giftEffectAssetKey'] ?? message['assetKey'] ?? '')
             .toString()
@@ -308,7 +306,7 @@ class RoomEffectCoordinator extends ChangeNotifier {
       imageUrl: imageUrl,
       fallbackAssetKey: (message['assetKey'] ?? '').toString().trim(),
       durationMs: durationMs,
-      recipientsUids: recipients,
+      recipientUids: recipients,
       size: size,
       displayName: (message['displayName'] ?? '').toString(),
       profileImageUrl: (message['profileImageUrl'] ?? '').toString(),
@@ -320,6 +318,7 @@ class RoomEffectCoordinator extends ChangeNotifier {
     if (mode == 'legendary' || mode == 'cinematic') {
       _enqueueCinematic(event);
     }
+  }
 
   void _playSound(String assetKey) {
     final key = assetKey.trim();
@@ -443,8 +442,6 @@ class RoomEffectCoordinatorHost extends StatelessWidget {
   });
 
   final RoomEffectCoordinator coordinator;
-  // Position the entrance above the microphone grid. A separate, very short
-  // join notice appears above chat, using this SAME coordinator/queue.
   final double entranceTop;
   final double effectTop;
   final double? joinTop;
@@ -458,8 +455,6 @@ class RoomEffectCoordinatorHost extends StatelessWidget {
         if (!coordinator.visualEnabled) return const SizedBox.shrink();
         final event = coordinator.currentCinematic;
         final roomJoin = coordinator.currentRoomJoin;
-        // A joiner with a verified entrance should not see two redundant
-        // welcome bars over the same avatar.
         final duplicateEntrance = event != null &&
             event.kind == 'entrance' &&
             roomJoin != null &&
@@ -480,7 +475,8 @@ class RoomEffectCoordinatorHost extends StatelessWidget {
                     event: event,
                   ),
                 ),
-              if (event != null && event.kind == 'entrance' &&
+              if (event != null &&
+                  event.kind == 'entrance' &&
                   !event.isVehicleEntrance)
                 Positioned(
                   top: entranceTop,
@@ -491,9 +487,8 @@ class RoomEffectCoordinatorHost extends StatelessWidget {
                     event: event,
                   ),
                 ),
-              // The earned entry artwork is independent from the identity
-              // bar. Keep it above chat, not inside the mic/header strip.
-              if (event != null && event.kind == 'entrance' &&
+              if (event != null &&
+                  event.kind == 'entrance' &&
                   !event.isVehicleEntrance)
                 Positioned(
                   top: effectTop,
@@ -505,7 +500,8 @@ class RoomEffectCoordinatorHost extends StatelessWidget {
                     event: event,
                   ),
                 ),
-              if (event != null && event.kind == 'gift' &&
+              if (event != null &&
+                  event.kind == 'gift' &&
                   (event.mode == 'legendary' || event.mode == 'cinematic'))
                 Positioned.fill(
                   child: LegendaryGiftVisual(
@@ -515,10 +511,12 @@ class RoomEffectCoordinatorHost extends StatelessWidget {
                     fallbackAssetKey: event.fallbackAssetKey,
                     durationMs: event.durationMs,
                     size: event.size,
-  
-                
-                                if (event != null && event.kind != 'entrance' &&
-                !(event.kind == 'gift' && (event.mode == 'legendary' || event.mode == 'cinematic')))
+                  ),
+                ),
+              if (event != null &&
+                  event.kind != 'entrance' &&
+                  !(event.kind == 'gift' &&
+                      (event.mode == 'legendary' || event.mode == 'cinematic')))
                 Center(
                   child: SizedBox(
                     width: event.size > 0 ? event.size.toDouble() : 320,
@@ -552,11 +550,6 @@ class RoomEffectCoordinatorHost extends StatelessWidget {
   }
 }
 
-/// A single overlay for Wealth, VIP and store vehicles once the authorized
-/// room.entrance event supplies their existing asset key/URL. It reuses the
-/// coordinator's bounded queue and lifetime; there are no room subscriptions.
-/// The non-vehicle entrance is a compact, non-interactive bar that travels
-/// from left to right above the microphone stage. Honors reduced motion.
 class _AnimatedEntranceBanner extends StatelessWidget {
   const _AnimatedEntranceBanner({
     super.key,
@@ -595,10 +588,12 @@ class _AnimatedEntranceBanner extends StatelessWidget {
                       : null,
                 ),
               ),
-              Flexible(child: _EntranceWelcomeStrip(
-                event: event,
-                compact: true,
-              )),
+              Flexible(
+                child: _EntranceWelcomeStrip(
+                  event: event,
+                  compact: true,
+                ),
+              ),
             ],
           ),
         ),
@@ -608,294 +603,3 @@ class _AnimatedEntranceBanner extends StatelessWidget {
     if (reduceMotion) return Center(child: visual);
     return LayoutBuilder(
       builder: (context, bounds) {
-        final travel = bounds.maxWidth + 244;
-        return TweenAnimationBuilder<double>(
-          key: ValueKey('room-entry-banner-motion-${event.eventId}'),
-          tween: Tween<double>(begin: 0, end: 1),
-          duration: Duration(milliseconds: event.durationMs),
-          curve: Curves.easeInOutCubic,
-          child: Center(child: visual),
-          builder: (context, progress, child) {
-            final opacity = progress < .12
-                ? (progress / .12).clamp(0.0, 1.0)
-                : progress > .88
-                    ? ((1 - progress) / .12).clamp(0.0, 1.0)
-                    : 1.0;
-            return Opacity(
-              opacity: opacity.toDouble(),
-              child: Transform.translate(
-                offset: Offset((progress - .5) * travel, 0),
-                child: child,
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-/// Non-vehicle entrance artwork passes above the chat. It shares the exact
-/// same verified entrance event and lifespan as the bar: no extra stream,
-/// Firestore subscription, timer or transaction is ever created.
-class _AnimatedEntranceChatEffect extends StatelessWidget {
-  const _AnimatedEntranceChatEffect({
-    super.key,
-    required this.event,
-  });
-
-  final RoomVisualEffect event;
-
-  @override
-  Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final artwork = SizedBox(
-      width: 190,
-      height: 108,
-      child: CosmeticAssetVisual(
-        assetKey: event.assetKey,
-        imageUrl: event.imageUrl,
-        fit: BoxFit.contain,
-      ),
-    );
-    if (reduceMotion) return Center(child: artwork);
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final travel = bounds.maxWidth + 190;
-        return TweenAnimationBuilder<double>(
-          key: ValueKey('room-entry-chat-motion-${event.eventId}'),
-          tween: Tween<double>(begin: 0, end: 1),
-          duration: Duration(milliseconds: event.durationMs),
-          curve: Curves.easeInOut,
-          child: Center(child: artwork),
-          builder: (context, progress, child) {
-            final alpha = progress < .10
-                ? (progress / .10).clamp(0.0, 1.0)
-                : progress > .90
-                    ? ((1 - progress) / .10).clamp(0.0, 1.0)
-                    : 1.0;
-            return Opacity(
-              opacity: alpha.toDouble(),
-              child: Transform.translate(
-                offset: Offset((progress - .5) * travel, 0),
-                child: child,
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-class _AnimatedVehicleEntrance extends StatefulWidget {
-  const _AnimatedVehicleEntrance({super.key, required this.event});
-
-  final RoomVisualEffect event;
-
-  @override
-  State<_AnimatedVehicleEntrance> createState() =>
-      _AnimatedVehicleEntranceState();
-}
-
-class _AnimatedVehicleEntranceState extends State<_AnimatedVehicleEntrance>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: widget.event.durationMs),
-    )..forward();
-  }
-
-  @override
-  void didUpdateWidget(covariant _AnimatedVehicleEntrance oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.event.eventId != widget.event.eventId) {
-      _controller
-        ..duration = Duration(milliseconds: widget.event.durationMs)
-        ..forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final width = (bounds.maxWidth * 0.82).clamp(180.0, 370.0).toDouble();
-        final imageHeight =
-            (bounds.maxHeight * 0.36).clamp(155.0, 300.0).toDouble();
-        final travel = (bounds.maxWidth + width) / 2;
-        final content = Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: width,
-                height: imageHeight,
-                child: CosmeticAssetVisual(
-                  assetKey: widget.event.assetKey,
-                  imageUrl: widget.event.imageUrl,
-                  fit: BoxFit.contain,
-                ),
-              ),
-              const SizedBox(height: 8),
-              _EntranceWelcomeStrip(event: widget.event),
-            ],
-          ),
-        );
-        if (reduceMotion) return content;
-        return AnimatedBuilder(
-          key: const Key('room-cinematic-vehicle'),
-          animation: _controller,
-          child: content,
-          builder: (context, child) {
-            final progress = _controller.value;
-            final opacity = progress < .12
-                ? (progress / .12).clamp(0.0, 1.0)
-                : progress > .88
-                    ? ((1 - progress) / .12).clamp(0.0, 1.0)
-                    : 1.0;
-            return Opacity(
-              opacity: opacity.toDouble(),
-              child: Transform.translate(
-                // The vehicle enters from the left and exits to the right,
-                // leaving all room controls working below the visual overlay.
-                offset: Offset(-travel + 2 * travel * progress, 0),
-                child: child,
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-class _EntranceWelcomeStrip extends StatelessWidget {
-  const _EntranceWelcomeStrip({
-    required this.event,
-    this.compact = false,
-  });
-
-  final RoomVisualEffect event;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final badge = [
-      event.badgeLabel,
-      event.levelLabel,
-    ].where((value) => value.trim().isNotEmpty).join(' • ');
-    if (compact) {
-      // 20px banner between the insights row and the first mic row.
-      // Do not stack a second framed avatar or two lines of text.
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              event.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-          const SizedBox(width: 5),
-          Text(
-            event.levelLabel.isEmpty ? event.badgeLabel : event.levelLabel,
-            maxLines: 1,
-            style: const TextStyle(
-              color: Color(0xFFFFD54A),
-              fontSize: 9,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(width: 4),
-        ],
-      );
-    }
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 330),
-      margin: compact
-          ? EdgeInsets.zero
-          : const EdgeInsets.symmetric(horizontal: 18),
-      padding: compact
-          ? const EdgeInsets.symmetric(horizontal: 6, vertical: 4)
-          : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: compact ? Colors.transparent : const Color(0xDD171020),
-        borderRadius: BorderRadius.circular(16),
-        border: compact ? null : Border.all(color: const Color(0x99FFD54A)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircleAvatar(
-            radius: compact ? 12 : 18,
-            backgroundColor: const Color(0xFF2A2038),
-            backgroundImage: event.profileImageUrl.trim().isEmpty
-                ? null
-                : NetworkImage(event.profileImageUrl),
-            child: event.profileImageUrl.trim().isEmpty
-                ? Icon(
-                    Icons.person_rounded,
-                    color: Colors.white70,
-                    size: compact ? 15 : 20,
-                  )
-                : null,
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  event.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: compact ? 12 : 14,
-                  ),
-                ),
-                Text(
-                  badge.isEmpty ? 'أهلاً بك في الغرفة' : badge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Color(0xFFFFD54A),
-                    fontSize: compact ? 10 : 11,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-           ),
-        ),
-     );
-  }
-}
-
-          
-        
-      
-    
-  
-
