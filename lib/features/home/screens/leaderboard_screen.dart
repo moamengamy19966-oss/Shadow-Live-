@@ -151,19 +151,29 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       return list.take(50).toList();
     }
 
-    // الوكالات (3 - عملات من 10000)
+        // الوكالات (3 - عملات من 10000)
     final snap = await db.collection('agencies').limit(100).get();
     final list = <_RankEntry>[];
     for (final doc in snap.docs) {
       final d = doc.data();
+      final status = (d['status'] ?? 'active').toString().trim();
+      if (status.isNotEmpty && status != 'active') continue;
       final name = (d['name'] ?? d['title'] ?? 'وكالة').toString();
-            final photo = (d['agencyRoomImageUrl'] ?? d['logoUrl'] ?? d['roomImageUrl'] ?? d['imageUrl'] ?? d['photoUrl'] ?? '')
+      final photo = (d['logoUrl'] ??
+              d['imageUrl'] ??
+              d['profileImageUrl'] ??
+              d['agencyRoomImageUrl'] ??
+              d['coverUrl'] ??
+              '')
           .toString()
           .trim();
       final int score = _pickNum(d, [
+        'publicTopValue',
+        'topValue',
+        'topSupportCoins',
+        'supportCoins',
         'monthlyCoins',
         'totalCoins',
-        'totalDiamonds',
         'points',
       ]).toInt();
       if (score < 10000) continue;
@@ -178,6 +188,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     }
     list.sort((a, b) => b.score.compareTo(a.score));
     return list.take(50).toList();
+
   }
 
   num _pickNum(Map<String, dynamic> d, List<String> keys) {
