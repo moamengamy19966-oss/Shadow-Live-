@@ -602,4 +602,284 @@ class _AnimatedEntranceBanner extends StatelessWidget {
 
     if (reduceMotion) return Center(child: visual);
     return LayoutBuilder(
+            builder: (context, bounds) {
+        final travel = bounds.maxWidth + 244;
+        return TweenAnimationBuilder<double>(
+          key: ValueKey('room-entry-banner-motion-${event.eventId}'),
+          tween: Tween<double>(begin: 0, end: 1),
+          duration: Duration(milliseconds: event.durationMs),
+          curve: Curves.easeInOutCubic,
+          child: Center(child: visual),
+          builder: (context, progress, child) {
+            final opacity = progress < .12
+                ? (progress / .12).clamp(0.0, 1.0)
+                : progress > .88
+                    ? ((1 - progress) / .12).clamp(0.0, 1.0)
+                    : 1.0;
+            return Opacity(
+              opacity: opacity.toDouble(),
+              child: Transform.translate(
+                offset: Offset((progress - .5) * travel, 0),
+                child: child,
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _AnimatedEntranceChatEffect extends StatelessWidget {
+  const _AnimatedEntranceChatEffect({
+    super.key,
+    required this.event,
+  });
+
+  final RoomVisualEffect event;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final artwork = SizedBox(
+      width: 190,
+      height: 108,
+      child: CosmeticAssetVisual(
+        assetKey: event.assetKey,
+        imageUrl: event.imageUrl,
+        fit: BoxFit.contain,
+      ),
+    );
+    if (reduceMotion) return Center(child: artwork);
+    return LayoutBuilder(
       builder: (context, bounds) {
+        final travel = bounds.maxWidth + 190;
+        return TweenAnimationBuilder<double>(
+          key: ValueKey('room-entry-chat-motion-${event.eventId}'),
+          tween: Tween<double>(begin: 0, end: 1),
+          duration: Duration(milliseconds: event.durationMs),
+          curve: Curves.easeInOut,
+          child: Center(child: artwork),
+          builder: (context, progress, child) {
+            final alpha = progress < .10
+                ? (progress / .10).clamp(0.0, 1.0)
+                : progress > .90
+                    ? ((1 - progress) / .10).clamp(0.0, 1.0)
+                    : 1.0;
+            return Opacity(
+              opacity: alpha.toDouble(),
+              child: Transform.translate(
+                offset: Offset((progress - .5) * travel, 0),
+                child: child,
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _AnimatedVehicleEntrance extends StatefulWidget {
+  const _AnimatedVehicleEntrance({super.key, required this.event});
+
+  final RoomVisualEffect event;
+
+  @override
+  State<_AnimatedVehicleEntrance> createState() =>
+      _AnimatedVehicleEntranceState();
+}
+
+class _AnimatedVehicleEntranceState extends State<_AnimatedVehicleEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: widget.event.durationMs),
+    )..forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnimatedVehicleEntrance oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.event.eventId != widget.event.eventId) {
+      _controller
+        ..duration = Duration(milliseconds: widget.event.durationMs)
+        ..forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final width = (bounds.maxWidth * 0.82).clamp(180.0, 370.0).toDouble();
+        final imageHeight =
+            (bounds.maxHeight * 0.36).clamp(155.0, 300.0).toDouble();
+        final travel = (bounds.maxWidth + width) / 2;
+        final content = Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: width,
+                height: imageHeight,
+                child: CosmeticAssetVisual(
+                  assetKey: widget.event.assetKey,
+                  imageUrl: widget.event.imageUrl,
+                  fit: BoxFit.contain,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _EntranceWelcomeStrip(event: widget.event),
+            ],
+          ),
+        );
+        if (reduceMotion) return content;
+        return AnimatedBuilder(
+          key: const Key('room-cinematic-vehicle'),
+          animation: _controller,
+          child: content,
+          builder: (context, child) {
+            final progress = _controller.value;
+            final opacity = progress < .12
+                ? (progress / .12).clamp(0.0, 1.0)
+                : progress > .88
+                    ? ((1 - progress) / .12).clamp(0.0, 1.0)
+                    : 1.0;
+            return Opacity(
+              opacity: opacity.toDouble(),
+              child: Transform.translate(
+                offset: Offset(-travel + 2 * travel * progress, 0),
+                child: child,
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _EntranceWelcomeStrip extends StatelessWidget {
+  const _EntranceWelcomeStrip({
+    required this.event,
+    this.compact = false,
+  });
+
+  final RoomVisualEffect event;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = [
+      event.badgeLabel,
+      event.levelLabel,
+    ].where((value) => value.trim().isNotEmpty).join(' • ');
+    if (compact) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              event.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            event.levelLabel.isEmpty ? event.badgeLabel : event.levelLabel,
+            maxLines: 1,
+            style: const TextStyle(
+              color: Color(0xFFFFD54A),
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
+      );
+    }
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 330),
+      margin: compact
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 18),
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: 6, vertical: 4)
+          : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: compact ? Colors.transparent : const Color(0xDD171020),
+        borderRadius: BorderRadius.circular(16),
+        border: compact ? null : Border.all(color: const Color(0x99FFD54A)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: compact ? 12 : 18,
+            backgroundColor: const Color(0xFF2A2038),
+            backgroundImage: event.profileImageUrl.trim().isEmpty
+                ? null
+                : NetworkImage(event.profileImageUrl),
+            child: event.profileImageUrl.trim().isEmpty
+                ? Icon(
+                    Icons.person_rounded,
+                    color: Colors.white70,
+                    size: compact ? 15 : 20,
+                  )
+                : null,
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  event.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: compact ? 12 : 14,
+                  ),
+                ),
+                Text(
+                  badge.isEmpty ? 'أهلاً بك في الغرفة' : badge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Color(0xFFFFD54A),
+                    fontSize: compact ? 10 : 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
