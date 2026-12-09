@@ -1283,7 +1283,7 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
         ],
       ),
     );
-  }
+  
   String _categoryLabel(String value) => switch (value) {
         'bag' => 'الحقيبة',
         'lucky' => 'الحظ',
@@ -1337,7 +1337,7 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
       return 'VIP $vip';
     }
     final wealth = gift.minWealthLevel;
-    if (wealth > 0 && (_wealthLevel ?? GiftCatalogService.cachedSenderWealthLevel ?? -1) < wealth) {
+    if (wealth > 0 && (GiftCatalogService.cachedSenderWealthLevel ?? -1) < wealth) {
       final upper = wealth + 9;
       return 'LV.$wealth-$upper';
     }
