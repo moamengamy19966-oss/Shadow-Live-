@@ -256,20 +256,38 @@ class RoomEffectCoordinator extends ChangeNotifier {
     _playSound(soundAssetKey);
     if (!_visualEnabled) return;
 
-    final mode = (message['giftEffectMode'] ?? 'none').toString();
-    if (mode != 'seat' && mode != 'cinematic' && mode != 'legendary') return;
+        final rawMode = (message['giftEffectMode'] ?? 'none').toString().trim();
     final assetKey =
-        (message['giftEffectAssetKey'] ?? '').toString().trim();
-    if (assetKey.isEmpty) return;
-    final durationMs = ((message['giftEffectDurationMs'] as num?)
-                ?.toInt() ??
-            2200)
-        .clamp(300, 12000)
+        (message['giftEffectAssetKey'] ?? message['assetKey'] ?? '')
+            .toString()
+            .trim();
+    final imageUrl =
+        (message['giftImageUrl'] ?? message['imageUrl'] ?? '')
+            .toString()
+            .trim();
+    if (assetKey.isEmpty && imageUrl.isEmpty) return;
+
+    final combinedName =
+        '$assetKey $imageUrl ${message['giftName'] ?? ''}'.toLowerCase();
+    final isRocketOrCinematic = rawMode == 'cinematic' ||
+        rawMode == 'legendary' ||
+        combinedName.contains('rocket') ||
+        combinedName.contains('صاروخ') ||
+        combinedName.contains('dragon') ||
+        combinedName.contains('car') ||
+        combinedName.contains('plane');
+
+    final mode = isRocketOrCinematic ? 'legendary' : 'seat';
+
+    final durationMs = ((message['giftEffectDurationMs'] as num?)?.toInt() ??
+            (isRocketOrCinematic ? 4800 : 2200))
+        .clamp(1200, 12000)
         .toInt();
     final size = ((message['giftEffectSize'] as num?)?.toInt() ?? 0)
         .clamp(0, 420)
         .toInt();
-    final rawRecipients = message['giftEffectRecipientUids'];
+    final rawRecipients =
+        message['giftEffectRecipientUids'] ?? message['recipientUids'];
     final recipients = rawRecipients is List
         ? rawRecipients
             .map((value) => value.toString().trim())
@@ -277,27 +295,31 @@ class RoomEffectCoordinator extends ChangeNotifier {
             .toSet()
             .take(maxParallelSeatEffects)
             .toList(growable: false)
-        : const <String>[];
+        : (message['recipientUid'] != null &&
+                message['recipientUid'].toString().trim().isNotEmpty)
+            ? <String>[message['recipientUid'].toString().trim()]
+            : const <String>[];
 
     final event = RoomVisualEffect(
       eventId: eventId,
       kind: 'gift',
       mode: mode,
       assetKey: assetKey,
-      imageUrl: '',
+      imageUrl: imageUrl,
       fallbackAssetKey: (message['assetKey'] ?? '').toString().trim(),
       durationMs: durationMs,
-      recipientUids: recipients,
+      recipientsUids: recipients,
       size: size,
       displayName: (message['displayName'] ?? '').toString(),
       profileImageUrl: (message['profileImageUrl'] ?? '').toString(),
     );
-    if (mode == 'cinematic' || mode == 'legendary') {
-      _enqueueCinematic(event);
-    } else {
+
+    if (recipients.isNotEmpty) {
       _showSeatEffect(event);
     }
-  }
+    if (mode == 'legendary' || mode == 'cinematic') {
+      _enqueueCinematic(event);
+    }
 
   void _playSound(String assetKey) {
     final key = assetKey.trim();
@@ -484,7 +506,7 @@ class RoomEffectCoordinatorHost extends StatelessWidget {
                   ),
                 ),
               if (event != null && event.kind == 'gift' &&
-                  event.mode == 'legendary')
+                  (event.mode == 'legendary' || event.mode == 'cinematic'))
                 Positioned.fill(
                   child: LegendaryGiftVisual(
                     key: ValueKey('legendary-${event.eventId}'),
@@ -493,10 +515,10 @@ class RoomEffectCoordinatorHost extends StatelessWidget {
                     fallbackAssetKey: event.fallbackAssetKey,
                     durationMs: event.durationMs,
                     size: event.size,
-                  ),
-                ),
-              if (event != null && event.kind != 'entrance' &&
-                  !(event.kind == 'gift' && event.mode == 'legendary'))
+  
+                
+                                if (event != null && event.kind != 'entrance' &&
+                !(event.kind == 'gift' && (event.mode == 'legendary' || event.mode == 'cinematic')))
                 Center(
                   child: SizedBox(
                     width: event.size > 0 ? event.size.toDouble() : 320,
