@@ -235,9 +235,10 @@ class RoomEffectCoordinator extends ChangeNotifier {
         durationMs: 1800,
         recipientUids: <String>[senderUid],
         displayName: (message['displayName'] ?? '').toString(),
-        profileImageUrl: (message['profileImageUrl'] ?? '').toString(),
-      ),  
-       }
+                profileImageUrl: (message['profileImageUrl'] ?? '').toString(),
+      ),
+    );
+  }
 
   void ingestGiftMessage(Map<String, dynamic> message) {
 
