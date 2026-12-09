@@ -2767,7 +2767,7 @@ String? _localUploadedBackgroundUrl;
             ? 0.0
             : (giftEffect.size > 0
                 ? giftEffect.size.toDouble()
-                : micSize + 44;
+                   : micSize + 44);
         return InkWell(
           onTap: _changingSeat ? null : () => _handleSeatTap(seat),
           borderRadius: BorderRadius.circular(18),
