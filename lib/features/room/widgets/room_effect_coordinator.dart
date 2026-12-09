@@ -237,6 +237,10 @@ class RoomEffectCoordinator extends ChangeNotifier {
         displayName: (message['displayName'] ?? '').toString(),
         profileImageUrl: (message['profileImageUrl'] ?? '').toString(),
       ),  
+       }
+
+  void ingestGiftMessage(Map<String, dynamic> message) {
+
       final eventId = 
       (message['giftEffectEventId'] ?? message['id'] ?? '').toString().trim();
     if (eventId.isEmpty || !_markSeen('gift:$eventId')) return;
