@@ -887,10 +887,15 @@ class _EntranceWelcomeStrip extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
+           ),
+        ),
+     );
   }
+}
+
+          
+        
+      
+    
+  
 
