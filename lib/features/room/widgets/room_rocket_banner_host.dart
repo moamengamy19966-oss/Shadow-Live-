@@ -11,6 +11,7 @@ import '../../mysterious/widgets/mysterious_identity_widgets.dart';
 import '../services/room_rocket_service.dart';
 import 'cosmetic_effect_widgets.dart';
 import '../../vip/services/vip_service.dart';
+import 'legendary_gift_visual.dart';
 
 class RoomRocketBannerHost extends StatefulWidget {
   const RoomRocketBannerHost({
@@ -480,7 +481,17 @@ class _RoomRocketBannerHostState extends State<RoomRocketBannerHost> {
               ),
             ),
           )
-        else if (event != null)
+                else if (event != null) ...[
+          if (_voice.active && _voice.roomId == event.roomId)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: LegendaryGiftVisual(
+                  key: ValueKey('room-rocket-boom-${event.id}'),
+                  assetKey: 'rocket',
+                  durationMs: 4800,
+                ),
+              ),
+            ),
           Positioned(
             top: 0,
             left: 0,
@@ -496,6 +507,7 @@ class _RoomRocketBannerHostState extends State<RoomRocketBannerHost> {
               ),
             ),
           ),
+        ],
       ],
     );
   }
