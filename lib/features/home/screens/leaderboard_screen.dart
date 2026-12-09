@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../profile/screens/public_profile_screen.dart';
 import '../../profile/widgets/profile_avatar_with_frame.dart';
+import '../../room/services/room_image_source.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -126,16 +127,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       for (final doc in snap.docs) {
         final d = doc.data();
         final name = (d['title'] ?? d['name'] ?? 'غرفة صوتية').toString();
-        final photo = (d['backgroundUrl'] ??
-                d['roomBackgroundUrl'] ??
-                d['coverImageUrl'] ??
-                d['coverUrl'] ??
-                d['photoUrl'] ??
-                d['imageUrl'] ??
-                d['hostProfileImageUrl'] ??
-                '')
-            .toString()
-            .trim();
+                final photo = roomSurfaceImageUrl(d);
         int score = roomTotals[doc.id] ?? 0;
         if (score == 0) {
           score = _pickNum(d, [
@@ -165,7 +157,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     for (final doc in snap.docs) {
       final d = doc.data();
       final name = (d['name'] ?? d['title'] ?? 'وكالة').toString();
-      final photo = (d['logoUrl'] ?? d['imageUrl'] ?? d['photoUrl'] ?? '')
+            final photo = (d['agencyRoomImageUrl'] ?? d['logoUrl'] ?? d['roomImageUrl'] ?? d['imageUrl'] ?? d['photoUrl'] ?? '')
           .toString()
           .trim();
       final int score = _pickNum(d, [
