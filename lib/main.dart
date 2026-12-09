@@ -2806,7 +2806,6 @@ String? _localUploadedBackgroundUrl;
       ),
     ),
   ),
-                    ),
                   if (seat.voiceWaveActive && !seat.mysteriousMode)
                     Positioned(
                       left: -8,
