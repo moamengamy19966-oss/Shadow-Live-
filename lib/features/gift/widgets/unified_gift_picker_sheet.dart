@@ -346,8 +346,7 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
       .where((gift) => gift.isAvailableIn(widget.giftContext))
       .toList(growable: false);
 
-  List<String> get _categories {
-    final values = <String>['bag', 'lucky'];
+  List<String> get _categories {    final values = <String>['bag', 'lucky'];
     final available = _availableCatalog.map(_uiCategoryForGift).toSet();
     // Category order comes from the same cached Gift Catalog response.
     for (final category in GiftCatalogService.categoryOrder) {
@@ -360,7 +359,6 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
     for (final gift in _availableCatalog) {
       final value = _uiCategoryForGift(gift);
       if (!values.contains(value)) values.add(value);
-     if (!values.contains('lucky')) values.insert(1, 'lucky');
     }
     return values;
   }
@@ -371,10 +369,10 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
           .where((gift) => (_bagQuantities[gift.id] ?? 0) > 0)
           .toList(growable: false);
     }
-        return _availableCatalog
+    return _availableCatalog
         .where((gift) => _uiCategoryForGift(gift) == _category)
         .toList(growable: false);
-
+  }
 
   String _categoryLabel(String value) => switch (value) {
         'bag' => '',
@@ -1283,62 +1281,6 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
         ],
       ),
     );
-  }
-      ),
-  );
-}
-
-  String _categoryLabel(String value) => switch (value) {
-        'bag' => 'الحقيبة',
-        'lucky' => 'الحظ',
-        'relationship' => 'علاقات',
-        _ => GiftCatalogService.categoryLabel(value),
-      };
-
-  Widget _categoryVisual(String category, IconData? fallbackIcon, bool selected) {
-    final assetKey = GiftCatalogService.categoryImageKey(category);
-    final iconColor = selected ? const Color(0xFFFFD54A) : Colors.white54;
-    final url = assetKey.isEmpty ? null : ShadowAssetRegistry.remoteUrl(assetKey);
-    if (url == null || url.isEmpty) {
-      return fallbackIcon == null
-          ? const SizedBox.shrink()
-          : Icon(fallbackIcon, size: category == 'bag' ? 20 : 14, color: iconColor);
-    }
-    return SizedBox(
-      width: 16,
-      height: 16,
-      child: Image.network(
-        url,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) =>
-            Icon(fallbackIcon ?? Icons.card_giftcard_outlined, size: 14, color: iconColor),
-      ),
-    );
-  }
-
-  IconData? _categoryIcon(String value) => switch (value) {
-        'bag' => Icons.shopping_bag_rounded,
-        'general' => Icons.card_giftcard_rounded,
-        'lucky' => Icons.auto_awesome_rounded,
-        'vip' => Icons.workspace_premium_rounded,
-        'relationship' => Icons.favorite_rounded,
-        'activities' => Icons.celebration_rounded,
-        'countries' => Icons.public_rounded,
-        'celebrities' => Icons.star_rounded,
-        _ => null,
-      };
-
-  String? _lockedGiftLabel(GiftCatalogItem gift) {
-    final vip = gift.effectiveMinVipLevel;
-    if (vip > 0 && (GiftCatalogService.cachedSenderVipLevel ?? -1) < vip) {
-      return 'VIP $vip';
-    }
-    final wealth = gift.minWealthLevel;
-    if (wealth > 0 && (GiftCatalogService.cachedSenderWealthLevel ?? -1) < wealth) {
-      final upper = wealth + 9;
-      return 'LV.$wealth-$upper';
-    }
-    return null;
   }
 
   @override
