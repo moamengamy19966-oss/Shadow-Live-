@@ -2767,7 +2767,7 @@ String? _localUploadedBackgroundUrl;
             ? 0.0
             : (giftEffect.size > 0
                 ? giftEffect.size.toDouble()
-                : micSize + 20);
+                : micSize + 44;
         return InkWell(
           onTap: _changingSeat ? null : () => _handleSeatTap(seat),
           borderRadius: BorderRadius.circular(18),
@@ -2778,21 +2778,34 @@ String? _localUploadedBackgroundUrl;
                 clipBehavior: Clip.none,
                 children: [
                   if (giftEffect != null)
-                    Positioned(
-                      left: (micSize - giftEffectSize) / 2,
-                      top: (micSize - giftEffectSize) / 2,
-                      child: IgnorePointer(
-                        child: SizedBox(
-                          width: giftEffectSize,
-                          height: giftEffectSize,
-                          child: CosmeticAssetVisual(
-                            assetKey: giftEffect.assetKey,
-                            imageUrl: giftEffect.imageUrl,
-                            fallbackAssetKey: giftEffect.fallbackAssetKey,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
+  Positioned(
+    left: (micSize - giftEffectSize) / 2,
+    top: (micSize - giftEffectSize) / 2 - 8,
+    child: IgnorePointer(
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey('seat-gift-${giftEffect.eventId}-${seat.uid}'),
+        tween: Tween<double>(begin: 0.3, end: 1.0),
+        duration: const Duration(milliseconds: 550),
+        curve: Curves.elasticOut,
+        builder: (context, scale, child) {
+          return Transform.scale(
+            scale: scale,
+            child: child,
+          );
+        },
+        child: SizedBox(
+          width: giftEffectSize,
+          height: giftEffectSize,
+          child: CosmeticAssetVisual(
+            assetKey: giftEffect.assetKey,
+            imageUrl: giftEffect.imageUrl,
+            fallbackAssetKey: giftEffect.fallbackAssetKey,
+            fit: BoxFit.contain,
+          ),
+        ),
+      ),
+    ),
+  ),
                     ),
                   if (seat.voiceWaveActive && !seat.mysteriousMode)
                     Positioned(
