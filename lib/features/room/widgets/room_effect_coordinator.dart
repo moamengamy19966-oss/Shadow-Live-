@@ -236,13 +236,9 @@ class RoomEffectCoordinator extends ChangeNotifier {
         recipientUids: <String>[senderUid],
         displayName: (message['displayName'] ?? '').toString(),
         profileImageUrl: (message['profileImageUrl'] ?? '').toString(),
-      ),
-    );
-  }
-
-  void ingestGiftMessage(Map<String, dynamic> message) {
-    final eventId =
-        (message['giftEffectEventId'] ?? '').toString().trim();
+      ),  
+      final eventId = 
+      (message['giftEffectEventId'] ?? message['id'] ?? '').toString().trim();
     if (eventId.isEmpty || !_markSeen('gift:$eventId')) return;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final createdAtMs =
@@ -265,17 +261,27 @@ class RoomEffectCoordinator extends ChangeNotifier {
             .trim();
     if (assetKey.isEmpty && imageUrl.isEmpty) return;
 
+    final coins = ((message['giftCoins'] ?? message['coins'] ?? message['totalCoins']) as num?)?.toInt() ?? 0;
     final combinedName =
         '$assetKey $imageUrl ${message['giftName'] ?? ''}'.toLowerCase();
     final isRocketOrCinematic = rawMode == 'cinematic' ||
         rawMode == 'legendary' ||
+        coins >= 5000 ||
         combinedName.contains('rocket') ||
         combinedName.contains('صاروخ') ||
         combinedName.contains('dragon') ||
+        combinedName.contains('تنين') ||
+        combinedName.contains('ذهبي') ||
         combinedName.contains('car') ||
-        combinedName.contains('plane');
+        combinedName.contains('سيارة') ||
+        combinedName.contains('plane') ||
+        combinedName.contains('طائرة') ||
+        combinedName.contains('يخت') ||
+        combinedName.contains('تاج') ||
+        combinedName.contains('اسد');
 
     final mode = isRocketOrCinematic ? 'legendary' : 'seat';
+
 
     final durationMs = ((message['giftEffectDurationMs'] as num?)?.toInt() ??
             (isRocketOrCinematic ? 4800 : 2200))
