@@ -1283,7 +1283,11 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
         ],
       ),
     );
-  
+  }
+      ),
+  );
+}
+
   String _categoryLabel(String value) => switch (value) {
         'bag' => 'الحقيبة',
         'lucky' => 'الحظ',
@@ -1294,7 +1298,8 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
   Widget _categoryVisual(String category, IconData? fallbackIcon, bool selected) {
     final assetKey = GiftCatalogService.categoryImageKey(category);
     final iconColor = selected ? const Color(0xFFFFD54A) : Colors.white54;
-    if (assetKey.isEmpty) {
+    final url = assetKey.isEmpty ? null : ShadowAssetRegistry.remoteUrl(assetKey);
+    if (url == null || url.isEmpty) {
       return fallbackIcon == null
           ? const SizedBox.shrink()
           : Icon(fallbackIcon, size: category == 'bag' ? 20 : 14, color: iconColor);
@@ -1302,19 +1307,11 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
     return SizedBox(
       width: 16,
       height: 16,
-      child: FutureBuilder<Uri?>(
-        future: ShadowAssetRegistry.remoteUri(assetKey),
-        builder: (_, snapshot) {
-          final uri = snapshot.data;
-          if (uri == null) {
-            return Icon(fallbackIcon ?? Icons.card_giftcard_outlined, size: 14, color: iconColor);
-          }
-          return Image.network(
-            uri.toString(),
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Icon(fallbackIcon ?? Icons.card_giftcard_outlined, size: 14, color: iconColor),
-          );
-        },
+      child: Image.network(
+        url,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) =>
+            Icon(fallbackIcon ?? Icons.card_giftcard_outlined, size: 14, color: iconColor),
       ),
     );
   }
