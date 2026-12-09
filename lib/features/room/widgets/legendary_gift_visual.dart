@@ -317,3 +317,26 @@ class _CinematicGiftVfxPainter extends CustomPainter {
       final px = center.dx + math.cos(angle) * dist;
       final py = center.dy + math.sin(angle) * dist + gravity;
 
+      final sparkAlpha = (1.0 - burstT).clamp(0.0, 1.0);
+      final sparkColor = i % 3 == 0
+          ? const Color(0xFFFFD54A)
+          : (i % 3 == 1 ? primary : Colors.white);
+
+      final sparkPaint = Paint()
+        ..color = sparkColor.withOpacity(sparkAlpha * 0.92)
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 2.6 * (1 - burstT * 0.5);
+
+      final tailDist = math.max(0.0, dist - 14.0 * (1 - burstT * 0.5));
+      final tx = center.dx + math.cos(angle) * tailDist;
+      final ty = center.dy + math.sin(angle) * tailDist + gravity;
+      canvas.drawLine(Offset(tx, ty), Offset(px, py), sparkPaint);
+      canvas.drawCircle(Offset(px, py), 2.4 * (1 - burstT * 0.4), sparkPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CinematicGiftVfxPainter oldDelegate) {
+    return oldDelegate.progress != progress;
+  }
+}
