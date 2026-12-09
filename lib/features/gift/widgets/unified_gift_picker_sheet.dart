@@ -360,6 +360,7 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
     for (final gift in _availableCatalog) {
       final value = _uiCategoryForGift(gift);
       if (!values.contains(value)) values.add(value);
+     if (!values.contains('lucky')) values.insert(1, 'lucky');
     }
     return values;
   }
@@ -370,10 +371,10 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
           .where((gift) => (_bagQuantities[gift.id] ?? 0) > 0)
           .toList(growable: false);
     }
-    return _availableCatalog
+        return _availableCatalog
         .where((gift) => _uiCategoryForGift(gift) == _category)
         .toList(growable: false);
-  }
+
 
   String _categoryLabel(String value) => switch (value) {
         'bag' => '',
