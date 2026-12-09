@@ -1284,6 +1284,65 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
       ),
     );
   }
+  String _categoryLabel(String value) => switch (value) {
+        'bag' => 'الحقيبة',
+        'lucky' => 'الحظ',
+        'relationship' => 'علاقات',
+        _ => GiftCatalogService.categoryLabel(value),
+      };
+
+  Widget _categoryVisual(String category, IconData? fallbackIcon, bool selected) {
+    final assetKey = GiftCatalogService.categoryImageKey(category);
+    final iconColor = selected ? const Color(0xFFFFD54A) : Colors.white54;
+    if (assetKey.isEmpty) {
+      return fallbackIcon == null
+          ? const SizedBox.shrink()
+          : Icon(fallbackIcon, size: category == 'bag' ? 20 : 14, color: iconColor);
+    }
+    return SizedBox(
+      width: 16,
+      height: 16,
+      child: FutureBuilder<Uri?>(
+        future: ShadowAssetRegistry.remoteUri(assetKey),
+        builder: (_, snapshot) {
+          final uri = snapshot.data;
+          if (uri == null) {
+            return Icon(fallbackIcon ?? Icons.card_giftcard_outlined, size: 14, color: iconColor);
+          }
+          return Image.network(
+            uri.toString(),
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => Icon(fallbackIcon ?? Icons.card_giftcard_outlined, size: 14, color: iconColor),
+          );
+        },
+      ),
+    );
+  }
+
+  IconData? _categoryIcon(String value) => switch (value) {
+        'bag' => Icons.shopping_bag_rounded,
+        'general' => Icons.card_giftcard_rounded,
+        'lucky' => Icons.auto_awesome_rounded,
+        'vip' => Icons.workspace_premium_rounded,
+        'relationship' => Icons.favorite_rounded,
+        'activities' => Icons.celebration_rounded,
+        'countries' => Icons.public_rounded,
+        'celebrities' => Icons.star_rounded,
+        _ => null,
+      };
+
+  String? _lockedGiftLabel(GiftCatalogItem gift) {
+    final vip = gift.effectiveMinVipLevel;
+    if (vip > 0 && (GiftCatalogService.cachedSenderVipLevel ?? -1) < vip) {
+      return 'VIP $vip';
+    }
+    final wealth = gift.minWealthLevel;
+    if (wealth > 0 && (_wealthLevel ?? GiftCatalogService.cachedSenderWealthLevel ?? -1) < wealth) {
+      final upper = wealth + 9;
+      return 'LV.$wealth-$upper';
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
