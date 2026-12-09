@@ -347,7 +347,7 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
       .toList(growable: false);
 
   List<String> get _categories {
-    final values = <String>['bag'];
+    final values = <String>['bag', 'lucky'];
     final available = _availableCatalog.map(_uiCategoryForGift).toSet();
     // Category order comes from the same cached Gift Catalog response.
     for (final category in GiftCatalogService.categoryOrder) {
