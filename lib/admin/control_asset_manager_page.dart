@@ -509,14 +509,71 @@ class _ControlAssetManagerPageState extends State<ControlAssetManagerPage> {
 
   static final Uri _endpoint = Uri.parse('https://shadow-live.ashraf-business-440.workers.dev/api/manage-app-asset');
 
+    static final List<ControlAssetStudioTemplate> _fallbackTemplates = [
+    ControlAssetStudioTemplate.fromMap(const {
+      'id': 'badge.base.v1',
+      'type': 'badge',
+      'labelAr': 'شارة',
+      'directories': ['assets/images/vip', 'assets/images/badges'],
+      'extensions': ['png', 'webp', 'gif'],
+      'maxBytes': 2500000,
+    }),
+    ControlAssetStudioTemplate.fromMap(const {
+      'id': 'frame.base.v1',
+      'type': 'frame',
+      'labelAr': 'إطار صورة',
+      'directories': ['assets/images/frames'],
+      'extensions': ['png', 'webp', 'gif'],
+      'maxBytes': 2500000,
+    }),
+    ControlAssetStudioTemplate.fromMap(const {
+      'id': 'vehicle.base.v1',
+      'type': 'vehicle',
+      'labelAr': 'مركبة / دخولية',
+      'directories': ['assets/images/vehicles', 'assets/images/entrances'],
+      'extensions': ['png', 'webp', 'gif'],
+      'maxBytes': 2500000,
+    }),
+    ControlAssetStudioTemplate.fromMap(const {
+      'id': 'gift.icon.base.v1',
+      'type': 'gift_icon',
+      'labelAr': 'أيقونة هدية',
+      'directories': ['assets/images/gifts'],
+      'extensions': ['png', 'webp', 'gif'],
+      'maxBytes': 2500000,
+    }),
+    ControlAssetStudioTemplate.fromMap(const {
+      'id': 'gift.effect.base.v1',
+      'type': 'gift_effect',
+      'labelAr': 'تأثير هدية',
+      'directories': ['assets/images/gifts'],
+      'extensions': ['png', 'webp', 'gif'],
+      'maxBytes': 2500000,
+    }),
+    ControlAssetStudioTemplate.fromMap(const {
+      'id': 'auth_screen.base.v1',
+      'type': 'auth_screen',
+      'labelAr': 'صورة شاشة الدخول',
+      'directories': ['assets/images'],
+      'extensions': ['png', 'jpg', 'jpeg', 'webp'],
+      'maxBytes': 2500000,
+    }),
+  ];
+
+  List<ControlAssetStudioTemplate> get _effectiveTemplates =>
+      _templates.isNotEmpty ? _templates : _fallbackTemplates;
+
   ControlAssetStudioTemplate? get _selectedTemplate {
+    final list = _effectiveTemplates;
     final id = _selectedTemplateId;
-    if (id == null) return null;
-    for (final template in _templates) {
-      if (template.id == id) return template;
+    if (id != null) {
+      for (final template in list) {
+        if (template.id == id) return template;
+      }
     }
-    return null;
+    return list.isNotEmpty ? list.first : null;
   }
+
 
   void _selectAuthHeaderPreset() {
     final matches =
@@ -3785,7 +3842,7 @@ class _ControlAssetManagerPageState extends State<ControlAssetManagerPage> {
           ],
           const SizedBox(height: 10),
           InkWell(
-            onTap: _busy || template == null ? null : _pickImage,
+            onTap: _busy ? null : _pickImage,
             borderRadius: BorderRadius.circular(16),
             child: Container(
               padding: const EdgeInsets.all(15),
