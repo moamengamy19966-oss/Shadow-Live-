@@ -13,7 +13,7 @@ import {
   validateAssetStudioMetadata,
 } from "./asset-studio-templates.js";
 
-const OWNER = "ashrafbusiness440-eng";
+const OWNER = "moamengemy19966-oss";
 const REPO = "Shadow-Live-";
 const DEFAULT_BRANCH = "main";
 const MAX_BYTES = 2500000;
