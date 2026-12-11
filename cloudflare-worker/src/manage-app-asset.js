@@ -889,9 +889,11 @@ async function writeFinalAssetToGithub(
     downloadUrl = write.body?.content?.download_url || null;
   }
 
-  const rawUrl = downloadUrl
-    ? `${downloadUrl}${downloadUrl.includes("?") ? "&" : "?"}v=${contentSha}`
-    : null;
+    const fallbackRawUrl =
+            `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(branch)}/${encodePath(fullPath)}`;
+  const baseRawUrl = downloadUrl || fallbackRawUrl;
+  const rawUrl = `${baseRawUrl}${baseRawUrl.includes("?") ? "&" : "?"}v=${contentSha}`;
+
 
   return {
     fullPath,
