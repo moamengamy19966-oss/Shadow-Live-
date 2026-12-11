@@ -2,7 +2,6 @@ import 'control_firebase.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'control_api_endpoints.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -508,7 +507,7 @@ class _ControlAssetManagerPageState extends State<ControlAssetManagerPage> {
     return token;
   }
 
-  static final Uri _endpoint = shadowApiEndpoint('manage-app-asset');
+  static final Uri _endpoint = Uri.parse('https://shadow-live.ashraf-business-440.workers.dev/api/manage-app-asset');
 
   ControlAssetStudioTemplate? get _selectedTemplate {
     final id = _selectedTemplateId;
