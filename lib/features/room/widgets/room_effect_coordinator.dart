@@ -323,15 +323,9 @@ class RoomEffectCoordinator extends ChangeNotifier {
       profileImageUrl: (message['profileImageUrl'] ?? '').toString(),
     );
 
-    if (recipients.isNotEmpty) {
-      _showSeatEffect(event);
-    }
-    if (mode == 'legendary' || mode == 'cinematic') {
-      _enqueueCinematic(event);
-    }
+        _enqueueCinematic(event);
   }
-
-  void _playSound(String assetKey) {
+    void _playSound(String assetKey) {
     final key = assetKey.trim();
     final play = _playEffectSound;
     if (!_effectSoundEnabled || key.isEmpty || play == null) return;
