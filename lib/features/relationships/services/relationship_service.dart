@@ -285,19 +285,6 @@ class RelationshipService {
       'idempotencyKey': _operationKey('end'),
     });
   }
-  Future<List<RelationshipItem>> listForUser(String targetUserId) async {
-    final uid = targetUserId.trim();
-    if (uid.isEmpty) return const <RelationshipItem>[];
-    final body = await _post('listForUser', {'targetUserId': uid});
-    final rawItems = body['items'];
-    if (rawItems is! List) return const <RelationshipItem>[];
-    return rawItems
-        .whereType<Map>()
-        .map((entry) =>
-            RelationshipItem.fromMap(Map<String, dynamic>.from(entry)))
-        .toList(growable: false);
-  }
-
 }
 
 String? _nullable(dynamic value) {
