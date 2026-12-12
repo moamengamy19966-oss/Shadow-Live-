@@ -49,6 +49,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
   late Future<DocumentSnapshot<Map<String, dynamic>>> _profileFuture;
   late Future<UserLevelSummary> _levelFuture;
   late Future<FollowCounts> _followCountsFuture;
+  late Future<List<RelationshipItem>> _relationshipsFuture;
   late Stream<bool> _followStateStream;
   bool _changingFollow = false;
   bool _sendingRelationship = false;
@@ -155,6 +156,11 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
   }
 
   void _loadProfileFutures() {
+      _relationshipsFuture = _guest
+        ? Future.value(const <RelationshipItem>[])
+        : (_isSelf
+            ? _relationships.listMine().then((o) => o.items)
+            : _relationships.listForUser(widget.userId));
     _profileFuture = FirebaseFirestore.instance
         .collection('public_profiles')
         .doc(widget.userId)
@@ -682,8 +688,95 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
                           ),
                         ),
                       ),
-                    ),
+                    ),         
                   ),
+                           SliverToBoxAdapter(
+                child: FutureBuilder<List<RelationshipItem>>(
+                  future: _relationshipsFuture,
+                  builder: (context, snap) {
+                    final items = snap.data ?? const <RelationshipItem>[];
+                    if (items.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: items.map((item) {
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    PublicProfileScreen(userId: item.partnerUid),
+                              ),
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1A1629),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0x559B6BFF),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: const Color(0xFF2E2645),
+                                    backgroundImage:
+                                        item.partnerProfileImageUrl.isEmpty
+                                            ? null
+                                            : NetworkImage(
+                                                item.partnerProfileImageUrl,
+                                              ),
+                                    child: item.partnerProfileImageUrl.isEmpty
+                                        ? const Icon(
+                                            Icons.person,
+                                            size: 16,
+                                            color: Colors.white70,
+                                          )
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        item.relationshipTypeLabel,
+                                        style: const TextStyle(
+                                          color: Color(0xFFFFD54A),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      Text(
+                                        item.partnerName,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
                 SliverToBoxAdapter(child: _stats()),
                 SliverPersistentHeader(
                   pinned: true,
