@@ -229,18 +229,11 @@ class _MyItemsScreenState extends State<MyItemsScreen>
         errorBuilder: (_, __, ___) => _fallbackPreview(item),
       );
     }
-    if (item.assetKey.trim().isNotEmpty) {
-      return FutureBuilder<Uri?>(
-        future: ShadowAssetRegistry.remoteUrl(item.assetKey),
-        builder: (context, snapshot) {
-          final uri = snapshot.data;
-          if (uri == null) return _fallbackPreview(item);
-          return Image.network(
-            uri.toString(),
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => _fallbackPreview(item),
-          );
-        },
+        if (item.assetKey.trim().isNotEmpty) {
+      return CosmeticAssetVisual(
+        assetKey: item.assetKey,
+        imageUrl: item.imageUrl,
+        fit: BoxFit.contain,
       );
     }
     return _fallbackPreview(item);
