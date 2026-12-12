@@ -17,6 +17,7 @@ jobs:
       - run: flutter pub get
       - env:
           API_BASE_URL: https://workers.dev
+
           ZEGO_APP_ID: '439522878'
         run: |
           flutter build apk --release --split-per-abi --obfuscate \
