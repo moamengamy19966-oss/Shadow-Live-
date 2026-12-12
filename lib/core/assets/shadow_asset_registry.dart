@@ -8,8 +8,11 @@ class _AssetUrlCacheEntry {
 }
 
 abstract final class ShadowAssetRegistry {
-  static const apiBase = String.fromEnvironment('SHADOW_ASSET_API_BASE');
-  static const fallbackApiBase = 'https://shadow-live.ashraf-business-440.workers.dev';
+    static const apiBase = String.fromEnvironment(
+    'SHADOW_ASSET_API_BASE',
+    defaultValue: String.fromEnvironment('SHADOW_CLOUDFLARE_API_BASE_URL'),
+  );
+    static const fallbackApiBase = 'https://shadow-live.moamengamy19966.workers.dev';
   // A published replacement keeps the same assetKey but gets a new, versioned
   // rawUrl. Do not pin the previous rawUrl for the app's whole lifetime.
   static const Duration _cacheLifetime = Duration(seconds: 60);
