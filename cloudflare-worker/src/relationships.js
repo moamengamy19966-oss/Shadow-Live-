@@ -911,9 +911,12 @@ export async function relationships(request, env) {
       case "respondRequest":
         result = await respondRequest(db, uid, body);
         break;
-      case "cancelRequest":
-        result = await cancelRequest(db, uid, body);
-        break;
+          case 'cancelRequest':
+      result = await cancelRequest(db, uid, body);
+      break;
+    case 'listForUser':
+      result = await listMine(db, assertSafeUserId(body.targetUserId));
+      break;
       case "endRelationship":
         result = await endRelationship(db, uid, body);
         break;
