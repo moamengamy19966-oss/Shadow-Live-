@@ -81,7 +81,14 @@ class GiftCatalogItem {
       enabled: map['enabled'] != false,
       featured: map['featured'] == true,
       sortOrder: (map['sortOrder'] as num?)?.toInt() ?? 0,
-      assetKey: (map['assetKey'] ?? 'gifts.placeholder.default').toString(),
+            assetKey: (() {
+        final raw = (map['assetKey'] ?? '').toString().trim();
+        final gid = (map['id'] ?? '').toString().trim();
+        if (raw.isEmpty || raw == 'gifts.placeholder.default') {
+          return gid.isNotEmpty ? 'gifts.$gid.icon' : 'gifts.placeholder.default';
+        }
+        return raw;
+      })(),
       localPlaceholder: (map['localPlaceholder'] ??
               'assets/images/gifts/gift_placeholder.webp')
           .toString(),
@@ -93,7 +100,11 @@ class GiftCatalogItem {
           : const ['room'],
       isAnimated: map['isAnimated'] == true,
       effectMode: (map['effectMode'] ?? 'none').toString(),
-      effectAssetKey: (map['effectAssetKey'] ?? '').toString(),
+            effectAssetKey: (() {
+        final raw = (map['effectAssetKey'] ?? '').toString().trim();
+        final gid = (map['id'] ?? '').toString().trim();
+        return raw.isEmpty && gid.isNotEmpty ? 'gifts.$gid.effect' : raw;
+      })(),
       effectSoundAssetKey:
           (map['effectSoundAssetKey'] ?? '').toString(),
       effectMinQuantity:
