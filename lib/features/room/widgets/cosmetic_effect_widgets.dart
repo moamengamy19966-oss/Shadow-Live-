@@ -22,27 +22,69 @@ class CosmeticAssetVisual extends StatelessWidget {
   final BoxFit fit;
   final Alignment alignment;
 
+    List<String> _bundledAssetCandidates(String rawKey) {
+    final key = rawKey.trim();
+    if (key.isEmpty) return const [];
+    final vipMatch = RegExp(r'^vip\.v(\d+)\.([a-zA-Z0-9_]+)$').firstMatch(key);
+    if (vipMatch != null) {
+      final level = vipMatch.group(1)!;
+      final slot = vipMatch.group(2)!;
+      return <String>[
+        'assets/images/vip/vip_v${level}_$slot.webp',
+        'assets/images/vip/vip_v${level}_$slot.png',
+        'assets/images/vip/vip_$slot.webp',
+        'assets/images/vip/vip_$level.webp',
+      ];
+    }
+    final giftMatch = RegExp(r'^gifts\.([^.]+)(?:\.([^.]+))?$').firstMatch(key);
+    if (giftMatch != null) {
+      final id = giftMatch.group(1)!;
+      final slot = giftMatch.group(2) ?? 'icon';
+      if (id == 'placeholder') {
+        return const ['assets/images/gifts/gift_placeholder.webp'];
+      }
+      return <String>[
+        'assets/images/gifts/gift_${id}_$slot.webp',
+        'assets/images/gifts/gift_$id.webp',
+        'assets/images/gifts/gift_${id}_icon.webp',
+      ];
+    }
+    return const [];
+  }
+
+  Widget _bundledAsset(String rawKey, [int index = 0]) {
+    final candidates = _bundledAssetCandidates(rawKey);
+    if (index >= candidates.length) return const SizedBox.shrink();
+    return Image.asset(
+      candidates[index],
+      fit: fit,
+      alignment: alignment,
+      errorBuilder: (_, __, ___) => _bundledAsset(rawKey, index + 1),
+    );
+  }
+
   Widget _fallback() {
     final key = fallbackAssetKey.trim();
     if (key.isEmpty || key == assetKey.trim()) {
-      return const SizedBox.shrink();
+      return _bundledAsset(assetKey);
     }
     return FutureBuilder<Uri?>(
       future: ShadowAssetRegistry.remoteUrl(key),
       builder: (context, snapshot) {
         final uri = snapshot.data;
-        if (uri == null) return const SizedBox.shrink();
+        if (uri == null) return _bundledAsset(key);
         return Image.network(
           uri.toString(),
           fit: fit,
           alignment: alignment,
           gaplessPlayback: true,
           filterQuality: FilterQuality.low,
-          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          errorBuilder: (_, __, ___) => _bundledAsset(key),
         );
       },
     );
   }
+
 
   Widget _network(String url) => Image.network(
         url,
