@@ -323,12 +323,13 @@ class RoomEffectCoordinator extends ChangeNotifier {
       profileImageUrl: (message['profileImageUrl'] ?? '').toString(),
     );
 
-    if (recipients.isNotEmpty) {
+        if (recipients.isNotEmpty) {
       _showSeatEffect(event);
     }
-    if (mode == 'legendary' || mode == 'cinematic') {
+    if (mode == 'legendary' || mode == 'cinematic' || recipients.isEmpty) {
       _enqueueCinematic(event);
     }
+
   }
 
   void _playSound(String assetKey) {
@@ -530,8 +531,8 @@ class RoomEffectCoordinatorHost extends StatelessWidget {
                       (event.mode == 'legendary' || event.mode == 'cinematic')))
                 Center(
                   child: SizedBox(
-                    width: event.size > 0 ? event.size.toDouble() : 320,
-                    height: event.size > 0 ? event.size.toDouble() : 320,
+                    width: event.size > 0 ? event.size.toDouble() : 150,
+                    height: event.size > 0 ? event.size.toDouble() : 150,
                     child: CosmeticAssetVisual(
                       assetKey: event.assetKey,
                       imageUrl: event.imageUrl,
