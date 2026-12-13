@@ -438,27 +438,11 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
     return null;
   }
 
-  String _giftEmoji(String id) => switch (id) {
-        'rose' => '🌹',
-        'coffee' => '☕',
-        'heart' => '❤️',
-        'chocolate' => '🍫',
-        'crown' => '👑',
-        'ring' => '💍',
-        'sports_car' => '🏎️',
-        'yacht' => '🛥️',
-        'private_jet' => '✈️',
-        'castle' => '🏰',
-        'golden_dragon' => '🐉',
-        'galaxy' => '🌌',
-        _ => '🎁',
-      };
-
     Widget _giftImage(GiftCatalogItem gift, {double fallbackSize = 40}) {
-    final fallback = Text(
-      _giftEmoji(gift.id),
-      style: TextStyle(fontSize: fallbackSize),
-      textAlign: TextAlign.center,
+    final fallback = Icon(
+      Icons.card_giftcard_rounded,
+      size: fallbackSize * 0.85,
+      color: const Color(0xFFFFD54A),
     );
 
     Widget buildBundledFallback() {
@@ -468,7 +452,6 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
           gift.localPlaceholder.trim(),
         'assets/images/gifts/gift_${gift.id}_icon.webp',
         'assets/images/gifts/gift_${gift.id}.webp',
-        'assets/images/gifts/gift_${gift.id}_effect.webp',
         if (gift.localPlaceholder.trim().isNotEmpty)
           gift.localPlaceholder.trim(),
       ];
@@ -486,15 +469,7 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
     }
 
     return FutureBuilder<Uri?>(
-      future: () async {
-        final primary = await ShadowAssetRegistry.remoteUrl(gift.assetKey);
-        if (primary != null) return primary;
-        final effectKey = gift.effectiveEffectAssetKey;
-        if (effectKey.isNotEmpty && effectKey != gift.assetKey) {
-          return ShadowAssetRegistry.remoteUrl(effectKey);
-        }
-        return null;
-      }(),
+      future: ShadowAssetRegistry.remoteUrl(gift.assetKey),
       builder: (_, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return buildBundledFallback();
@@ -509,6 +484,7 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
       },
     );
   }
+
 
   Future<void> _send() async {
     final gift = _selected;
