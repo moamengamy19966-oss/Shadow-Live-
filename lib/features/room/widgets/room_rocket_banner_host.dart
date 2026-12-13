@@ -659,7 +659,16 @@ class _CelebrationBanner extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Icon(_icon, color: _accent, size: 27),
+                                  event.kind == 'premium_gift'
+                  ? SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: CosmeticAssetVisual(
+                        assetKey: event.assetKey,
+                        fit: BoxFit.contain,
+                      ),
+                    )
+                  : Icon(_icon, color: _accent, size: 22),
                     const SizedBox(width: 7),
                     Text(
                       '${seconds}s',
