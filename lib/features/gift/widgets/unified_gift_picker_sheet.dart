@@ -461,7 +461,15 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
       textAlign: TextAlign.center,
     );
     return FutureBuilder<Uri?>(
-      future: ShadowAssetRegistry.remoteUrl(gift.assetKey),
+            future: () async {
+        final primary = await ShadowAssetRegistry.remoteUrl(gift.assetKey);
+        if (primary != null) return primary;
+        final effectKey = gift.effectiveEffectAssetKey;
+        if (effectKey.isNotEmpty && effectKey != gift.assetKey) {
+          return ShadowAssetRegistry.remoteUrl(effectKey);
+        }
+        return null;
+      }(),
       builder: (_, snapshot) {
         final url = snapshot.data;
         if (url == null) return fallback;
