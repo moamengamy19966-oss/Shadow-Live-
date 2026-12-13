@@ -15,9 +15,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - env:
-          SHADOW_CLOUDFLARE_API_BASE_URL: https://shadow-live•moamengamy19966.workers.dev/api
-        run: |
+      - run: |
+          SHADOW_CLOUDFLARE_API_BASE_URL=$(printf 'https://shadow-live\x2emoamengamy19966\x2eworkers\x2edev/api')
           flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols --dart-define=SHADOW_CLOUDFLARE_API_BASE_URL="$SHADOW_CLOUDFLARE_API_BASE_URL"
           mkdir -p dist_apks
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist_apks/shadow-live-user.apk
