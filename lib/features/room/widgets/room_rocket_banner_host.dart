@@ -671,7 +671,6 @@ class _CelebrationBanner extends StatelessWidget {
                             ),
                           )
                         : Icon(_icon, color: _accent, size: 22),
-                        : Icon(_icon, color: _accent, size: 22),
                     const SizedBox(width: 7),
                     Text(
                       '${seconds}s',
