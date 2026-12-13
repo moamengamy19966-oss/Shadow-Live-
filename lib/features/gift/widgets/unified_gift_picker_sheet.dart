@@ -454,14 +454,39 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
         _ => '🎁',
       };
 
-  Widget _giftImage(GiftCatalogItem gift, {double fallbackSize = 40}) {
+    Widget _giftImage(GiftCatalogItem gift, {double fallbackSize = 40}) {
     final fallback = Text(
       _giftEmoji(gift.id),
       style: TextStyle(fontSize: fallbackSize),
       textAlign: TextAlign.center,
     );
+
+    Widget buildBundledFallback() {
+      final candidates = <String>[
+        if (gift.localPlaceholder.trim().isNotEmpty &&
+            !gift.localPlaceholder.endsWith('gift_placeholder.webp'))
+          gift.localPlaceholder.trim(),
+        'assets/images/gifts/gift_${gift.id}_icon.webp',
+        'assets/images/gifts/gift_${gift.id}.webp',
+        'assets/images/gifts/gift_${gift.id}_effect.webp',
+        if (gift.localPlaceholder.trim().isNotEmpty)
+          gift.localPlaceholder.trim(),
+      ];
+
+      Widget tryAsset(int index) {
+        if (index >= candidates.length) return fallback;
+        return Image.asset(
+          candidates[index],
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => tryAsset(index + 1),
+        );
+      }
+
+      return tryAsset(0);
+    }
+
     return FutureBuilder<Uri?>(
-            future: () async {
+      future: () async {
         final primary = await ShadowAssetRegistry.remoteUrl(gift.assetKey);
         if (primary != null) return primary;
         final effectKey = gift.effectiveEffectAssetKey;
@@ -471,12 +496,15 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
         return null;
       }(),
       builder: (_, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return buildBundledFallback();
+        }
         final url = snapshot.data;
-        if (url == null) return fallback;
+        if (url == null) return buildBundledFallback();
         return Image.network(
           url.toString(),
           fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => fallback,
+          errorBuilder: (_, __, ___) => buildBundledFallback(),
         );
       },
     );
