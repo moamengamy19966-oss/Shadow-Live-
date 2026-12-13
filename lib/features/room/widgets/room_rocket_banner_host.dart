@@ -659,16 +659,21 @@ class _CelebrationBanner extends StatelessWidget {
                         ],
                       ),
                     ),
-                                  event.kind == 'premium_gift'
-                  ? SizedBox(
-                      width: 32,
-                      height: 32,
-                      child: CosmeticAssetVisual(
-                        assetKey: event.assetKey,
-                        fit: BoxFit.contain,
-                      ),
-                    )
-                  : Icon(_icon, color: _accent, size: 22),
+                                                      event.kind == 'premium_gift'
+                        ? SizedBox(
+                            width: 34,
+                            height: 34,
+                            child: event.assetKey.trim().isEmpty
+                                ? Icon(_icon, color: _accent, size: 22)
+                                : CosmeticAssetVisual(
+                                    assetKey: event.assetKey.endsWith('.effect')
+                                        ? '${event.assetKey.substring(0, event.assetKey.length - 7)}.icon'
+                                        : event.assetKey,
+                                    fallbackAssetKey: event.assetKey,
+                                    fit: BoxFit.contain,
+                                  ),
+                          )
+                        : Icon(_icon, color: _accent, size: 22),
                     const SizedBox(width: 7),
                     Text(
                       '${seconds}s',
