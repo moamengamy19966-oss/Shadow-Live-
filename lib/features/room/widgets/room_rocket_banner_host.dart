@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../services/navigation_service.dart';
+import '../../../core/assets/shadow_asset_registry.dart';
 import '../../voice/services/voice_room_session_controller.dart';
 import '../../profile/widgets/profile_avatar_with_frame.dart';
 import '../../mysterious/widgets/mysterious_identity_widgets.dart';
@@ -659,20 +660,17 @@ class _CelebrationBanner extends StatelessWidget {
                         ],
                       ),
                     ),
-                                                      event.kind == 'premium_gift'
+                                                                          event.kind == 'premium_gift'
                         ? SizedBox(
-                            width: 34,
-                            height: 34,
-                            child: event.assetKey.trim().isEmpty
-                                ? Icon(_icon, color: _accent, size: 22)
-                                : CosmeticAssetVisual(
-                                    assetKey: event.assetKey.endsWith('.effect')
-                                        ? '${event.assetKey.substring(0, event.assetKey.length - 7)}.icon'
-                                        : event.assetKey,
-                                    fallbackAssetKey: event.assetKey,
-                                    fit: BoxFit.contain,
-                                  ),
+                            width: 36,
+                            height: 36,
+                            child: _PremiumBannerGiftVisual(
+                              assetKey: event.assetKey,
+                              fallbackIcon: _icon,
+                              accent: _accent,
+                            ),
                           )
+                        : Icon(_icon, color: _accent, size: 22),
                         : Icon(_icon, color: _accent, size: 22),
                     const SizedBox(width: 7),
                     Text(
@@ -773,7 +771,6 @@ class _RocketBanner extends StatelessWidget {
                         style: const TextStyle(
                           color: Color(0xFFFFD54A),
                           fontSize: 12,
-                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ],
@@ -798,6 +795,67 @@ class _RocketBanner extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+class _PremiumBannerGiftVisual extends StatelessWidget {
+  const _PremiumBannerGiftVisual({
+    required this.assetKey,
+    required this.fallbackIcon,
+    required this.accent,
+  });
+
+  final String assetKey;
+  final IconData fallbackIcon;
+  final Color accent;
+
+  String get _iconKey {
+    final clean = assetKey.trim();
+    if (clean.endsWith('.effect')) {
+      return '${clean.substring(0, clean.length - 7)}.icon';
+    }
+    return clean;
+  }
+
+  List<String> get _bundledCandidates {
+    final clean = _iconKey;
+    final parts = clean.split('.');
+    final id = parts.length >= 2 && parts[0] == 'gifts' ? parts[1] : '';
+    if (id.isEmpty || id == 'placeholder') return const [];
+    return <String>[
+      'assets/images/gifts/gift_${id}_icon.webp',
+      'assets/images/gifts/gift_$id.webp',
+      'assets/images/gifts/gift_${id}_effect.webp',
+    ];
+  }
+
+  Widget _bundledFallback([int index = 0]) {
+    final list = _bundledCandidates;
+    if (index >= list.length) {
+      return Icon(fallbackIcon, color: accent, size: 22);
+    }
+    return Image.asset(
+      list[index],
+      fit: BoxFit.contain,
+      errorBuilder: (_, __, ___) => _bundledFallback(index + 1),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final key = _iconKey;
+    if (key.isEmpty) return Icon(fallbackIcon, color: accent, size: 22);
+    return FutureBuilder<Uri?>(
+      future: ShadowAssetRegistry.remoteUrl(key),
+      builder: (_, snapshot) {
+        final url = snapshot.data;
+        if (url == null) return _bundledFallback();
+        return Image.network(
+          url.toString(),
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => _bundledFallback(),
+        );
+      },
     );
   }
 }
