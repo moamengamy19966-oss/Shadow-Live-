@@ -97,7 +97,7 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
       assetKey: widget.assetKey,
       imageUrl: widget.imageUrl,
       fallbackAssetKey: widget.fallbackAssetKey,
-      fit: isRocket ? BoxFit.contain : BoxFit.cover,
+      fit: BoxFit.contain,
     );
 
     if (!_motionAllowed) {
@@ -214,7 +214,13 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
             child: Stack(
               fit: StackFit.expand,
               children: [
-                giftArt,
+                            Center(
+              child: SizedBox(
+                width: screenW * 0.74,
+                height: screenW * 0.74,
+                child: giftArt,
+              ),
+            ),
                 CustomPaint(
                   painter: _CinematicGiftVfxPainter(
                     progress: t,
