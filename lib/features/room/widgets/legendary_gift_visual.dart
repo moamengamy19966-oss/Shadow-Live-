@@ -216,8 +216,8 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
               children: [
                             Center(
               child: SizedBox(
-                width: screenW * 0.74,
-                height: screenW * 0.74,
+                width: screenW * 0.94,
+                height: screenW * 0.94,
                 child: giftArt,
               ),
             ),
