@@ -346,22 +346,30 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
       .where((gift) => gift.isAvailableIn(widget.giftContext))
       .toList(growable: false);
 
-  List<String> get _categories {    final values = <String>['bag', 'lucky'];
-    final available = _availableCatalog.map(_uiCategoryForGift).toSet();
-    // Category order comes from the same cached Gift Catalog response.
+    List<String> get _categories {
+    final values = <String>[
+      'bag',
+      'lucky',
+      'general',
+      'vip',
+      'relationship',
+      'countries',
+      'celebrities',
+      'activities',
+    ];
     for (final category in GiftCatalogService.categoryOrder) {
       final value = category == 'cp' || category == 'friends'
           ? 'relationship'
           : category;
-      if (available.contains(value) && !values.contains(value)) values.add(value);
+      if (!values.contains(value)) values.add(value);
     }
-    // Legacy/offline catalogs continue to show every valid category.
     for (final gift in _availableCatalog) {
       final value = _uiCategoryForGift(gift);
       if (!values.contains(value)) values.add(value);
     }
     return values;
   }
+
 
   List<GiftCatalogItem> get _visible {
     if (_category == 'bag') {
