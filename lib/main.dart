@@ -2763,11 +2763,9 @@ String? _localUploadedBackgroundUrl;
         final giftEffect = seat.occupied
             ? _roomEffectCoordinator.seatEffectFor(seat.uid)
             : null;
-        final giftEffectSize = giftEffect == null
+                final giftEffectSize = giftEffect == null
             ? 0.0
-            : (giftEffect.size > 0
-                ? giftEffect.size.toDouble()
-                   : micSize + 44);
+            : (micSize * 0.62).clamp(32.0, 46.0).toDouble();
         return InkWell(
           onTap: _changingSeat ? null : () => _handleSeatTap(seat),
           borderRadius: BorderRadius.circular(18),
@@ -2905,6 +2903,8 @@ String? _localUploadedBackgroundUrl;
                         ),
                       ),
                     ),
+             if (giftEffect != null)
+  Positioned(left: (micSize - giftEffectSize) / 2, top: (micSize - giftEffectSize) / 2 - 4, child: IgnorePointer(child: SizedBox(width: giftEffectSize, height: giftEffectSize, child: CosmeticAssetVisual(assetKey: giftEffect.assetKey, imageUrl: giftEffect.imageUrl, fallbackAssetKey: giftEffect.fallbackAssetKey, fit: BoxFit.contain)))),
                   if (seat.occupied)
                     Positioned(
                       right: -2,
