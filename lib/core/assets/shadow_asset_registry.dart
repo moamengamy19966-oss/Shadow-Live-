@@ -1,60 +1,124 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-class _AssetUrlCacheEntry {
-  const _AssetUrlCacheEntry(this.future, this.expiresAt);
+class _AssetUriCacheEntry {
+  const _AssetUriCacheEntry(this.future, this.expiresAt);
   final Future<Uri?> future;
   final DateTime expiresAt;
 }
 
 abstract final class ShadowAssetRegistry {
   static const apiBase = String.fromEnvironment('SHADOW_ASSET_API_BASE');
-  static const fallbackApiBase = 'https://shadow-live.ashraf-business-440.workers.dev';
-  // A published replacement keeps the same assetKey but gets a new, versioned
-  // rawUrl. Do not pin the previous rawUrl for the app's whole lifetime.
-  static const Duration _cacheLifetime = Duration(seconds: 60);
-  static final Map<String, _AssetUrlCacheEntry> _cache =
-      <String, _AssetUrlCacheEntry>{};
+    static const fallbackApiBase = 'https://shadow-live.ashraf-business-440.workers.dev';
+  static const Duration _cacheLifetime = Duration(minutes: 30);
+  static final Map<String, _AssetUriCacheEntry> _cache =
+      <String, _AssetUriCacheEntry>{};
+  static final http.Client _sharedClient = http.Client();
+  static Future<Map<String, Uri>>? _bulkCatalogFuture;
+  static DateTime _bulkCatalogExpiresAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   static void invalidate(String key) {
     _cache.remove(key);
+    _bulkCatalogExpiresAt = DateTime.fromMillisecondsSinceEpoch(0);
   }
 
-  static Uri _endpoint(String key) {
+  static void invalidateAll() {
+    _cache.clear();
+    _bulkCatalogFuture = null;
+    _bulkCatalogExpiresAt = DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  static Uri endpoint(String key) {
     final base = Uri.parse(apiBase.trim().isEmpty ? fallbackApiBase : apiBase);
     return base.resolve('/api/app-assets?key=${Uri.encodeQueryComponent(key)}');
   }
 
-  static Future<Uri?> remoteUrl(String key, {http.Client? client, bool refresh = false}) {
-    // Explicit test clients must not share the app-wide registry cache.
-    if (client != null) return _loadRemoteUrl(key, client: client);
+  static Uri _catalogEndpoint() {
+    final base = Uri.parse(apiBase.trim().isEmpty ? fallbackApiBase : apiBase);
+    return base.resolve('/api/app-assets');
+  }
+
+  static Future<Map<String, Uri>> _ensureBulkCatalog() {
     final now = DateTime.now();
-    final previous = _cache[key];
-    if (!refresh && previous != null && previous.expiresAt.isAfter(now)) {
-      return previous.future;
+    if (_bulkCatalogFuture != null && _bulkCatalogExpiresAt.isAfter(now)) {
+      return _bulkCatalogFuture!;
     }
-    final future = _loadRemoteUrl(key);
-    _cache[key] = _AssetUrlCacheEntry(future, now.add(_cacheLifetime));
+    final future = () async {
+      try {
+        final response = await _sharedClient
+            .get(_catalogEndpoint())
+            .timeout(const Duration(seconds: 6));
+        if (response.statusCode != 200) return <String, Uri>{};
+        final decoded = jsonDecode(response.body);
+        if (decoded is! Map<String, dynamic>) return <String, Uri>{};
+        final list = decoded['assets'];
+        if (list is! List) return <String, Uri>{};
+        final map = <String, Uri>{};
+        for (final item in list) {
+          if (item is! Map) continue;
+          final k = '${item['key'] ?? ''}'.trim();
+          final raw = '${item['rawUrl'] ?? ''}'.trim();
+          if (k.isNotEmpty && raw.isNotEmpty) {
+            final uri = Uri.tryParse(raw);
+            if (uri != null) map[k] = uri;
+          }
+        }
+        if (map.isNotEmpty) {
+          _bulkCatalogExpiresAt = DateTime.now().add(_cacheLifetime);
+        }
+        return map;
+      } catch (_) {
+        return <String, Uri>{};
+      }
+    }();
+    _bulkCatalogFuture = future;
     return future;
   }
 
-  static Future<Uri?> _loadRemoteUrl(String key, {http.Client? client}) async {
-    final ownClient = client == null;
-    final c = client ?? http.Client();
+  static Future<Uri?> remoteUrl(String key, {http.Client? client, bool refresh = false}) {
+    final cleanKey = key.trim();
+    if (cleanKey.isEmpty) return Future<Uri?>.value(null);
+    if (client != null) return _loadRemoteUrl(cleanKey, client: client);
+    final now = DateTime.now();
+    final previous = _cache[cleanKey];
+    if (!refresh && previous != null && previous.expiresAt.isAfter(now)) {
+      return previous.future;
+    }
+    final future = _loadRemoteUrl(cleanKey, refresh: refresh);
+    _cache[cleanKey] = _AssetUriCacheEntry(future, now.add(_cacheLifetime));
+    return future;
+  }
+
+  static Future<Uri?> _loadRemoteUrl(String key, {http.Client? client, bool refresh = false}) async {
+    if (client == null && !refresh) {
+      final bulk = await _ensureBulkCatalog();
+      final hit = bulk[key];
+      if (hit != null) return hit;
+    }
+    final c = client ?? _sharedClient;
     try {
-      final response = await c.get(_endpoint(key));
-      if (response.statusCode != 200) return null;
+      final response = await c
+          .get(endpoint(key))
+          .timeout(const Duration(seconds: 5));
+      if (response.statusCode != 200) {
+        _cache.remove(key);
+        return null;
+      }
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic>) return null;
       final asset = decoded['asset'];
       if (asset is! Map) return null;
       final raw = '${asset['rawUrl'] ?? ''}'.trim();
-      return raw.isEmpty ? null : Uri.tryParse(raw);
-    } finally {
-      if (ownClient) c.close();
+      final uri = raw.isEmpty ? null : Uri.tryParse(raw);
+      if (uri == null) _cache.remove(key);
+      return uri;
+    } catch (_) {
+      _cache.remove(key);
+      return null;
     }
   }
 }
+
 
 abstract final class ShadowAssetKeys {
   // Default visual for EVERY voice room when no valid equipped background exists.
