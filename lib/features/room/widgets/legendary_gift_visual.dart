@@ -97,7 +97,7 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
       assetKey: widget.assetKey,
       imageUrl: widget.imageUrl,
       fallbackAssetKey: widget.fallbackAssetKey,
-      fit: BoxFit.contain,
+      fit: BoxFit.cover,
     );
 
     if (!_motionAllowed) {
@@ -206,32 +206,31 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
         final disappear = ((1 - t) / .10).clamp(0.0, 1.0);
         final alpha = math.min(appear, disappear);
 
-        return Opacity(
-          opacity: alpha,
-          child: SizedBox(
-            width: screenW,
-            height: screenH,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                            Center(
-              child: SizedBox(
-                width: screenW * 0.94,
-                height: screenW * 0.94,
-                child: giftArt,
+            final topOffset = MediaQuery.paddingOf(context).top + 56.0;
+    return Opacity(
+      opacity: alpha,
+      child: SizedBox(
+        width: screenW,
+        height: screenH,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              top: topOffset,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: giftArt,
+            ),
+            CustomPaint(
+              painter: _CinematicGiftVfxPainter(
+                progress: t,
+                isRocket: false,
               ),
             ),
-                CustomPaint(
-                  painter: _CinematicGiftVfxPainter(
-                    progress: t,
-                    isRocket: false,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+          ],
+        ),
+      ),
     );
   }
 }
