@@ -3346,20 +3346,60 @@ String? _localUploadedBackgroundUrl;
                                     borderRadius: BorderRadius.circular(14),
                                   ),
                                   child: ListTile(
-                                    leading: CircleAvatar(
-                                      backgroundColor: entry.rank <= 3
-                                          ? const Color(0xFFFFD54A)
-                                          : const Color(0xFF202534),
-                                      child: Text(
-                                        entry.rank.toString(),
-                                        style: TextStyle(
-                                          color: entry.rank <= 3
-                                              ? Colors.black
-                                              : Colors.white,
-                                          fontWeight: FontWeight.w900,
+                                                                        leading: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        CircleAvatar(
+                                          radius: 14,
+                                          backgroundColor: entry.rank <= 3
+                                              ? const Color(0xFFFFD54A)
+                                              : const Color(0xFF202534),
+                                          child: Text(
+                                            entry.rank.toString(),
+                                            style: TextStyle(
+                                              color: entry.rank <= 3
+                                                  ? Colors.black
+                                                  : Colors.white,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                        const SizedBox(width: 8),
+                                        FutureBuilder<
+                                            DocumentSnapshot<
+                                                Map<String, dynamic>>>(
+                                          future: FirebaseFirestore.instance
+                                              .collection('rooms')
+                                              .doc(entry.roomId)
+                                              .get(),
+                                          builder: (context, roomSnap) {
+                                            final rData =
+                                                roomSnap.data?.data();
+                                            final imgUrl = rData == null
+                                                ? ''
+                                                : roomSurfaceImageUrl(rData);
+                                            return CircleAvatar(
+                                              radius: 20,
+                                              backgroundColor:
+                                                  const Color(0xFF171D2B),
+                                              backgroundImage: imgUrl.isEmpty
+                                                  ? null
+                                                  : NetworkImage(imgUrl),
+                                              child: imgUrl.isEmpty
+                                                  ? const Icon(
+                                                      Icons
+                                                          .meeting_room_rounded,
+                                                      color: Colors.white54,
+                                                      size: 18,
+                                                    )
+                                                  : null,
+                                            );
+                                          },
+                                        ),
+                                      ],
                                     ),
+
                                     title: Text(
                                       entry.name,
                                       maxLines: 1,
