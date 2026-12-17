@@ -963,28 +963,34 @@ class _VipScreenState extends State<VipScreen> {
     return '${remaining.inMinutes} دقيقة';
   }
 
-  List<_VipCosmetic> _cosmeticsFor(int level) {
+    List<_VipCosmetic> _cosmeticsFor(int level) {
     final items = <_VipCosmetic>[
       _VipCosmetic(
         'شارة VIP',
         ShadowAssetKeys.vipLevelBadge(level),
         Icons.workspace_premium_rounded,
       ),
-    ];
-    if (level >= 2) {
-      items.add(_VipCosmetic(
-        'فقاعة الدردشة',
-        ShadowAssetKeys.vipChatBubble(level),
-        Icons.chat_bubble_rounded,
-      ));
-    }
-    if (level >= 3) {
-      items.add(_VipCosmetic(
+      _VipCosmetic(
         'إطار الصورة',
         ShadowAssetKeys.vipProfileFrame(level),
         Icons.account_circle_rounded,
-      ));
-    }
+      ),
+      _VipCosmetic(
+        'فقاعة الدردشة',
+        ShadowAssetKeys.vipChatBubble(level),
+        Icons.chat_bubble_rounded,
+      ),
+      _VipCosmetic(
+        'شريط الدخول',
+        ShadowAssetKeys.vipEntryStrip(level),
+        Icons.login_rounded,
+      ),
+      _VipCosmetic(
+        'خلفية شخصية',
+        ShadowAssetKeys.vipProfileBackground(level),
+        Icons.wallpaper_rounded,
+      ),
+    ];
     if (level >= 4) {
       items.add(_VipCosmetic(
         'هدايا VIP',
@@ -993,31 +999,17 @@ class _VipScreenState extends State<VipScreen> {
       ));
     }
     if (level >= 5) {
-      items.addAll([
-        _VipCosmetic(
-          'خلفية شخصية',
-          ShadowAssetKeys.vipProfileBackground(level),
-          Icons.wallpaper_rounded,
-        ),
-        _VipCosmetic(
-          'بطاقة بيانات',
-          ShadowAssetKeys.vipDataCard(level),
-          Icons.badge_rounded,
-        ),
-      ]);
+      items.add(_VipCosmetic(
+        'بطاقة بيانات',
+        ShadowAssetKeys.vipDataCard(level),
+        Icons.badge_rounded,
+      ));
     }
     if (level >= 7) {
       items.add(_VipCosmetic(
         'الموجة الصوتية',
         ShadowAssetKeys.vipAudioWave(level),
         Icons.graphic_eq_rounded,
-      ));
-    }
-    if (level >= 8) {
-      items.add(_VipCosmetic(
-        'شريط الدخول',
-        ShadowAssetKeys.vipEntryStrip(level),
-        Icons.login_rounded,
       ));
     }
     if (level >= 9) {
@@ -1043,6 +1035,7 @@ class _VipScreenState extends State<VipScreen> {
     }
     return items;
   }
+
 
   List<String> _benefitsFor(int level) {
     const additions = <int, List<String>>{
