@@ -45,7 +45,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     }
   }
 
-    Future<List<_RankEntry>> _loadEntries() async {
+      Future<List<_RankEntry>> _loadEntries() async {
     final db = FirebaseFirestore.instance;
     final now = DateTime.now();
     final Duration window = _periodIndex == 0
@@ -53,29 +53,33 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         : _periodIndex == 1
             ? const Duration(days: 7)
             : const Duration(days: 30);
-    final cutoff = Timestamp.fromDate(now.subtract(window));
+    final cutoffDate = now.subtract(window);
+    final cutoffMs = cutoffDate.millisecondsSinceEpoch;
 
     final Map<String, int> senderTotals = {};
     final Map<String, int> receiverDiamonds = {};
     final Map<String, int> roomTotals = {};
 
     try {
-      final txSnap = await db
-          .collection('gift_transactions')
-          .orderBy('createdAt', descending: true)
-          .limit(500)
-          .get();
+      final txSnap = await db.collection('gift_transactions').limit(500).get();
       for (final doc in txSnap.docs) {
         final d = doc.data();
         final ts = d['createdAt'];
-        if (ts is Timestamp && ts.compareTo(cutoff) < 0) continue;
-        final cost = ((d['totalCost'] ?? d['paidCost'] ?? 0) as num).toInt();
+        final tsMs = d['createdAtMs'] ?? d['timestampMs'];
+        if (ts is Timestamp) {
+          if (ts.toDate().isBefore(cutoffDate)) continue;
+        } else if (tsMs is num && tsMs > 0) {
+          if (tsMs < cutoffMs) continue;
+        }
+        final cost =
+            ((d['totalCost'] ?? d['paidCost'] ?? d['coins'] ?? 0) as num)
+                .toInt();
         final diamonds =
             ((d['diamondsEarned'] ?? d['recipientShareCoins'] ?? cost) as num)
                 .toInt();
-        final sId = (d['senderId'] ?? '').toString();
-        final rId = (d['receiverId'] ?? '').toString();
-        final rmId = (d['roomId'] ?? '').toString();
+        final sId = (d['senderId'] ?? d['fromUid'] ?? '').toString().trim();
+        final rId = (d['receiverId'] ?? d['toUid'] ?? '').toString().trim();
+        final rmId = (d['roomId'] ?? '').toString().trim();
         if (sId.isNotEmpty && cost > 0) {
           senderTotals[sId] = (senderTotals[sId] ?? 0) + cost;
         }
@@ -88,46 +92,89 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       }
     } catch (_) {}
 
-    // الداعمون (0 - عملات من 10000) والمستلمون (1 - ألماس من 1)
     if (_tabIndex == 0 || _tabIndex == 1) {
       final isSupporter = _tabIndex == 0;
       final totalsMap = isSupporter ? senderTotals : receiverDiamonds;
-      final minRequired = isSupporter ? 10000 : 1;
-      final snap = await db.collection('public_profiles').limit(150).get();
-      final list = <_RankEntry>[];
-      for (final doc in snap.docs) {
-        final d = doc.data();
-        final name = (d['displayName'] ?? d['username'] ?? 'مستخدم').toString();
-        final photo = (d['profileImageUrl'] ?? '').toString();
-        int score = totalsMap[doc.id] ?? 0;
+      final Map<String, _RankEntry> merged = {};
+
+      void absorbUser(String uid, Map<String, dynamic> d) {
+        if (uid.isEmpty) return;
+        final existing = merged[uid];
+        final name = (d['displayName'] ??
+                d['name'] ??
+                d['username'] ??
+                existing?.name ??
+                'مستخدم')
+            .toString()
+            .trim();
+        final photo = (d['profileImageUrl'] ??
+                d['photoUrl'] ??
+                d['avatarUrl'] ??
+                existing?.photoUrl ??
+                '')
+            .toString()
+            .trim();
+        int score = totalsMap[uid] ?? 0;
         if (score == 0) {
-          score = _pickNum(d, isSupporter
-                  ? ['wealthPoints', 'wealthCoins', 'totalSpentCoins']
-                  : ['diamonds', 'attractionPoints', 'charmCoins'])
-              .toInt();
+          score = _pickNum(
+            d,
+            isSupporter
+                ? ['wealthPoints', 'wealthCoins', 'totalSpentCoins', 'coinsSpent']
+                : ['diamonds', 'attractionPoints', 'charmCoins', 'totalDiamonds'],
+          ).toInt();
         }
-        if (score < minRequired) continue;
-        list.add(_RankEntry(
-          id: doc.id,
-          name: name,
+        if (existing != null && existing.score > score) {
+          score = existing.score;
+        }
+        merged[uid] = _RankEntry(
+          id: uid,
+          name: name.isEmpty ? 'مستخدم' : name,
           photoUrl: photo,
           score: score,
           isUser: true,
           isCoins: isSupporter,
-        ));
+        );
       }
+
+      try {
+        final pubSnap = await db.collection('public_profiles').limit(200).get();
+        for (final doc in pubSnap.docs) {
+          absorbUser(doc.id, doc.data());
+        }
+      } catch (_) {}
+
+      try {
+        final usersSnap = await db.collection('users').limit(200).get();
+        for (final doc in usersSnap.docs) {
+          absorbUser(doc.id, doc.data());
+        }
+      } catch (_) {}
+
+      for (final entry in totalsMap.entries) {
+        if (!merged.containsKey(entry.key) && entry.value > 0) {
+          merged[entry.key] = _RankEntry(
+            id: entry.key,
+            name: 'مستخدم',
+            photoUrl: '',
+            score: entry.value,
+            isUser: true,
+            isCoins: isSupporter,
+          );
+        }
+      }
+
+      final list = merged.values.toList();
       list.sort((a, b) => b.score.compareTo(a.score));
       return list.take(50).toList();
     }
 
-    // الغرف (2 - عملات من 10000)
     if (_tabIndex == 2) {
-      final snap = await db.collection('rooms').limit(120).get();
+      final snap = await db.collection('rooms').limit(150).get();
       final list = <_RankEntry>[];
       for (final doc in snap.docs) {
         final d = doc.data();
         final name = (d['title'] ?? d['name'] ?? 'غرفة صوتية').toString();
-                final photo = roomSurfaceImageUrl(d);
+        final photo = roomSurfaceImageUrl(d);
         int score = roomTotals[doc.id] ?? 0;
         if (score == 0) {
           score = _pickNum(d, [
@@ -137,7 +184,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             'popularity',
           ]).toInt();
         }
-        if (score < 10000) continue;
         list.add(_RankEntry(
           id: doc.id,
           name: name,
@@ -151,8 +197,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       return list.take(50).toList();
     }
 
-        // الوكالات (3 - عملات من 10000)
-    final snap = await db.collection('agencies').limit(100).get();
+    final snap = await db.collection('agencies').limit(120).get();
     final list = <_RankEntry>[];
     for (final doc in snap.docs) {
       final d = doc.data();
@@ -176,7 +221,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         'totalCoins',
         'points',
       ]).toInt();
-      if (score < 10000) continue;
       list.add(_RankEntry(
         id: doc.id,
         name: name,
@@ -187,9 +231,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       ));
     }
     list.sort((a, b) => b.score.compareTo(a.score));
-    return list.take(50).toList();
-
-  }
+    return list.take(50).toList();  }
 
   num _pickNum(Map<String, dynamic> d, List<String> keys) {
     for (final k in keys) {
