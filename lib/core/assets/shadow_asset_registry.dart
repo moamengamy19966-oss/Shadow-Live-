@@ -202,21 +202,21 @@ abstract final class ShadowAssetKeys {
     return 'vip.v$level.$suffix';
   }
 
-  static List<String> vipBatchHKeys(int level) {
+    static List<String> vipBatchHKeys(int level) {
     final value = level.clamp(1, 10).toInt();
     return <String>[
       vipMainBadge(value),
       vipLevelBadge(value),
       vipMiniBadge(value),
-      if (value >= 2) vipChatBubble(value),
-      if (value >= 3) vipProfileFrame(value),
+      vipChatBubble(value),
+      vipProfileFrame(value),
+      vipProfileBackground(value),
+      vipEntryStrip(value),
       if (value >= 3) vipFancyIdPlate(value),
       if (value >= 4) vipGiftVisual(value),
       if (value >= 4) vipEmojiPack(value),
-      if (value >= 5) vipProfileBackground(value),
       if (value >= 5) vipDataCard(value),
       if (value >= 7) vipAudioWave(value),
-      if (value >= 8) vipEntryStrip(value),
       if (value >= 9) vipProfileDecoration(value),
       if (value >= 10) vipNameEffect(value),
       if (value >= 10) vipGlobalEntryBanner(value),
