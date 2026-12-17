@@ -1225,7 +1225,7 @@ class _RoomChatFeedState extends State<RoomChatFeed> {
                     : ProfileAvatarWithFrame(
                         diameter: 32,
                         userId: message.senderUid,
-                        snapshotOnly: true,
+                        snapshotOnly: false,
                         fallbackProfile: <String, dynamic>{
                           'profileImageUrl': message.profileImageUrl,
                           'activeProfileFrameAssetKey':
