@@ -577,7 +577,7 @@ class _VipScreenState extends State<VipScreen> {
                     child: LevelAssetImage(
                       assetKey:
                           ShadowAssetKeys.vipMainBadge(_previewLevel),
-                      resolveUri: widget.assetResolver,
+                      resolveUri: widget.assetResolver ?? (key) => ShadowAssetRegistry.remoteUrl(key),
                       fit: BoxFit.contain,
                       fallback: _VipFallbackCrest(level: _previewLevel),
                     ),
@@ -784,7 +784,7 @@ class _VipScreenState extends State<VipScreen> {
                           Center(
                             child: LevelAssetImage(
                               assetKey: item.assetKey,
-                              resolveUri: widget.assetResolver,
+                              resolveUri: widget.assetResolver ?? (key) => ShadowAssetRegistry.remoteUrl(key),
                               fit: BoxFit.contain,
                               fallback: Icon(
                                 item.icon,
