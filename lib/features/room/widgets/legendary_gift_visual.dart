@@ -222,7 +222,7 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
               bottom: 0,
               child: giftArt,
             ),
-            CustomPaint(
+                        CustomPaint(
               painter: _CinematicGiftVfxPainter(
                 progress: t,
                 isRocket: false,
@@ -231,6 +231,8 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
           ],
         ),
       ),
+    );
+      },
     );
   }
 }
