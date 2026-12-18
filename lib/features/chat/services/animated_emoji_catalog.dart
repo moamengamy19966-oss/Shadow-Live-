@@ -21,32 +21,116 @@ class AnimatedEmojiItem {
 abstract final class AnimatedEmojiCatalog {
   static const List<AnimatedEmojiItem> items = <AnimatedEmojiItem>[
     AnimatedEmojiItem(
+      id: 'heart',
+      labelAr: 'حب',
+      assetKey: 'emoji.heart.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '❤️',
+    ),
+    AnimatedEmojiItem(
+      id: 'laugh',
+      labelAr: 'ضحك',
+      assetKey: 'emoji.laugh.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '😂',
+    ),
+    AnimatedEmojiItem(
+      id: 'fire',
+      labelAr: 'نار',
+      assetKey: 'emoji.fire.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '🔥',
+    ),
+    AnimatedEmojiItem(
+      id: 'clap',
+      labelAr: 'تصفيق',
+      assetKey: 'emoji.clap.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '👏',
+    ),
+    AnimatedEmojiItem(
+      id: 'kiss',
+      labelAr: 'بوسة',
+      assetKey: 'emoji.kiss.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '😘',
+    ),
+    AnimatedEmojiItem(
+      id: 'rose',
+      labelAr: 'وردة',
+      assetKey: 'emoji.rose.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '🌹',
+    ),
+    AnimatedEmojiItem(
+      id: 'party',
+      labelAr: 'احتفال',
+      assetKey: 'emoji.party.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '🎉',
+    ),
+    AnimatedEmojiItem(
+      id: 'cry',
+      labelAr: 'دموع',
+      assetKey: 'emoji.cry.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '😭',
+    ),
+    AnimatedEmojiItem(
+      id: 'angry',
+      labelAr: 'غضب',
+      assetKey: 'emoji.angry.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '😡',
+    ),
+    AnimatedEmojiItem(
+      id: 'cool',
+      labelAr: 'فخامة',
+      assetKey: 'emoji.cool.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '😎',
+    ),
+    AnimatedEmojiItem(
+      id: 'music',
+      labelAr: 'طرب',
+      assetKey: 'emoji.music.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '🎵',
+    ),
+    AnimatedEmojiItem(
+      id: 'rocket',
+      labelAr: 'انطلاق',
+      assetKey: 'emoji.rocket.animation',
+      minVipLevel: 0,
+      fallbackGlyph: '🚀',
+    ),
+    AnimatedEmojiItem(
       id: 'vip_star',
       labelAr: 'نجمة',
       assetKey: 'emoji.vip_star.animation',
-      minVipLevel: 4,
-      fallbackGlyph: '🌟',
+      minVipLevel: 0,
+      fallbackGlyph: '⭐',
     ),
     AnimatedEmojiItem(
       id: 'vip_crown',
       labelAr: 'تاج',
       assetKey: 'emoji.vip_crown.animation',
-      minVipLevel: 4,
+      minVipLevel: 0,
       fallbackGlyph: '👑',
     ),
     AnimatedEmojiItem(
       id: 'vip_diamond',
       labelAr: 'ألماسة',
       assetKey: 'emoji.vip_diamond.animation',
-      minVipLevel: 4,
+      minVipLevel: 0,
       fallbackGlyph: '💎',
     ),
     AnimatedEmojiItem(
       id: 'vip_shadow',
       labelAr: 'شادو',
       assetKey: 'emoji.vip_shadow.animation',
-      minVipLevel: 4,
-      fallbackGlyph: '✨',
+      minVipLevel: 0,
+      fallbackGlyph: '👻',
     ),
   ];
 
@@ -59,10 +143,9 @@ abstract final class AnimatedEmojiCatalog {
   }
 
   static List<AnimatedEmojiItem> availableForVip(int vipLevel) =>
-      items
-          .where((item) => vipLevel >= item.minVipLevel)
-          .toList(growable: false);
+      items.toList(growable: false);
 }
+
 
 class AnimatedEmojiVisual extends StatelessWidget {
   const AnimatedEmojiVisual({
