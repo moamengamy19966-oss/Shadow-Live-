@@ -237,6 +237,31 @@ class RelationshipService {
     types.sort((a, b) => a.order.compareTo(b.order));
     return RelationshipOverview(items: items, types: types);
   }
+  Future<RelationshipOverview> listForUser(String userId) async {
+    final target = userId.trim();
+    if (target.isEmpty) {
+      return const RelationshipOverview(items: [], types: []);
+    }
+    final body = await _post('listUser', {'targetUserId': target});
+    final rawItems = body['items'];
+    final rawTypes = body['types'];
+    final items = rawItems is List
+        ? rawItems
+            .whereType<Map>()
+            .map((entry) =>
+                RelationshipItem.fromMap(Map<String, dynamic>.from(entry)))
+            .toList(growable: false)
+        : <RelationshipItem>[];
+    final types = rawTypes is List
+        ? rawTypes
+            .whereType<Map>()
+            .map((entry) => RelationshipTypeOption.fromMap(
+                Map<String, dynamic>.from(entry)))
+            .toList(growable: false)
+        : <RelationshipTypeOption>[];
+    types.sort((a, b) => a.order.compareTo(b.order));
+    return RelationshipOverview(items: items, types: types);
+  }
 
   Future<String> sendRequest({
     required String targetUserId,
