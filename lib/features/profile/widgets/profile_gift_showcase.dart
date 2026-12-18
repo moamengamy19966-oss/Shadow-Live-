@@ -1,7 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-
 import '../../../core/assets/shadow_asset_registry.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 /// The existing public gift showcase, shared by public and own profiles.
 ///
@@ -163,33 +164,52 @@ class _GiftTile extends StatelessWidget {
 
   static Future<Map<String, Map<String, String>>>? _catalogFuture;
 
-  static Future<Map<String, Map<String, String>>> _loadGiftCatalogLookup() {
+    static Future<Map<String, Map<String, String>>> _loadGiftCatalogLookup() {
     return _catalogFuture ??= () async {
+      final map = <String, Map<String, String>>{};
+      void absorb(dynamic item, {String fallbackId = ''}) {
+        if (item is! Map) return;
+        final id = '${item['id'] ?? item['giftId'] ?? fallbackId}'.trim();
+        final name = '${item['nameAr'] ?? item['name'] ?? item['title'] ?? ''}'.trim();
+        final img = '${item['imageUrl'] ?? item['iconUrl'] ?? item['previewUrl'] ?? item['mediaUrl'] ?? ''}'.trim();
+        final key = '${item['assetKey'] ?? (id.isNotEmpty ? 'gifts.$id.icon' : '')}'.trim();
+        final entry = <String, String>{'imageUrl': img, 'assetKey': key};
+        if (id.isNotEmpty) map[id] = entry;
+        if (name.isNotEmpty) map['name:$name'] = entry;
+      }
+
       try {
-        final snap = await FirebaseFirestore.instance
-            .collection('system_config')
-            .doc('gift_catalog')
-            .get();
-        final rawList = snap.data()?['gifts'];
-        final map = <String, Map<String, String>>{};
-        if (rawList is List) {
-          for (final item in rawList) {
-            if (item is! Map) continue;
-            final id = '${item['id'] ?? ''}'.trim();
-            final name = '${item['nameAr'] ?? item['name'] ?? ''}'.trim();
-            final img =
-                '${item['imageUrl'] ?? item['iconUrl'] ?? item['previewUrl'] ?? ''}'
-                    .trim();
-            final key = '${item['assetKey'] ?? ''}'.trim();
-            final entry = <String, String>{'imageUrl': img, 'assetKey': key};
-            if (id.isNotEmpty) map[id] = entry;
-            if (name.isNotEmpty) map['name:$name'] = entry;
+        final base = Uri.parse(
+          ShadowAssetRegistry.apiBase.trim().isEmpty
+              ? ShadowAssetRegistry.fallbackApiBase
+              : ShadowAssetRegistry.apiBase.trim(),
+        );
+        final res = await http
+            .get(base.resolve('/api/gifts/catalog'))
+            .timeout(const Duration(seconds: 5));
+        if (res.statusCode == 200) {
+          final decoded = jsonDecode(res.body);
+          final rawList = decoded is List
+              ? decoded
+              : (decoded is Map ? (decoded['gifts'] ?? decoded['items']) : null);
+          if (rawList is List) {
+            for (final item in rawList) {
+              absorb(item);
+            }
           }
         }
-        return map;
-      } catch (_) {
-        return <String, Map<String, String>>{};
-      }
+      } catch (_) {}
+
+      try {
+        final giftsSnap =
+            await FirebaseFirestore.instance.collection('gifts').limit(150).get();
+        for (final doc in giftsSnap.docs) {
+          absorb(doc.data(), fallbackId: doc.id);
+        }
+      } catch (_) {}
+
+      if (map.isEmpty) _catalogFuture = null;
+      return map;
     }();
   }
 
