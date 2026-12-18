@@ -3040,17 +3040,17 @@ String? _localUploadedBackgroundUrl;
                   style: TextStyle(
                     color: const Color(0xFFFFD54A),
                     fontSize: starSize,
-                    fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w900,
                   ),
                 ),
-             ],
+              ],
             ),
-          ),
+          );
         },
-       );
-      },
-    );
-  }
+      );
+    },
+  );
+}
 
   Future<void> _showSupportersSheet() async {
     if (_supportersSheetInFlight) return;
