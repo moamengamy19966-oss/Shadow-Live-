@@ -3040,12 +3040,14 @@ String? _localUploadedBackgroundUrl;
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-            ],
-                    },
-        );
+            ],              
+            ),
+          ),
+        };
       },
     );
   }
+
 
   Future<void> _showSupportersSheet() async {
     if (_supportersSheetInFlight) return;
