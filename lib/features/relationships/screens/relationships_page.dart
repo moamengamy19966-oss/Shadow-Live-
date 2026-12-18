@@ -187,6 +187,10 @@ class _RelationshipsPageState extends State<RelationshipsPage> {
     RelationshipItem? item,
   ) {
     final active = item != null;
+    final k = type.key.trim().toLowerCase();
+    final relGlyph = k == 'cp' ? '💑' : k == 'bff' ? '👑' : k == 'brother' ? '🛡️' : k == 'sister' ? '💎' : k == 'best_friend' ? '🌟' : '❤️';
+    final relColor = k == 'cp' ? const Color(0xFFFF4D8D) : k == 'bff' ? const Color(0xFFFFB300) : k == 'brother' ? const Color(0xFF2979FF) : k == 'sister' ? const Color(0xFFE040FB) : k == 'best_friend' ? const Color(0xFF00E676) : const Color(0xFF7B2DFF);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -220,7 +224,7 @@ class _RelationshipsPageState extends State<RelationshipsPage> {
                   radius: 28,
                   backgroundColor: const Color(0xFF25183F),
                   child: Text(
-                    _relationshipGlyph(type.key),
+                    relGlyph
                     style: const TextStyle(fontSize: 24),
                   ),
                 ),
@@ -231,7 +235,7 @@ class _RelationshipsPageState extends State<RelationshipsPage> {
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: _relationshipColor(type.key),
+                    color: relColor
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: const Color(0xFF0E1524),
@@ -239,14 +243,14 @@ class _RelationshipsPageState extends State<RelationshipsPage> {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: _relationshipColor(type.key).withOpacity(0.55),
+                        color: relColor.withOpacity(0.55),
                         blurRadius: 8,
                       ),
                     ],
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    _relationshipGlyph(type.key),
+                    relGlyph
                     style: const TextStyle(fontSize: 12),
                   ),
                 ),
@@ -338,38 +342,5 @@ class _RelationshipsPageState extends State<RelationshipsPage> {
         ],
       ),
     );
-  }
-  String _relationshipGlyph(String key) {
-    switch (key.trim().toLowerCase()) {
-      case 'cp':
-        return '💑';
-      case 'bff':
-        return '👑';
-      case 'brother':
-        return '🛡️';
-      case 'sister':
-        return '💎';
-      case 'best_friend':
-        return '🌟';
-      default:
-        return '❤️';
-    }
-
-  Color _relationshipColor(String key) {
-    switch (key.trim().toLowerCase()) {
-      case 'cp':
-        return const Color(0xFFFF4D8D);
-      case 'bff':
-        return const Color(0xFFFFB300);
-      case 'brother':
-        return const Color(0xFF2979FF);
-      case 'sister':
-        return const Color(0xFFE040FB);
-      case 'best_friend':
-        return const Color(0xFF00E676);
-      default:
-        return const Color(0xFF7B2DFF);
-    }
-  }
   }
 }
