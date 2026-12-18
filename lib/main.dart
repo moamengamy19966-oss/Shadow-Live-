@@ -2937,9 +2937,22 @@ String? _localUploadedBackgroundUrl;
                         ),
                       ),
                     ),
-             if (giftEffect != null)
-  Positioned(left: (micSize - giftEffectSize) / 2, top: (micSize - giftEffectSize) / 2 - 4, child: IgnorePointer(child: SizedBox(width: giftEffectSize, height: giftEffectSize, child: CosmeticAssetVisual(assetKey: giftEffect.assetKey, imageUrl: giftEffect.imageUrl, fallbackAssetKey: giftEffect.fallbackAssetKey, fit: BoxFit.contain)))),
-                                          if (seatEmoji != null)
+                                     if (giftEffect != null)
+                          Positioned(
+                            left: (micSize - giftEffectSize) / 2,
+                            top: (micSize - giftEffectSize) / 2 - 4,
+                            child: IgnorePointer(
+                              child: SizedBox(
+                                width: giftEffectSize,
+                                height: giftEffectSize,
+                                child: CosmeticAssetVisual(
+                                  assetKey: giftEffect.assetKey,
+                                  imageUrl: giftEffect.imageUrl,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (seatEmoji != null)
                           Positioned.fill(
                             child: IgnorePointer(
                               child: Center(
