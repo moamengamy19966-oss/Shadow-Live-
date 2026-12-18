@@ -9,8 +9,8 @@ class _AssetUriCacheEntry {
 
 abstract final class ShadowAssetRegistry {
   static const apiBase = String.fromEnvironment('SHADOW_ASSET_API_BASE');
-    static const fallbackApiBase = 'https://shadow-live.ashraf-business-440.workers.dev';
-  static const Duration _cacheLifetime = Duration(minutes: 30);
+  static const fallbackApiBase = 'https://shadow-live.ashraf-business-440.workers.dev';
+  static const Duration _cacheLifetime = Duration(seconds: 30);
   static final Map<String, _AssetUriCacheEntry> _cache =
       <String, _AssetUriCacheEntry>{};
   static final http.Client _sharedClient = http.Client();
@@ -28,14 +28,32 @@ abstract final class ShadowAssetRegistry {
     _bulkCatalogExpiresAt = DateTime.fromMillisecondsSinceEpoch(0);
   }
 
+  static Uri _resolvedBaseUri() {
+    final raw = apiBase.trim().isEmpty ? fallbackApiBase : apiBase.trim();
+    return Uri.parse(raw);
+  }
+
+  static Uri? _parseAssetUri(dynamic rawValue) {
+    final raw = '${rawValue ?? ''}'.trim();
+    if (raw.isEmpty) return null;
+    final parsed = Uri.tryParse(raw);
+    if (parsed == null) return null;
+    if (parsed.hasScheme) return parsed;
+    return _resolvedBaseUri().resolveUri(parsed);
+  }
+
+  static String _extractRawAssetUrl(Map item) {
+    return '${item['rawUrl'] ?? item['publicUrl'] ?? item['url'] ?? item['downloadUrl'] ?? item['imageUrl'] ?? ''}'
+        .trim();
+  }
+
   static Uri endpoint(String key) {
-    final base = Uri.parse(apiBase.trim().isEmpty ? fallbackApiBase : apiBase);
-    return base.resolve('/api/app-assets?key=${Uri.encodeQueryComponent(key)}');
+    return _resolvedBaseUri()
+        .resolve('/api/app-assets?key=${Uri.encodeQueryComponent(key)}');
   }
 
   static Uri _catalogEndpoint() {
-    final base = Uri.parse(apiBase.trim().isEmpty ? fallbackApiBase : apiBase);
-    return base.resolve('/api/app-assets');
+    return _resolvedBaseUri().resolve('/api/app-assets');
   }
 
   static Future<Map<String, Uri>> _ensureBulkCatalog() {
@@ -57,10 +75,9 @@ abstract final class ShadowAssetRegistry {
         for (final item in list) {
           if (item is! Map) continue;
           final k = '${item['key'] ?? ''}'.trim();
-          final raw = '${item['rawUrl'] ?? ''}'.trim();
-          if (k.isNotEmpty && raw.isNotEmpty) {
-            final uri = Uri.tryParse(raw);
-            if (uri != null) map[k] = uri;
+          final uri = _parseAssetUri(_extractRawAssetUrl(item));
+          if (k.isNotEmpty && uri != null) {
+            map[k] = uri;
           }
         }
         if (map.isNotEmpty) {
@@ -108,8 +125,7 @@ abstract final class ShadowAssetRegistry {
       if (decoded is! Map<String, dynamic>) return null;
       final asset = decoded['asset'];
       if (asset is! Map) return null;
-      final raw = '${asset['rawUrl'] ?? ''}'.trim();
-      final uri = raw.isEmpty ? null : Uri.tryParse(raw);
+      final uri = _parseAssetUri(_extractRawAssetUrl(asset));
       if (uri == null) _cache.remove(key);
       return uri;
     } catch (_) {
@@ -118,7 +134,6 @@ abstract final class ShadowAssetRegistry {
     }
   }
 }
-
 
 abstract final class ShadowAssetKeys {
   // Default visual for EVERY voice room when no valid equipped background exists.
