@@ -161,25 +161,80 @@ class _GiftTile extends StatelessWidget {
   const _GiftTile({required this.data});
   final Map<String, dynamic> data;
 
+  static Future<Map<String, Map<String, String>>>? _catalogFuture;
+
+  static Future<Map<String, Map<String, String>>> _loadGiftCatalogLookup() {
+    return _catalogFuture ??= () async {
+      try {
+        final snap = await FirebaseFirestore.instance
+            .collection('system_config')
+            .doc('gift_catalog')
+            .get();
+        final rawList = snap.data()?['gifts'];
+        final map = <String, Map<String, String>>{};
+        if (rawList is List) {
+          for (final item in rawList) {
+            if (item is! Map) continue;
+            final id = '${item['id'] ?? ''}'.trim();
+            final name = '${item['nameAr'] ?? item['name'] ?? ''}'.trim();
+            final img =
+                '${item['imageUrl'] ?? item['iconUrl'] ?? item['previewUrl'] ?? ''}'
+                    .trim();
+            final key = '${item['assetKey'] ?? ''}'.trim();
+            final entry = <String, String>{'imageUrl': img, 'assetKey': key};
+            if (id.isNotEmpty) map[id] = entry;
+            if (name.isNotEmpty) map['name:$name'] = entry;
+          }
+        }
+        return map;
+      } catch (_) {
+        return <String, Map<String, String>>{};
+      }
+    }();
+  }
+
+  static String _resolveFullUrl(String raw) {
+    final clean = raw.trim();
+    if (clean.isEmpty) return '';
+    final parsed = Uri.tryParse(clean);
+    if (parsed == null) return '';
+    if (parsed.hasScheme) return parsed.toString();
+    final base = Uri.parse(
+      ShadowAssetRegistry.apiBase.trim().isEmpty
+          ? ShadowAssetRegistry.fallbackApiBase
+          : ShadowAssetRegistry.apiBase.trim(),
+    );
+    return base.resolveUri(parsed).toString();
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = (data['name'] ?? data['giftName'] ?? 'هدية').toString();
     final rawCount = data['count'];
     final count = rawCount is num ? rawCount.toInt() : 1;
-        final imageUrl = (data['imageUrl'] ?? data['giftImageUrl'] ?? data['iconUrl'] ?? data['previewUrl'] ?? data['mediaUrl'] ?? data['thumbnailUrl'] ?? data['image'] ?? '').toString().trim();
-    final assetKey = (data['assetKey'] ?? data['giftAssetKey'] ?? data['giftId'] ?? data['id'] ?? '').toString().trim();
+    final giftId = (data['giftId'] ?? data['id'] ?? '').toString().trim();
+    final directImageUrl = (data['imageUrl'] ??
+            data['giftImageUrl'] ??
+            data['iconUrl'] ??
+            data['previewUrl'] ??
+            data['mediaUrl'] ??
+            '')
+        .toString()
+        .trim();
+    final directAssetKey =
+        (data['assetKey'] ?? data['giftAssetKey'] ?? '').toString().trim();
 
-        final k = '${assetKey.toLowerCase()} ${name.toLowerCase()}';
-        String emoji = (data['emoji'] ?? '').toString().trim();
+    final k = '${directAssetKey.toLowerCase()} ${giftId.toLowerCase()} ${name.toLowerCase()}';
+    String emoji = (data['emoji'] ?? '').toString().trim();
     if (emoji.isEmpty) {
-      if (k.contains('coffee') || k.contains('قهو')) emoji = '☕';
+      if (k.contains('coffee') || k.contains('قهوة')) emoji = '☕';
       else if (k.contains('rose') || k.contains('ورد')) emoji = '🌹';
       else if (k.contains('heart') || k.contains('قلب')) emoji = '❤️';
       else if (k.contains('choc') || k.contains('شوكول')) emoji = '🍫';
       else if (k.contains('crown') || k.contains('تاج')) emoji = '👑';
       else if (k.contains('ring') || k.contains('خاتم') || k.contains('ألماس')) emoji = '💍';
       else if (k.contains('dragon') || k.contains('تنين')) emoji = '🐉';
-      else if (k.contains('galaxy') || k.contains('مجر')) emoji = '🌌';
+      else if (k.contains('galaxy') || k.contains('مجرة')) emoji = '🌌';
       else if (k.contains('plane') || k.contains('jet') || k.contains('طائر')) emoji = '✈️';
       else if (k.contains('castle') || k.contains('palace') || k.contains('قصر')) emoji = '🏰';
       else if (k.contains('car') || k.contains('سيار')) emoji = '🏎️';
@@ -188,36 +243,53 @@ class _GiftTile extends StatelessWidget {
       else if (k.contains('yacht') || k.contains('يخت')) emoji = '🛥️';
     }
 
-
     Widget fallback() => emoji.isNotEmpty
         ? Text(emoji, style: const TextStyle(fontSize: 34))
         : const Icon(Icons.card_giftcard_rounded, color: Color(0xFFFFD54A), size: 42);
 
-
-    Widget image;
-    if (imageUrl.isNotEmpty) {
-      image = Image.network(
-        imageUrl,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => fallback(),
-      );
-    } else if (assetKey.isNotEmpty) {
-      image = FutureBuilder<Uri?>(
-        future: ShadowAssetRegistry.remoteUrl(assetKey),
+    Widget buildFromKeyOrFallback(String key) {
+      if (key.isEmpty) return fallback();
+      return FutureBuilder<Uri?>(
+        future: ShadowAssetRegistry.remoteUrl(key),
         builder: (context, snapshot) {
-          final url = snapshot.data;
-          return url == null
-              ? fallback()
-              : Image.network(
-                  url.toString(),
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => fallback(),
-                );
+          final uri = snapshot.data;
+          if (uri == null) return fallback();
+          final full = _resolveFullUrl(uri.toString());
+          if (full.isEmpty) return fallback();
+          return Image.network(
+            full,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => fallback(),
+          );
         },
       );
-    } else {
-      image = fallback();
     }
+
+    final Widget image = FutureBuilder<Map<String, Map<String, String>>>(
+      future: _loadGiftCatalogLookup(),
+      builder: (context, catSnap) {
+        final catalog = catSnap.data ?? const <String, Map<String, String>>{};
+        final fromCat = catalog[giftId] ?? catalog['name:$name'];
+        final resolvedUrl = _resolveFullUrl(
+          directImageUrl.isNotEmpty
+              ? directImageUrl
+              : (fromCat?['imageUrl'] ?? ''),
+        );
+        final resolvedKey = directAssetKey.isNotEmpty
+            ? directAssetKey
+            : (fromCat?['assetKey'] ??
+                (giftId.isNotEmpty ? 'gifts.$giftId.icon' : ''));
+
+        if (resolvedUrl.isNotEmpty) {
+          return Image.network(
+            resolvedUrl,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => buildFromKeyOrFallback(resolvedKey),
+          );
+        }
+        return buildFromKeyOrFallback(resolvedKey);
+      },
+    );
 
     return Container(
       padding: const EdgeInsets.all(10),
