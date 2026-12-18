@@ -1570,7 +1570,7 @@ class _RoomChatComposerState extends State<RoomChatComposer> {
   }
 
 
-  Future<void> _pickAnimatedEmoji() async {
+    Future<void> _pickAnimatedEmoji() async {
     if (!_canUseAnimatedEmoji || !_canSend) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -1583,15 +1583,29 @@ class _RoomChatComposerState extends State<RoomChatComposer> {
       context,
       vipLevel: _selfVipLevel,
     );
-    if (selected == null || !mounted) return;
-    setState(() {
-      _animatedEmojiId = selected.id;
-      _controller.text = selected.fallbackGlyph;
-      _controller.selection = TextSelection.collapsed(
-        offset: _controller.text.length,
+    if (selected == null || !mounted || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await _service.sendMessage(
+        roomId: widget.roomId,
+        text: selected.fallbackGlyph,
+        animatedEmojiId: selected.id,
       );
-    });
-    _focusNode.requestFocus();
+    } on StateError catch (error) {
+      if (!mounted) return;
+      final code = error.message.toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            code == 'room_chat_disabled'
+                ? 'دردشة الغرفة متوقفة.'
+                : 'تعذر إرسال الإيموجي حالياً.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
   }
 
   @override
