@@ -278,6 +278,9 @@ String? _localUploadedBackgroundUrl;
         (message['animatedEmojiId'] ?? '').toString().trim().isNotEmpty
       ) {
         _roomEffectCoordinator.ingestAnimatedEmojiMessage(message);
+                Future<void>.delayed(const Duration(seconds: 4), () {
+          if (mounted) setState(() {});
+        });
       }
     }
     if ((roomClosed || roomBanned) && !_roomClosedHandled) {
