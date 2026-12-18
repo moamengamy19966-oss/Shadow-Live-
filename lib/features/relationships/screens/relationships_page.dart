@@ -224,7 +224,7 @@ class _RelationshipsPageState extends State<RelationshipsPage> {
                   radius: 28,
                   backgroundColor: const Color(0xFF25183F),
                   child: Text(
-                    relGlyph
+                    relGlyph,
                     style: const TextStyle(fontSize: 24),
                   ),
                 ),
@@ -235,7 +235,7 @@ class _RelationshipsPageState extends State<RelationshipsPage> {
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: relColor
+                    color: relColor,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: const Color(0xFF0E1524),
@@ -250,7 +250,7 @@ class _RelationshipsPageState extends State<RelationshipsPage> {
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    relGlyph
+                    relGlyph,
                     style: const TextStyle(fontSize: 12),
                   ),
                 ),
