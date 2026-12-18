@@ -3028,10 +3028,9 @@ String? _localUploadedBackgroundUrl;
                   ),
                 ),
             ],
-          ),
+                    },
         );
       },
-      ),
     );
   }
 
