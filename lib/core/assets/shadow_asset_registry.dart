@@ -17,15 +17,14 @@ abstract final class ShadowAssetRegistry {
   static Future<Map<String, Uri>>? _bulkCatalogFuture;
   static DateTime _bulkCatalogExpiresAt = DateTime.fromMillisecondsSinceEpoch(0);
 
-  static void invalidate(String key) {
+    static void invalidate(String key) {
     _cache.remove(key);
-    _bulkCatalogExpiresAt = DateTime.fromMillisecondsSinceEpoch(0);
+    _resolvedMem.remove(key);
   }
 
   static void invalidateAll() {
     _cache.clear();
-    _bulkCatalogFuture = null;
-    _bulkCatalogExpiresAt = DateTime.fromMillisecondsSinceEpoch(0);
+    _resolvedMem.clear();
   }
 
   static Uri _resolvedBaseUri() {
@@ -52,47 +51,19 @@ abstract final class ShadowAssetRegistry {
         .resolve('/api/app-assets?key=${Uri.encodeQueryComponent(key)}');
   }
 
-  static Uri _catalogEndpoint() {
-    return _resolvedBaseUri().resolve('/api/app-assets');
+    static final Map<String, Uri> _resolvedMem = <String, Uri>{};
+
+    static Uri? cachedSync(String key) {
+    final k = key.trim();
+    return _resolvedMem[k] ??
+        _resolvedMem[ShadowAssetKeys.canonicalizeVipAssetKey(k)];
   }
 
-  static Future<Map<String, Uri>> _ensureBulkCatalog() {
-    final now = DateTime.now();
-    if (_bulkCatalogFuture != null && _bulkCatalogExpiresAt.isAfter(now)) {
-      return _bulkCatalogFuture!;
-    }
-    final future = () async {
-      try {
-        final response = await _sharedClient
-            .get(_catalogEndpoint())
-            .timeout(const Duration(seconds: 6));
-        if (response.statusCode != 200) return <String, Uri>{};
-        final decoded = jsonDecode(response.body);
-        if (decoded is! Map<String, dynamic>) return <String, Uri>{};
-        final list = decoded['assets'];
-        if (list is! List) return <String, Uri>{};
-        final map = <String, Uri>{};
-        for (final item in list) {
-          if (item is! Map) continue;
-          final k = '${item['key'] ?? ''}'.trim();
-          final uri = _parseAssetUri(_extractRawAssetUrl(item));
-          if (k.isNotEmpty && uri != null) {
-            map[k] = uri;
-          }
-        }
-        if (map.isNotEmpty) {
-          _bulkCatalogExpiresAt = DateTime.now().add(_cacheLifetime);
-        }
-        return map;
-      } catch (_) {
-        return <String, Uri>{};
-      }
-    }();
-    _bulkCatalogFuture = future;
-    return future;
-  }
-
-  static Future<Uri?> remoteUrl(String key, {http.Client? client, bool refresh = false}) {
+  static Future<Uri?> remoteUrl(
+    String key, {
+    http.Client? client,
+    bool refresh = false,
+  }) {
     final cleanKey = key.trim();
     if (cleanKey.isEmpty) return Future<Uri?>.value(null);
     if (client != null) return _loadRemoteUrl(cleanKey, client: client);
@@ -101,37 +72,66 @@ abstract final class ShadowAssetRegistry {
     if (!refresh && previous != null && previous.expiresAt.isAfter(now)) {
       return previous.future;
     }
-    final future = _loadRemoteUrl(cleanKey, refresh: refresh);
+    final future = _loadRemoteUrl(cleanKey);
     _cache[cleanKey] = _AssetUriCacheEntry(future, now.add(_cacheLifetime));
     return future;
   }
 
-  static Future<Uri?> _loadRemoteUrl(String key, {http.Client? client, bool refresh = false}) async {
-    if (client == null && !refresh) {
-      final bulk = await _ensureBulkCatalog();
-      final hit = bulk[key];
-      if (hit != null) return hit;
+  static List<String> _candidateKeys(String key) {
+    final out = <String>[key];
+    final canon = ShadowAssetKeys.canonicalizeVipAssetKey(key);
+    if (canon != key) out.add(canon);
+
+    final vipMatch = RegExp(r'^vip\.v([1-9]|10)\.([A-Za-z0-9_-]+)$').firstMatch(canon);
+    if (vipMatch != null) {
+      final lvl = vipMatch.group(1)!;
+      final suf = vipMatch.group(2)!;
+      if (suf == 'badge') out.add('vip.badge.$lvl');
+      if (suf == 'profileFrame') out.add('vip.frame.$lvl');
+      if (suf == 'mainBadge') out.add('vip.mainBadge.$lvl');
     }
-    final c = client ?? _sharedClient;
-    try {
-      final response = await c
-          .get(endpoint(key))
-          .timeout(const Duration(seconds: 5));
-      if (response.statusCode != 200) {
-        _cache.remove(key);
-        return null;
+
+    if (key.startsWith('gifts.') && key.endsWith('.icon')) {
+      final id = key.substring(6, key.length - 5);
+      if (id.isNotEmpty) {
+        out.add('gifts.$id');
+        out.add('gift.$id.icon');
+        out.add('gift.$id');
       }
-      final decoded = jsonDecode(response.body);
-      if (decoded is! Map<String, dynamic>) return null;
-      final asset = decoded['asset'];
-      if (asset is! Map) return null;
-      final uri = _parseAssetUri(_extractRawAssetUrl(asset));
-      if (uri == null) _cache.remove(key);
-      return uri;
-    } catch (_) {
-      _cache.remove(key);
-      return null;
+    } else if (key.startsWith('gifts.')) {
+      final id = key.substring(6);
+      if (id.isNotEmpty) {
+        out.add('gifts.$id.icon');
+        out.add('gift.$id');
+      }
     }
+    return out.toSet().toList(growable: false);
+  }
+
+  static Future<Uri?> _loadRemoteUrl(String key, {http.Client? client}) async {
+    final c = client ?? _sharedClient;
+    for (final candidate in _candidateKeys(key)) {
+      final mem = _resolvedMem[candidate];
+      if (mem != null) return mem;
+      try {
+        final response = await c
+            .get(endpoint(candidate))
+            .timeout(const Duration(seconds: 4));
+        if (response.statusCode != 200) continue;
+        final decoded = jsonDecode(response.body);
+        if (decoded is! Map<String, dynamic>) continue;
+        final asset = decoded['asset'];
+        if (asset is! Map) continue;
+        final uri = _parseAssetUri(_extractRawAssetUrl(asset));
+        if (uri != null) {
+          _resolvedMem[key] = uri;
+          _resolvedMem[candidate] = uri;
+          return uri;
+        }
+      } catch (_) {}
+    }
+    _cache.remove(key);
+    return null;
   }
 }
 
