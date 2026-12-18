@@ -3043,10 +3043,10 @@ String? _localUploadedBackgroundUrl;
                     fontWeight: FontWeight.w900,
                   ),
                 ),
-            ],              
+             ],
             ),
           ),
-        };
+        },
       },
     );
   }
