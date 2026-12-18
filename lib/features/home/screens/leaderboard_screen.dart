@@ -153,43 +153,75 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       return list.take(50).toList();
     }
 
-    if (_tabIndex == 2) {
-      final snap = await db.collection('rooms').limit(60).get();
-      final list = <_RankEntry>[];
-      for (final doc in snap.docs) {
+        if (_tabIndex == 2) {
+      final utcNow = DateTime.now().toUtc();
+      final dayKey = utcNow.toIso8601String().substring(0, 10);
+      final monthKey = dayKey.substring(0, 7);
+      final thursday = utcNow.add(Duration(days: 4 - utcNow.weekday));
+      final yearStart = DateTime.utc(thursday.year, 1, 1);
+      final weekNum = (((thursday.difference(yearStart).inDays) + 1) / 7).ceil();
+      final weekKey = '${thursday.year}-W${weekNum.toString().padLeft(2, '0')}';
+
+      final colName = _periodIndex == 0
+          ? 'support_daily'
+          : _periodIndex == 1
+              ? 'support_weekly'
+              : 'support_monthly';
+      final docKey = _periodIndex == 0
+          ? dayKey
+          : _periodIndex == 1
+              ? weekKey
+              : monthKey;
+
+      final snap = await db.collection('rooms').limit(40).get();
+      final list = await Future.wait(snap.docs.map((doc) async {
         final d = doc.data();
         final name = (d['title'] ?? d['name'] ?? 'غرفة صوتية').toString();
         final photo = roomSurfaceImageUrl(d);
         int score = roomTotals[doc.id] ?? 0;
+        try {
+          final supDoc =
+              await doc.reference.collection(colName).doc(docKey).get();
+          final sCoins = ((supDoc.data()?['supportCoins'] ?? 0) as num).toInt();
+          if (sCoins > score) score = sCoins;
+        } catch (_) {}
         if (score == 0) {
           score = _pickNum(d, [
-           'dailyGiftCoins',
-           'activityScore',
+            'dailyGiftCoins',
+            'activityScore',
             'totalGiftCoins',
             'giftCoins',
             'dailyGifts',
             'popularity',
           ]).toInt();
         }
-        list.add(_RankEntry(
+        return _RankEntry(
           id: doc.id,
           name: name,
           photoUrl: photo,
           score: score,
           isUser: false,
           isCoins: true,
-        ));
-      }
+        );
+      }));
       list.sort((a, b) => b.score.compareTo(a.score));
       return list.take(50).toList();
     }
 
-    final snap = await db.collection('agencies').limit(60).get();
+    final riyadhNow = DateTime.now().toUtc().add(const Duration(hours: 3));
+    final rDay = riyadhNow.toIso8601String().substring(0, 10);
+    final rMonth = rDay.substring(0, 7);
+    final rThu = riyadhNow.add(Duration(days: 4 - riyadhNow.weekday));
+    final rYearStart = DateTime.utc(rThu.year, 1, 1);
+    final rWeekNum = (((rThu.difference(rYearStart).inDays) + 1) / 7).ceil();
+    final rWeek = '${rThu.year}-W${rWeekNum.toString().padLeft(2, '0')}';
+
+    final snap = await db.collection('agencies').limit(40).get();
     final list = <_RankEntry>[];
-    for (final doc in snap.docs) {
+    await Future.wait(snap.docs.map((doc) async {
       final d = doc.data();
       final status = (d['status'] ?? 'active').toString().trim();
-      if (status.isNotEmpty && status != 'active') continue;
+      if (status.isNotEmpty && status != 'active') return;
       final name = (d['name'] ?? d['title'] ?? 'وكالة').toString();
       final photo = (d['logoUrl'] ??
               d['imageUrl'] ??
@@ -199,7 +231,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               '')
           .toString()
           .trim();
-      final int score = _pickNum(d, [
+      int score = _pickNum(d, [
         'publicTopValue',
         'topValue',
         'topSupportCoins',
@@ -208,6 +240,26 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         'totalCoins',
         'points',
       ]).toInt();
+      try {
+        final col = _periodIndex == 0
+            ? 'daily'
+            : _periodIndex == 1
+                ? 'weekly'
+                : 'monthly';
+        final key = _periodIndex == 0
+            ? rDay
+            : _periodIndex == 1
+                ? rWeek
+                : rMonth;
+        final agSnap = await db
+            .collection('agency_support_stats')
+            .doc(doc.id)
+            .collection(col)
+            .doc(key)
+            .get();
+        final sCoins = ((agSnap.data()?['supportCoins'] ?? 0) as num).toInt();
+        if (sCoins > score) score = sCoins;
+      } catch (_) {}
       list.add(_RankEntry(
         id: doc.id,
         name: name,
@@ -216,9 +268,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         isUser: false,
         isCoins: true,
       ));
-    }
+    }));
     list.sort((a, b) => b.score.compareTo(a.score));
-    return list.take(50).toList();  }
+    return list.take(50).toList();
+  }
+
 
   num _pickNum(Map<String, dynamic> d, List<String> keys) {
     for (final k in keys) {
