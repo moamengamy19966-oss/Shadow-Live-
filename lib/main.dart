@@ -3047,10 +3047,10 @@ String? _localUploadedBackgroundUrl;
             ),
           ),
         },
+       );
       },
     );
   }
-
 
   Future<void> _showSupportersSheet() async {
     if (_supportersSheetInFlight) return;
