@@ -923,6 +923,11 @@ export async function relationships(request, env) {
       case "listMine":
         result = await listMine(db, uid);
         break;
+        case "listUser": {
+        const targetUid = assertSafeUserId(body.targetUserId || uid);
+        result = await listMine(db, targetUid);
+        break;
+      }
       case "setTypes":
         result = await setRelationshipTypes(db, decoded, body);
         break;
