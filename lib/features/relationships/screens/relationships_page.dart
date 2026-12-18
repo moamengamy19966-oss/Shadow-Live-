@@ -201,26 +201,58 @@ class _RelationshipsPageState extends State<RelationshipsPage> {
       ),
       child: Row(
         children: [
-          if (active)
-            ProfileAvatarWithFrame(
-              diameter: 56,
-              userId: item.partnerUid,
-              backgroundColor: const Color(0xFF25183F),
-              placeholderColor: const Color(0xFFFFD54A),
-              fallbackProfile: <String, dynamic>{
-                'profileImageUrl': item.partnerProfileImageUrl,
-                'profileAvatarAsset': item.partnerProfileAvatarAsset,
-              },
-            )
-          else
-            const CircleAvatar(
-              radius: 28,
-              backgroundColor: Color(0xFF25183F),
-              child: Icon(
-                Icons.favorite_border_rounded,
-                color: Colors.white38,
+                    Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (active)
+                ProfileAvatarWithFrame(
+                  diameter: 56,
+                  userId: item.partnerUid,
+                  backgroundColor: const Color(0xFF25183F),
+                  placeholderColor: const Color(0xFFFFD54A),
+                  fallbackProfile: <String, dynamic>{
+                    'profileImageUrl': item.partnerProfileImageUrl,
+                    'profileAvatarAsset': item.partnerProfileAvatarAsset,
+                  },
+                )
+              else
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: const Color(0xFF25183F),
+                  child: Text(
+                    _relationshipGlyph(type.key),
+                    style: const TextStyle(fontSize: 24),
+                  ),
+                ),
+              Positioned(
+                bottom: -3,
+                left: -3,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: _relationshipColor(type.key),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: const Color(0xFF0E1524),
+                      width: 2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _relationshipColor(type.key).withOpacity(0.55),
+                        blurRadius: 8,
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    _relationshipGlyph(type.key),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
               ),
-            ),
+            ],
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: active
@@ -306,5 +338,38 @@ class _RelationshipsPageState extends State<RelationshipsPage> {
         ],
       ),
     );
+  }
+  String _relationshipGlyph(String key) {
+    switch (key.trim().toLowerCase()) {
+      case 'cp':
+        return '💑';
+      case 'bff':
+        return '👑';
+      case 'brother':
+        return '🛡️';
+      case 'sister':
+        return '💎';
+      case 'best_friend':
+        return '🌟';
+      default:
+        return '❤️';
+    }
+
+  Color _relationshipColor(String key) {
+    switch (key.trim().toLowerCase()) {
+      case 'cp':
+        return const Color(0xFFFF4D8D);
+      case 'bff':
+        return const Color(0xFFFFB300);
+      case 'brother':
+        return const Color(0xFF2979FF);
+      case 'sister':
+        return const Color(0xFFE040FB);
+      case 'best_friend':
+        return const Color(0xFF00E676);
+      default:
+        return const Color(0xFF7B2DFF);
+    }
+  }
   }
 }
