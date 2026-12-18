@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'features/chat/services/private_call_push_service.dart';
+import 'features/chat/services/animated_emoji_catalog.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'firebase_options.dart';
@@ -2746,26 +2747,59 @@ String? _localUploadedBackgroundUrl;
     final nameSize = compact ? 8.5 : 10.0;
     final starSize = compact ? 8.0 : 9.0;
 
+        final session = VoiceRoomSessionController.instance;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final Map<String, Map<String, String>> seatEmojiByUid = {};
+    for (final raw in session.roomChatMessages) {
+      final emojiId = (raw['animatedEmojiId'] ?? '').toString().trim();
+      final sUid = (raw['senderUid'] ?? '').toString().trim();
+      final createdMs = (raw['createdAtMs'] as num?)?.toInt() ?? 0;
+      if (emojiId.isEmpty || sUid.isEmpty) continue;
+      if (createdMs > 0 && (nowMs - createdMs) > 4000) continue;
+      seatEmojiByUid.putIfAbsent(sUid, () => <String, String>{
+            'id': emojiId,
+            'assetKey': (raw['animatedEmojiAssetKey'] ?? '').toString().trim(),
+            'msgId': (raw['id'] ?? '').toString().trim(),
+          });
+    }
+
     return AnimatedBuilder(
-      animation: _roomEffectCoordinator,
-      builder: (context, _) => GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: seats.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        mainAxisSpacing: compact ? 5 : 14,
-        crossAxisSpacing: compact ? 5 : 10,
-        childAspectRatio: compact ? .88 : .78,
-      ),
-      itemBuilder: (_, index) {
-        final seat = seats[index];
-        final giftEffect = seat.occupied
-            ? _roomEffectCoordinator.seatEffectFor(seat.uid)
-            : null;
-                final giftEffectSize = giftEffect == null
-            ? 0.0
-            : (micSize * 0.62).clamp(32.0, 46.0).toDouble();
+      animation: Listenable.merge([_roomEffectCoordinator, session]),
+      builder: (context, _) {
+        final liveNowMs = DateTime.now().millisecondsSinceEpoch;
+        final Map<String, Map<String, String>> liveEmoji = {};
+        for (final raw in session.roomChatMessages) {
+          final emojiId = (raw['animatedEmojiId'] ?? '').toString().trim();
+          final sUid = (raw['senderUid'] ?? '').toString().trim();
+          final createdMs = (raw['createdAtMs'] as num?)?.toInt() ?? 0;
+          if (emojiId.isEmpty || sUid.isEmpty) continue;
+          if (createdMs > 0 && (liveNowMs - createdMs) > 4000) continue;
+          liveEmoji.putIfAbsent(sUid, () => <String, String>{
+                'id': emojiId,
+                'assetKey': (raw['animatedEmojiAssetKey'] ?? '').toString().trim(),
+                'msgId': (raw['id'] ?? '').toString().trim(),
+              });
+        }
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: seats.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: compact ? 5 : 14,
+            crossAxisSpacing: compact ? 5 : 10,
+            childAspectRatio: compact ? .88 : .78,
+          ),
+          itemBuilder: (_, index) {
+            final seat = seats[index];
+            final seatEmoji = seat.occupied ? liveEmoji[seat.uid] : null;
+            final giftEffect = seat.occupied
+                ? _roomEffectCoordinator.seatEffectFor(seat.uid)
+                : null;
+            final giftEffectSize = giftEffect == null
+                ? 0.0
+                : (micSize * 0.62).clamp(32.0, 46.0).toDouble();
+
         return InkWell(
           onTap: _changingSeat ? null : () => _handleSeatTap(seat),
           borderRadius: BorderRadius.circular(18),
@@ -2905,6 +2939,32 @@ String? _localUploadedBackgroundUrl;
                     ),
              if (giftEffect != null)
   Positioned(left: (micSize - giftEffectSize) / 2, top: (micSize - giftEffectSize) / 2 - 4, child: IgnorePointer(child: SizedBox(width: giftEffectSize, height: giftEffectSize, child: CosmeticAssetVisual(assetKey: giftEffect.assetKey, imageUrl: giftEffect.imageUrl, fallbackAssetKey: giftEffect.fallbackAssetKey, fit: BoxFit.contain)))),
+                                          if (seatEmoji != null)
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: Center(
+                                child: TweenAnimationBuilder<double>(
+                                  key: ValueKey<String>(
+                                    'seat-emoji-${seatEmoji['msgId']}-${seat.uid}',
+                                  ),
+                                  tween: Tween<double>(begin: 0.45, end: 1.0),
+                                  duration: const Duration(milliseconds: 420),
+                                  curve: Curves.elasticOut,
+                                  builder: (context, scale, child) =>
+                                      Transform.scale(
+                                    scale: scale,
+                                    child: child,
+                                  ),
+                                  child: AnimatedEmojiVisual(
+                                    emojiId: seatEmoji['id'] ?? '',
+                                    assetKey: seatEmoji['assetKey'] ?? '',
+                                    size: micSize * 0.88,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+
                   if (seat.occupied)
                     Positioned(
                       right: -2,
