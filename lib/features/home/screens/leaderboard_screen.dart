@@ -56,45 +56,43 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final cutoffDate = now.subtract(window);
     final cutoffMs = cutoffDate.millisecondsSinceEpoch;
 
-    final Map<String, int> senderTotals = {};
-    final Map<String, int> receiverDiamonds = {};
+        final myUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    int mySentWindow = 0;
+    int myReceivedWindow = 0;
     final Map<String, int> roomTotals = {};
 
-    try {
-      final txSnap = await db.collection('gift_transactions').limit(500).get();
-      for (final doc in txSnap.docs) {
-        final d = doc.data();
-        final ts = d['createdAt'];
-        final tsMs = d['createdAtMs'] ?? d['timestampMs'];
-        if (ts is Timestamp) {
-          if (ts.toDate().isBefore(cutoffDate)) continue;
-        } else if (tsMs is num && tsMs > 0) {
-          if (tsMs < cutoffMs) continue;
+    if (myUid.isNotEmpty) {
+      try {
+        final results = await Future.wait([
+          db.collection('gift_transactions').where('senderId', isEqualTo: myUid).limit(100).get(),
+          db.collection('gift_transactions').where('receiverId', isEqualTo: myUid).limit(100).get(),
+        ]);
+        bool inWin(Map<String, dynamic> d) {
+          final ts = d['createdAt'];
+          final tsMs = d['createdAtMs'] ?? d['timestampMs'];
+          if (ts is Timestamp) return !ts.toDate().isBefore(cutoffDate);
+          if (tsMs is num && tsMs > 0) return tsMs >= cutoffMs;
+          return true;
         }
-        final cost =
-            ((d['totalCost'] ?? d['paidCost'] ?? d['coins'] ?? 0) as num)
-                .toInt();
-        final diamonds =
-            ((d['diamondsEarned'] ?? d['recipientShareCoins'] ?? cost) as num)
-                .toInt();
-        final sId = (d['senderId'] ?? d['fromUid'] ?? '').toString().trim();
-        final rId = (d['receiverId'] ?? d['toUid'] ?? '').toString().trim();
-        final rmId = (d['roomId'] ?? '').toString().trim();
-        if (sId.isNotEmpty && cost > 0) {
-          senderTotals[sId] = (senderTotals[sId] ?? 0) + cost;
+        for (final doc in results[0].docs) {
+          final d = doc.data();
+          if (!inWin(d)) continue;
+          final cost = ((d['totalCost'] ?? d['paidCost'] ?? d['coins'] ?? 0) as num).toInt();
+          mySentWindow += cost;
+          final rmId = (d['roomId'] ?? '').toString().trim();
+          if (rmId.isNotEmpty && cost > 0) roomTotals[rmId] = (roomTotals[rmId] ?? 0) + cost;
         }
-        if (rId.isNotEmpty && diamonds > 0) {
-          receiverDiamonds[rId] = (receiverDiamonds[rId] ?? 0) + diamonds;
+        for (final doc in results[1].docs) {
+          final d = doc.data();
+          if (!inWin(d)) continue;
+          myReceivedWindow += ((d['diamondsEarned'] ?? d['recipientShareCoins'] ?? d['totalCost'] ?? 0) as num).toInt();
         }
-        if (rmId.isNotEmpty && cost > 0) {
-          roomTotals[rmId] = (roomTotals[rmId] ?? 0) + cost;
-        }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
+
 
     if (_tabIndex == 0 || _tabIndex == 1) {
       final isSupporter = _tabIndex == 0;
-      final totalsMap = isSupporter ? senderTotals : receiverDiamonds;
       final Map<String, _RankEntry> merged = {};
 
       void absorbUser(String uid, Map<String, dynamic> d) {
@@ -114,18 +112,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 '')
             .toString()
             .trim();
-        int score = totalsMap[uid] ?? 0;
-        if (score == 0) {
-          score = _pickNum(
-            d,
-            isSupporter
-                ? ['wealthPoints', 'wealthCoins', 'totalSpentCoins', 'coinsSpent']
-                : ['diamonds', 'attractionPoints', 'charmCoins', 'totalDiamonds'],
-          ).toInt();
-        }
-        if (existing != null && existing.score > score) {
-          score = existing.score;
-        }
+             int score = _pickNum(
+       d,
+       isSupporter
+           ? ['dailySupportCoins', 'weeklySupportCoins', 'monthlySupportCoins', 'wealthPoints', 'wealthCoins', 'totalSpentCoins', 'coinsSpent']
+           : ['dailyDiamonds', 'weeklyDiamonds', 'monthlyDiamonds', 'diamonds', 'attractionPoints', 'charmCoins', 'totalDiamonds'],
+     ).toInt();
+     if (uid == myUid) {
+       final myVal = isSupporter ? mySentWindow : myReceivedWindow;
+       if (myVal > score) score = myVal;
+     }
+     if (existing != null && existing.score > score) score = existing.score;
+
         merged[uid] = _RankEntry(
           id: uid,
           name: name.isEmpty ? 'مستخدم' : name,
@@ -137,39 +135,26 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       }
 
       try {
-        final pubSnap = await db.collection('public_profiles').limit(200).get();
+        final pubSnap = await db.collection('public_profiles').limit(60).get();
         for (final doc in pubSnap.docs) {
           absorbUser(doc.id, doc.data());
         }
       } catch (_) {}
 
       try {
-        final usersSnap = await db.collection('users').limit(200).get();
+        final usersSnap = await db.collection('users').limit(60).get();
         for (final doc in usersSnap.docs) {
           absorbUser(doc.id, doc.data());
         }
       } catch (_) {}
-
-      for (final entry in totalsMap.entries) {
-        if (!merged.containsKey(entry.key) && entry.value > 0) {
-          merged[entry.key] = _RankEntry(
-            id: entry.key,
-            name: 'مستخدم',
-            photoUrl: '',
-            score: entry.value,
-            isUser: true,
-            isCoins: isSupporter,
-          );
-        }
-      }
-
+      
       final list = merged.values.toList();
       list.sort((a, b) => b.score.compareTo(a.score));
       return list.take(50).toList();
     }
 
     if (_tabIndex == 2) {
-      final snap = await db.collection('rooms').limit(150).get();
+      final snap = await db.collection('rooms').limit(60).get();
       final list = <_RankEntry>[];
       for (final doc in snap.docs) {
         final d = doc.data();
@@ -178,6 +163,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         int score = roomTotals[doc.id] ?? 0;
         if (score == 0) {
           score = _pickNum(d, [
+           'dailyGiftCoins',
+           'activityScore',
             'totalGiftCoins',
             'giftCoins',
             'dailyGifts',
@@ -197,7 +184,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       return list.take(50).toList();
     }
 
-    final snap = await db.collection('agencies').limit(120).get();
+    final snap = await db.collection('agencies').limit(60).get();
     final list = <_RankEntry>[];
     for (final doc in snap.docs) {
       final d = doc.data();
