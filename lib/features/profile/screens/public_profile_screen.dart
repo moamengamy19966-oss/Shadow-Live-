@@ -839,6 +839,191 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
     );
   }
 
+    Widget _relationshipsSection() {
+    return FutureBuilder<RelationshipOverview>(
+      key: ValueKey<String>('public-relationships-${widget.userId}'),
+      future: _relationships.listForUser(widget.userId),
+      builder: (context, snap) {
+        final items = snap.data?.items ?? const <RelationshipItem>[];
+        if (items.isEmpty) return const SizedBox.shrink();
+        String glyphFor(String k) {
+          switch (k.trim().toLowerCase()) {
+            case 'cp':
+              return '💑';
+            case 'bff':
+              return '👑';
+            case 'brother':
+              return '🛡️';
+            case 'sister':
+              return '💎';
+            case 'best_friend':
+              return '🌟';
+            default:
+              return '❤️';
+          }
+        }
+
+        Color colorFor(String k) {
+          switch (k.trim().toLowerCase()) {
+            case 'cp':
+              return const Color(0xFFFF4D8D);
+            case 'bff':
+              return const Color(0xFFFFB300);
+            case 'brother':
+              return const Color(0xFF2979FF);
+            case 'sister':
+              return const Color(0xFFE040FB);
+            case 'best_friend':
+              return const Color(0xFF00E676);
+            default:
+              return const Color(0xFF7B2DFF);
+          }
+        }
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF101522),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: const Color(0xFFFFD54A).withOpacity(0.28),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.favorite_rounded,
+                      color: Color(0xFFFF4D8D), size: 18),
+                  SizedBox(width: 8),
+                  Text(
+                    'العلاقات',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              for (final rel in items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            PublicProfileScreen(userId: rel.partnerUid),
+                      ),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: colorFor(rel.relationshipType).withOpacity(0.45),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              ProfileAvatarWithFrame(
+                                diameter: 46,
+                                userId: rel.partnerUid,
+                                fallbackProfile: <String, dynamic>{
+                                  'profileImageUrl': rel.partnerProfileImageUrl,
+                                  'profileAvatarAsset':
+                                      rel.partnerProfileAvatarAsset,
+                                },
+                              ),
+                              Positioned(
+                                bottom: -2,
+                                left: -2,
+                                child: Container(
+                                  width: 20,
+                                  height: 20,
+                                  decoration: BoxDecoration(
+                                    color: colorFor(rel.relationshipType),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFF101522),
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    glyphFor(rel.relationshipType),
+                                    style: const TextStyle(fontSize: 10),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colorFor(rel.relationshipType)
+                                        .withOpacity(0.22),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '${glyphFor(rel.relationshipType)} ${rel.relationshipTypeLabel}',
+                                    style: const TextStyle(
+                                      color: Color(0xFFFFD54A),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  rel.partnerName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_left_rounded,
+                            color: Colors.white54,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _about(
     String bio,
     String location,
@@ -854,6 +1039,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
+        _relationshipsSection(),
         _infoCard(
           'الحالة',
           mood.isEmpty ? 'لم يضف حالة حتى الآن' : mood,
