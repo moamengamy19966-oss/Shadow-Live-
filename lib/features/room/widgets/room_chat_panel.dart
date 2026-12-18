@@ -1448,8 +1448,7 @@ class _RoomChatComposerState extends State<RoomChatComposer> {
   bool get _canSend => widget.chatEnabled || widget.isOwner;
   int get _selfVipLevel =>
       (_session.roomArguments['selfVipLevel'] as num?)?.toInt() ?? 0;
-  bool get _canUseAnimatedEmoji =>
-      _session.roomArguments['canUseVipEmoji'] == true || _selfVipLevel >= 4;
+  bool get _canUseAnimatedEmoji => true;
 
   @override
   void initState() {
