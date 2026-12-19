@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/assets/shadow_asset_registry.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../../room/widgets/cosmetic_effect_widgets.dart';
 
 /// The existing public gift showcase, shared by public and own profiles.
 ///
