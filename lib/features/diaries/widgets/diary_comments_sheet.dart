@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../profile/screens/public_profile_screen.dart';
 import '../services/diary_service.dart';
 import '../../profile/widgets/profile_avatar_with_frame.dart';
+import '../../profile/widgets/level_asset_image.dart';
 import 'diary_mention_suggestions.dart';
 import 'diary_report_sheet.dart';
 
@@ -30,6 +31,7 @@ class DiaryCommentsSheet extends StatefulWidget {
 class _DiaryCommentsSheetState extends State<DiaryCommentsSheet> {
   final TextEditingController _text = TextEditingController();
   List<DiaryCommentItem> _items = const <DiaryCommentItem>[];
+  List<DiaryGiftEventItem> _gifts = const <DiaryGiftEventItem>[];
   String? _cursor;
   bool _hasMore = true;
   bool _loading = false;
@@ -110,10 +112,24 @@ class _DiaryCommentsSheetState extends State<DiaryCommentsSheet> {
       if (reset) _error = null;
     });
     try {
-      final page = await widget.service.listComments(
-        widget.diary.diaryId,
-        cursor: reset ? null : _cursor,
-      );
+            final results = await Future.wait([
+        widget.service.listComments(
+          widget.diary.diaryId,
+          cursor: reset ? null : _cursor,
+        ),
+        if (reset)
+          widget.service
+              .listGiftEvents(widget.diary.diaryId)
+              .catchError((_) => const DiaryGiftEventPage(
+                    items: <DiaryGiftEventItem>[],
+                    nextCursor: null,
+                    hasMore: false,
+                  )),
+      ]);
+      final page = results[0] as DiaryCommentPage;
+      final giftPage = reset && results.length > 1
+          ? results[1] as DiaryGiftEventPage
+          : null;
       if (!mounted) return;
       final map = <String, DiaryCommentItem>{
         if (!reset) for (final item in _items) item.commentId: item,
@@ -127,6 +143,7 @@ class _DiaryCommentsSheetState extends State<DiaryCommentsSheet> {
         });
       setState(() {
         _items = merged;
+        if (giftPage != null) _gifts = giftPage.items;
         _cursor = page.nextCursor;
         _hasMore = page.hasMore;
         _error = null;
@@ -304,15 +321,20 @@ class _DiaryCommentsSheetState extends State<DiaryCommentsSheet> {
                 children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: Text(
-                          item.authorName.isEmpty ? 'مستخدم Shadow Live' : item.authorName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
+                                            Expanded(
+                        child: InkWell(
+                          onTap: () => _openProfile(item),
+                          child: Text(
+                            item.authorName.isEmpty
+                                ? 'مستخدم Shadow Live'
+                                : item.authorName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ),
@@ -377,13 +399,112 @@ class _DiaryCommentsSheetState extends State<DiaryCommentsSheet> {
     );
   }
 
+    Widget _giftTile(DiaryGiftEventItem gift) {
+    void openSender() {
+      if (gift.senderId.isEmpty) return;
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PublicProfileScreen(userId: gift.senderId),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF28193D), Color(0xFF171426)],
+          ),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0x55FFD54A)),
+        ),
+        child: Row(
+          children: [
+            InkWell(
+              customBorder: const CircleBorder(),
+              onTap: openSender,
+              child: ProfileAvatarWithFrame(
+                diameter: 38,
+                userId: gift.senderId,
+                backgroundColor: const Color(0xFF272C39),
+                placeholderColor: Colors.white54,
+                fallbackProfile: <String, dynamic>{
+                  'profileImageUrl': gift.senderProfileImageUrl,
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: InkWell(
+                onTap: openSender,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      gift.senderName.isEmpty
+                          ? 'مستخدم Shadow Live'
+                          : gift.senderName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFFFD98A),
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'أرسل هدية ${gift.giftName} ×${gift.quantity}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: gift.imageUrl.isNotEmpty
+                  ? Image.network(
+                      gift.imageUrl,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.card_giftcard_rounded,
+                        color: Color(0xFFFFD54A),
+                        size: 30,
+                      ),
+                    )
+                  : LevelAssetImage(
+                      assetKey: gift.assetKey.isNotEmpty
+                          ? gift.assetKey
+                          : 'gifts.${gift.giftId}.icon',
+                      fallback: const Icon(
+                        Icons.card_giftcard_rounded,
+                        color: Color(0xFFFFD54A),
+                        size: 30,
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _body() {
-    if (_items.isEmpty && _loading) {
+    if (_items.isEmpty && _gifts.isEmpty && _loading) {
       return const Center(
         child: CircularProgressIndicator(color: Color(0xFF8A3DFF)),
       );
     }
-    if (_items.isEmpty && _error != null) {
+    if (_items.isEmpty && _gifts.isEmpty && _error != null) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -402,15 +523,17 @@ class _DiaryCommentsSheetState extends State<DiaryCommentsSheet> {
         ),
       );
     }
-    if (_items.isEmpty) {
+    if (_items.isEmpty && _gifts.isEmpty) {
       return const Center(
-        child: Text('ما في تعليقات لسه.', style: TextStyle(color: Colors.white54)),
+        child: Text('لا توجد تعليقات بعد.', style: TextStyle(color: Colors.white54)),
       );
     }
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
       children: [
+        for (final gift in _gifts) _giftTile(gift),
         for (final item in _items) _commentTile(item),
+
         if (_hasMore)
           Padding(
             padding: const EdgeInsets.only(top: 8),
