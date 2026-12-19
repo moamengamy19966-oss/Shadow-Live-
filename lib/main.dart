@@ -3368,13 +3368,14 @@ String? _localUploadedBackgroundUrl;
                     d['activityScore'] ??
                     0) as num)
                 .toInt();
-          }
+          }         
           return RoomRankEntry(
             rank: 0,
             roomId: doc.id,
             publicId: (d['publicId'] ?? d['roomNumber'] ?? doc.id).toString(),
             name: (d['title'] ?? d['name'] ?? 'غرفة صوتية').toString(),
             activityScore: coins,
+            dailySupport: coins,
           );
         }));
         fetched.sort((a, b) => b.activityScore.compareTo(a.activityScore));
@@ -3386,6 +3387,7 @@ String? _localUploadedBackgroundUrl;
               publicId: fetched[i].publicId,
               name: fetched[i].name,
               activityScore: fetched[i].activityScore,
+              dailySupport: fetched[i].activityScore,
             ),
         ];
       } catch (_) {}
