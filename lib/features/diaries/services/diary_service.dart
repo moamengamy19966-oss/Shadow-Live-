@@ -620,7 +620,19 @@ class DiaryService {
     });
     return DiaryGiftEventPage.fromMap(body);
   }
-
+  Future<List<Map<String, dynamic>>> listViewers(String diaryId) async {
+    final body = await _post('listViewers', <String, dynamic>{
+      'diaryId': diaryId.trim(),
+      'limit': 30,
+    });
+    final raw = body['items'];
+    if (raw is! List) return const <Map<String, dynamic>>[];
+    return raw
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .where((item) => (item['uid'] ?? '').toString().trim().isNotEmpty)
+        .toList(growable: false);
+  }
   Future<String> createDiary({
     required String text,
     required List<String> imageObjectIds,
