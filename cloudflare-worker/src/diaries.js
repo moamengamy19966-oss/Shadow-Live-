@@ -1613,6 +1613,40 @@ async function listGiftEvents(db, body) {
     hasMore,
   };
 }
+async function listViewers(db, body) {
+  const diaryId = assertSafeId(body.diaryId, "invalid_diary_id");
+  const limit = pageLimit(body.limit || 30);
+  const diary = await db.get(`diaries/${diaryId}`);
+  if (!diary.exists) throw new DiaryApiError("diary_not_found", 404);
+
+  const rows = await db.runQuery("diary_view_keys", {
+    filters: [{ field: "diaryId", op: "==", value: diaryId }],
+    limit: 50,
+  });
+  rows.sort(
+    (a, b) =>
+      Number(b.data?.lastCountedAtMs || 0) - Number(a.data?.lastCountedAtMs || 0),
+  );
+  const visible = rows.slice(0, limit);
+  const uids = [...new Set(visible.map((r) => clean(r.data?.userUid)).filter(Boolean))];
+  const profiles = uids.length ? await loadPublicProfilePresentations(db, uids) : new Map();
+
+  return {
+    ok: true,
+    items: visible.map((r) => {
+      const uid = clean(r.data?.userUid);
+      const p = publicProfilePresentation(uid, profiles.get(uid) || {});
+      return {
+        uid,
+        displayName: clean(p.displayName || "مستخدم Shadow Live"),
+        publicId: clean(p.publicId),
+        profileImageUrl: clean(p.profileImageUrl),
+        profileAvatarAsset: clean(p.profileAvatarAsset),
+        viewedAtMs: Math.max(0, Number(r.data?.lastCountedAtMs || 0)),
+      };
+    }),
+  };
+}
 
 async function authContext(request, env) {
   const decoded = await verifyFirebaseIdToken(request, env);
@@ -1655,7 +1689,9 @@ export async function diaries(request, env) {
     if (action === "listGiftEvents") {
       return json(request, env, await listGiftEvents(auth.db, body));
     }
-
+    if (action === "listViewers") {
+      return json(request, env, await listViewers(auth.db, body));
+    }
     if (action === "listFollowing") {
       if (auth.guest) throw new DiaryApiError("guest_restricted", 403);
       return json(request, env, await listFollowing(auth.db, auth.uid, body));
