@@ -51,29 +51,78 @@ abstract final class ShadowAssetRegistry {
         .resolve('/api/app-assets?key=${Uri.encodeQueryComponent(key)}');
   }
 
-    static final Map<String, Uri> _resolvedMem = <String, Uri>{};
+      static final Map<String, Uri> _resolvedMem = <String, Uri>{};
+  static Future<void>? _bulkLoadFuture;
+  static DateTime _bulkLoadedAt = DateTime.fromMillisecondsSinceEpoch(0);
 
-    static Uri? cachedSync(String key) {
+  static Uri? cachedSync(String key) {
     final k = key.trim();
     return _resolvedMem[k] ??
         _resolvedMem[ShadowAssetKeys.canonicalizeVipAssetKey(k)];
+  }
+
+  static Future<void> preloadAll({bool force = false}) {
+    final now = DateTime.now();
+    if (!force &&
+        _resolvedMem.isNotEmpty &&
+        now.difference(_bulkLoadedAt) < const Duration(seconds: 25)) {
+      return Future<void>.value();
+    }
+    return _bulkLoadFuture ??= () async {
+      try {
+        final response = await _sharedClient
+            .get(_resolvedBaseUri().resolve('/api/app-assets'))
+            .timeout(const Duration(seconds: 6));
+        if (response.statusCode == 200) {
+          final decoded = jsonDecode(response.body);
+          final list = decoded is Map ? decoded['assets'] : null;
+          if (list is List) {
+            for (final entry in list) {
+              if (entry is! Map) continue;
+              final k = '${entry['assetKey'] ?? entry['key'] ?? ''}'.trim();
+              final uri = _parseAssetUri(_extractRawAssetUrl(entry));
+              if (k.isNotEmpty && uri != null) {
+                _resolvedMem[k] = uri;
+                final canon = ShadowAssetKeys.canonicalizeVipAssetKey(k);
+                if (canon.isNotEmpty) _resolvedMem[canon] = uri;
+              }
+            }
+            _bulkLoadedAt = DateTime.now();
+          }
+        }
+      } catch (_) {
+      } finally {
+        _bulkLoadFuture = null;
+      }
+    }();
   }
 
   static Future<Uri?> remoteUrl(
     String key, {
     http.Client? client,
     bool refresh = false,
-  }) {
+  }) async {
     final cleanKey = key.trim();
-    if (cleanKey.isEmpty) return Future<Uri?>.value(null);
-    if (client != null) return _loadRemoteUrl(cleanKey, client: client);
+    if (cleanKey.isEmpty) return null;
+    if (client == null) {
+      await preloadAll(force: refresh);
+      for (final candidate in _candidateKeys(cleanKey)) {
+        final hit = _resolvedMem[candidate];
+        if (hit != null) return hit;
+      }
+    }
     final now = DateTime.now();
     final previous = _cache[cleanKey];
-    if (!refresh && previous != null && previous.expiresAt.isAfter(now)) {
+    if (!refresh &&
+        client == null &&
+        previous != null &&
+        previous.expiresAt.isAfter(now)) {
       return previous.future;
     }
-    final future = _loadRemoteUrl(cleanKey);
-    _cache[cleanKey] = _AssetUriCacheEntry(future, now.add(_cacheLifetime));
+    final future = _loadRemoteUrl(cleanKey, client: client);
+    if (client == null) {
+      _cache[cleanKey] = _AssetUriCacheEntry(future, now.add(_cacheLifetime));
+    }
     return future;
   }
 
@@ -82,7 +131,8 @@ abstract final class ShadowAssetRegistry {
     final canon = ShadowAssetKeys.canonicalizeVipAssetKey(key);
     if (canon != key) out.add(canon);
 
-    final vipMatch = RegExp(r'^vip\.v([1-9]|10)\.([A-Za-z0-9_-]+)$').firstMatch(canon);
+    final vipMatch =
+        RegExp(r'^vip\.v([1-9]|10)\.([A-Za-z0-9_-]+)$').firstMatch(canon);
     if (vipMatch != null) {
       final lvl = vipMatch.group(1)!;
       final suf = vipMatch.group(2)!;
@@ -134,6 +184,7 @@ abstract final class ShadowAssetRegistry {
     return null;
   }
 }
+
 
 abstract final class ShadowAssetKeys {
   // Default visual for EVERY voice room when no valid equipped background exists.
