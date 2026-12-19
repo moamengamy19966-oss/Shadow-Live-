@@ -35,7 +35,6 @@ class CosmeticAssetVisual extends StatelessWidget {
         'assets/images/vip/vip_$slot.webp',
       ];
     }
-    }
     final giftMatch = RegExp(r'^gifts\.([^.]+)(?:\.([^.]+))?$').firstMatch(key);
     if (giftMatch != null) {
       final id = giftMatch.group(1)!;
