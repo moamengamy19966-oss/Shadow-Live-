@@ -3334,7 +3334,7 @@ String? _localUploadedBackgroundUrl;
     if (_rankingSheetInFlight) return;
     _rankingSheetInFlight = true;
     try {
-      final currentRoomId = (_roomArguments['roomId'] ?? '').toString();
+            final currentRoomId = (_roomArguments['roomId'] ?? '').toString();
       var ranking = _roomInsights?.ranking ?? const <RoomRankEntry>[];
       if (currentRoomId.trim().isNotEmpty) {
         try {
@@ -3346,6 +3346,50 @@ String? _localUploadedBackgroundUrl;
           if (mounted) setState(() => _roomInsights = detailed);
         } catch (_) {}
       }
+      try {
+        final dayKey = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+        final roomsSnap = await FirebaseFirestore.instance
+            .collection('rooms')
+            .limit(40)
+            .get();
+        final fetched = await Future.wait(roomsSnap.docs.map((doc) async {
+          final d = doc.data();
+          int coins = 0;
+          try {
+            final sup = await doc.reference
+                .collection('support_daily')
+                .doc(dayKey)
+                .get();
+            coins = ((sup.data()?['supportCoins'] ?? 0) as num).toInt();
+          } catch (_) {}
+          if (coins == 0) {
+            coins = ((d['dailyGiftCoins'] ??
+                    d['totalGiftCoins'] ??
+                    d['activityScore'] ??
+                    0) as num)
+                .toInt();
+          }
+          return RoomRankEntry(
+            rank: 0,
+            roomId: doc.id,
+            publicId: (d['publicId'] ?? d['roomNumber'] ?? doc.id).toString(),
+            name: (d['title'] ?? d['name'] ?? 'غرفة صوتية').toString(),
+            activityScore: coins,
+          );
+        }));
+        fetched.sort((a, b) => b.activityScore.compareTo(a.activityScore));
+        ranking = [
+          for (var i = 0; i < fetched.length; i++)
+            RoomRankEntry(
+              rank: i + 1,
+              roomId: fetched[i].roomId,
+              publicId: fetched[i].publicId,
+              name: fetched[i].name,
+              activityScore: fetched[i].activityScore,
+            ),
+        ];
+      } catch (_) {}
+
       if (!mounted) return;
       await showModalBottomSheet<void>(
         context: context,
@@ -3493,14 +3537,14 @@ String? _localUploadedBackgroundUrl;
                                           CrossAxisAlignment.end,
                                       children: [
                                         Text(
-                                          entry.activityScore.toString(),
+                                          entry.activityScore >= 1000 ? '${(entry.activityScore / 1000).toStringAsFixed(1)}K' : '${entry.activityScore}',
                                           style: const TextStyle(
                                             color: Color(0xFFFFD54A),
                                             fontWeight: FontWeight.w900,
                                           ),
                                         ),
                                         const Text(
-                                          'Activity',
+                                          'Coins',
                                           style: TextStyle(
                                             color: Colors.white38,
                                             fontSize: 9,
