@@ -1,5 +1,5 @@
 import { firestoreQuotaResponse, json } from "./http.js";
-import { firestoreClient } from "./firestore.js";
+import { FirestoreClient } from "./firestore.js";
 import { readThroughConfigCache } from "./config-cache.js";
 
 const clean = (value) => String(value ?? "").trim();
@@ -10,10 +10,10 @@ export async function appAssets(request, env) {
   }
 
   try {
-    const db = firestoreClient(env);
+    const db = FirestoreClient(env);
     const url = new URL(request.url);
     const key = clean(url.searchParams.get("key"));
-    const cacheHeaders = { "Cache-Control": "public, max-age=60, s-maxage=300" };
+    const cacheHeaders = { "Cache-Control": "public, max-age=5, s-maxage=5" };
 
     if (key) {
       if (!/^[a-z0-9][A-Za-z0-9._-]{2,119}$/.test(key)) {
@@ -32,7 +32,7 @@ export async function appAssets(request, env) {
             contentSha: data.contentSha || null,
           };
         },
-        { ttlMs: 60_000, staleMs: 5 * 60_000 },
+        { ttlMs: 5_000, staleMs: 5_000 },
       );
       if (!asset) {
         return json(request, env, { ok: false, code: "not_found" }, 404);
@@ -53,7 +53,7 @@ export async function appAssets(request, env) {
             contentSha: doc.data?.contentSha || null,
           }));
       },
-      { ttlMs: 60_000, staleMs: 5 * 60_000 },
+      { ttlMs: 5_000, staleMs: 5_000 },
     );
 
     return json(request, env, { ok: true, assets }, 200, cacheHeaders);
