@@ -61,35 +61,95 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     int myReceivedWindow = 0;
     final Map<String, int> roomTotals = {};
 
-    if (myUid.isNotEmpty) {
-      try {
-        final results = await Future.wait([
-          db.collection('gift_transactions').where('senderId', isEqualTo: myUid).limit(100).get(),
-          db.collection('gift_transactions').where('receiverId', isEqualTo: myUid).limit(100).get(),
-        ]);
-        bool inWin(Map<String, dynamic> d) {
-          final ts = d['createdAt'];
-          final tsMs = d['createdAtMs'] ?? d['timestampMs'];
-          if (ts is Timestamp) return !ts.toDate().isBefore(cutoffDate);
-          if (tsMs is num && tsMs > 0) return tsMs >= cutoffMs;
-          return true;
-        }
-        for (final doc in results[0].docs) {
-          final d = doc.data();
-          if (!inWin(d)) continue;
-          final cost = ((d['totalCost'] ?? d['paidCost'] ?? d['coins'] ?? 0) as num).toInt();
-          mySentWindow += cost;
-          final rmId = (d['roomId'] ?? '').toString().trim();
-          if (rmId.isNotEmpty && cost > 0) roomTotals[rmId] = (roomTotals[rmId] ?? 0) + cost;
-        }
-        for (final doc in results[1].docs) {
-          final d = doc.data();
-          if (!inWin(d)) continue;
-          myReceivedWindow += ((d['diamondsEarned'] ?? d['recipientShareCoins'] ?? d['totalCost'] ?? 0) as num).toInt();
-        }
-      } catch (_) {}
-    }
+        final Map<String, int> sentByUid = {};
+    final Map<String, int> receivedByUid = {};
+    final Map<String, int> agencyTotals = {};
+    try {
+      final txSnap = await db
+          .collection('gift_transactions')
+          .orderBy('createdAtMs', descending: true)
+          .limit(250)
+          .get();
+      for (final doc in txSnap.docs) {
+        final d = doc.data();
+        final ts = d['createdAt'];
+        final tsMs = d['createdAtMs'] ?? d['timestampMs'];
+        if (ts is Timestamp && ts.toDate().isBefore(cutoffDate)) continue;
+        if (tsMs is num && tsMs > 0 && tsMs < cutoffMs) continue;
 
+        final sUid = (d['senderId'] ?? d['senderUid'] ?? '').toString().trim();
+        final rUid =
+            (d['receiverId'] ?? d['recipientId'] ?? d['receiverUid'] ?? '')
+                .toString()
+                .trim();
+        final rmId = (d['roomId'] ?? '').toString().trim();
+        final agId =
+            (d['agencyId'] ?? d['receiverAgencyId'] ?? '').toString().trim();
+
+        final cost =
+            ((d['totalCost'] ?? d['paidCost'] ?? d['coins'] ?? 0) as num)
+                .toInt();
+        final recv = ((d['diamondsEarned'] ??
+                    d['recipientShareDiamonds'] ??
+                    d['recipientShareCoins'] ??
+                    d['diamonds'] ??
+                    cost) as num)
+                .toInt();
+
+        if (sUid.isNotEmpty && cost > 0) {
+          sentByUid[sUid] = (sentByUid[sUid] ?? 0) + cost;
+        }
+        if (rUid.isNotEmpty && recv > 0) {
+          receivedByUid[rUid] = (receivedByUid[rUid] ?? 0) + recv;
+        }
+        if (rmId.isNotEmpty && cost > 0) {
+          roomTotals[rmId] = (roomTotals[rmId] ?? 0) + cost;
+        }
+        if (agId.isNotEmpty && cost > 0) {
+          agencyTotals[agId] = (agencyTotals[agId] ?? 0) + cost;
+        }
+      }
+    } catch (_) {
+      if (myUid.isNotEmpty) {
+        try {
+          final results = await Future.wait([
+            db
+                .collection('gift_transactions')
+                .where('senderId', isEqualTo: myUid)
+                .limit(100)
+                .get(),
+            db
+                .collection('gift_transactions')
+                .where('receiverId', isEqualTo: myUid)
+                .limit(100)
+                .get(),
+          ]);
+          for (final doc in results[0].docs) {
+            final d = doc.data();
+            final cost =
+                ((d['totalCost'] ?? d['paidCost'] ?? d['coins'] ?? 0) as num)
+                    .toInt();
+            sentByUid[myUid] = (sentByUid[myUid] ?? 0) + cost;
+            final rmId = (d['roomId'] ?? '').toString().trim();
+            if (rmId.isNotEmpty && cost > 0) {
+              roomTotals[rmId] = (roomTotals[rmId] ?? 0) + cost;
+            }
+          }
+          for (final doc in results[1].docs) {
+            final d = doc.data();
+            final recv = ((d['diamondsEarned'] ??
+                        d['recipientShareDiamonds'] ??
+                        d['recipientShareCoins'] ??
+                        d['totalCost'] ??
+                        0) as num)
+                    .toInt();
+            receivedByUid[myUid] = (receivedByUid[myUid] ?? 0) + recv;
+          }
+        } catch (_) {}
+      }
+    }
+    mySentWindow = sentByUid[myUid] ?? 0;
+    myReceivedWindow = receivedByUid[myUid] ?? 0;
 
     if (_tabIndex == 0 || _tabIndex == 1) {
       final isSupporter = _tabIndex == 0;
@@ -112,18 +172,36 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 '')
             .toString()
             .trim();
-             int score = _pickNum(
-       d,
-       isSupporter
-           ? ['dailySupportCoins', 'weeklySupportCoins', 'monthlySupportCoins', 'wealthPoints', 'wealthCoins', 'totalSpentCoins', 'coinsSpent']
-           : ['dailyDiamonds', 'weeklyDiamonds', 'monthlyDiamonds', 'diamonds', 'attractionPoints', 'charmCoins', 'totalDiamonds'],
-     ).toInt();
-     if (uid == myUid) {
-       final myVal = isSupporter ? mySentWindow : myReceivedWindow;
-       if (myVal > score) score = myVal;
-     }
-     if (existing != null && existing.score > score) score = existing.score;
-
+                     int score = _pickNum(
+          d,
+          isSupporter
+              ? [
+                  'dailySupportCoins',
+                  'weeklySupportCoins',
+                  'monthlySupportCoins',
+                  'totalSupportCoins',
+                  'wealthPoints',
+                  'totalSpentCoins',
+                ]
+              : [
+                  'dailyDiamonds',
+                  'weeklyDiamonds',
+                  'monthlyDiamonds',
+                  'diamondsEarned',
+                  'totalDiamondsEarned',
+                  'receivedDiamonds',
+                  'diamondsBalance',
+                  'diamondBalance',
+                  'diamonds',
+                  'attractionPoints',
+                  'charmCoins',
+                  'totalDiamonds',
+                ],
+        ).toInt();
+        final txVal =
+            isSupporter ? (sentByUid[uid] ?? 0) : (receivedByUid[uid] ?? 0);
+        if (txVal > score) score = txVal;
+        if (existing != null && existing.score > score) score = existing.score;
         merged[uid] = _RankEntry(
           id: uid,
           name: name.isEmpty ? 'مستخدم' : name,
@@ -220,8 +298,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final list = <_RankEntry>[];
     await Future.wait(snap.docs.map((doc) async {
       final d = doc.data();
-      final status = (d['status'] ?? 'active').toString().trim();
-      if (status.isNotEmpty && status != 'active') return;
+            final status = (d['status'] ?? '').toString().trim().toLowerCase();
+      if (status == 'rejected' || status == 'banned' || status == 'suspended') return;
       final name = (d['name'] ?? d['title'] ?? 'وكالة').toString();
       final photo = (d['logoUrl'] ??
               d['imageUrl'] ??
@@ -240,6 +318,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         'totalCoins',
         'points',
       ]).toInt();
+            final agTx = agencyTotals[doc.id] ?? 0;
+      if (agTx > score) score = agTx;
       try {
         final col = _periodIndex == 0
             ? 'daily'
