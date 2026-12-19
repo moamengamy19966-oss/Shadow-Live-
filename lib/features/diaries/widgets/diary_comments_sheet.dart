@@ -7,6 +7,7 @@ import '../../profile/screens/public_profile_screen.dart';
 import '../services/diary_service.dart';
 import '../../profile/widgets/profile_avatar_with_frame.dart';
 import '../../profile/widgets/level_asset_image.dart';
+import '../../room/widgets/cosmetic_effect_widgets.dart';
 import 'diary_mention_suggestions.dart';
 import 'diary_report_sheet.dart';
 
@@ -468,29 +469,17 @@ class _DiaryCommentsSheetState extends State<DiaryCommentsSheet> {
               ),
             ),
             const SizedBox(width: 8),
-            SizedBox(
+                        SizedBox(
               width: 44,
               height: 44,
-              child: gift.imageUrl.isNotEmpty
-                  ? Image.network(
-                      gift.imageUrl,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.card_giftcard_rounded,
-                        color: Color(0xFFFFD54A),
-                        size: 30,
-                      ),
-                    )
-                  : LevelAssetImage(
-                      assetKey: gift.assetKey.isNotEmpty
-                          ? gift.assetKey
-                          : 'gifts.${gift.giftId}.icon',
-                      fallback: const Icon(
-                        Icons.card_giftcard_rounded,
-                        color: Color(0xFFFFD54A),
-                        size: 30,
-                      ),
-                    ),
+              child: CosmeticAssetVisual(
+                assetKey: gift.assetKey.isNotEmpty
+                    ? gift.assetKey
+                    : 'gifts.${gift.giftId}.icon',
+                imageUrl: gift.imageUrl,
+                fallbackAssetKey: 'gifts.${gift.giftId}.icon',
+                fit: BoxFit.contain,
+              ),
             ),
           ],
         ),
