@@ -267,24 +267,8 @@ class _GiftTile extends StatelessWidget {
         ? Text(emoji, style: const TextStyle(fontSize: 34))
         : const Icon(Icons.card_giftcard_rounded, color: Color(0xFFFFD54A), size: 42);
 
-    Widget buildFromKeyOrFallback(String key) {
-      if (key.isEmpty) return fallback();
-      return FutureBuilder<Uri?>(
-        future: ShadowAssetRegistry.remoteUrl(key),
-        builder: (context, snapshot) {
-          final uri = snapshot.data;
-          if (uri == null) return fallback();
-          final full = _resolveFullUrl(uri.toString());
-          if (full.isEmpty) return fallback();
-          return Image.network(
-            full,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => fallback(),
-          );
-        },
-      );
-    }
-
+        final fallbackKey =
+        giftId.isNotEmpty ? 'gifts.$giftId.icon' : directAssetKey;
     final Widget image = FutureBuilder<Map<String, Map<String, String>>>(
       future: _loadGiftCatalogLookup(),
       builder: (context, catSnap) {
@@ -297,17 +281,16 @@ class _GiftTile extends StatelessWidget {
         );
         final resolvedKey = directAssetKey.isNotEmpty
             ? directAssetKey
-            : (fromCat?['assetKey'] ??
-                (giftId.isNotEmpty ? 'gifts.$giftId.icon' : ''));
-
-        if (resolvedUrl.isNotEmpty) {
-          return Image.network(
-            resolvedUrl,
+            : (fromCat?['assetKey'] ?? fallbackKey);
+        if (resolvedUrl.isNotEmpty || resolvedKey.isNotEmpty) {
+          return CosmeticAssetVisual(
+            assetKey: resolvedKey,
+            imageUrl: resolvedUrl,
+            fallbackAssetKey: fallbackKey,
             fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => buildFromKeyOrFallback(resolvedKey),
           );
         }
-        return buildFromKeyOrFallback(resolvedKey);
+        return fallback();
       },
     );
 
