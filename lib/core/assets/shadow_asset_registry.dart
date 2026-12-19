@@ -290,15 +290,13 @@ abstract final class ShadowAssetKeys {
     ];
   }
 
-  static String? levelMainBadge(String metric, int level) {
-    final bucket = _levelBucket(metric, level);
-    if (bucket == null) return null;
+    static String levelMainBadge(String metric, int level) {
+    final bucket = _levelBucket(metric, level) ?? '1';
     return 'levels.$metric.$bucket.mainBadge';
   }
 
-  static String? levelMiniBadge(String metric, int level) {
-    final bucket = _levelBucket(metric, level);
-    if (bucket == null) return null;
+  static String levelMiniBadge(String metric, int level) {
+    final bucket = _levelBucket(metric, level) ?? '1';
     final suffix = metric == 'wealth' ? 'wealthBadge' : 'miniBadge';
     return 'levels.$metric.$bucket.$suffix';
   }
