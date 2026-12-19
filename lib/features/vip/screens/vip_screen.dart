@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../../../core/assets/shadow_asset_registry.dart';
 import '../../../utils/compact_number.dart';
+
 import '../../profile/widgets/level_asset_image.dart';
 import '../services/vip_service.dart';
 import 'vip_fancy_id_screen.dart';
 import 'vip_information_center_screen.dart';
 import 'vip_trial_cards_screen.dart';
-
+import '../../room/widgets/cosmetic_effect_widgets.dart';
 typedef VipSummaryLoader = Future<VipSummaryData> Function();
 typedef VipGrowthBuyer = Future<VipSummaryData> Function({
   required int growthPoints,
@@ -47,6 +48,7 @@ class _VipScreenState extends State<VipScreen> {
     if (widget.loadSummary == null || widget.buyGrowth == null) {
       _service = VipService();
     }
+       unawaited(ShadowAssetRegistry.preloadAll());
     unawaited(_load());
   }
 
@@ -574,13 +576,13 @@ class _VipScreenState extends State<VipScreen> {
                   child: SizedBox(
                     width: 180,
                     height: 180,
-                    child: LevelAssetImage(
-                      assetKey:
-                          ShadowAssetKeys.vipMainBadge(_previewLevel),
-                      resolveUri: widget.assetResolver ?? (key) => ShadowAssetRegistry.remoteUrl(key),
-                      fit: BoxFit.contain,
-                      fallback: _VipFallbackCrest(level: _previewLevel),
-                    ),
+                                     child: CosmeticAssetVisual(
+                   assetKey:
+                       ShadowAssetKeys.vipMainBadge(_previewLevel),
+                   fallbackAssetKey:
+                       ShadowAssetKeys.vipMainBadge(_previewLevel),
+                   fit: BoxFit.contain,
+                 ),
                   ),
                 ),
               ),
@@ -782,16 +784,11 @@ class _VipScreenState extends State<VipScreen> {
                       child: Stack(
                         children: [
                           Center(
-                            child: LevelAssetImage(
-                              assetKey: item.assetKey,
-                              resolveUri: widget.assetResolver ?? (key) => ShadowAssetRegistry.remoteUrl(key),
-                              fit: BoxFit.contain,
-                              fallback: Icon(
-                                item.icon,
-                                size: 38,
-                                color: const Color(0xFFFFC857),
-                              ),
-                            ),
+                                                    child: CosmeticAssetVisual(
+                          assetKey: item.assetKey,
+                          fallbackAssetKey: item.assetKey,
+                          fit: BoxFit.contain,
+                        ),
                           ),
                           if (locked)
                             const Positioned(
