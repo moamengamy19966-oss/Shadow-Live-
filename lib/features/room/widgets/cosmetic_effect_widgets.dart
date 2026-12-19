@@ -25,7 +25,7 @@ class CosmeticAssetVisual extends StatelessWidget {
     List<String> _bundledAssetCandidates(String rawKey) {
     final key = rawKey.trim();
     if (key.isEmpty) return const [];
-    final vipMatch = RegExp(r'^vip\.v(\d+)\.([a-zA-Z0-9_]+)$').firstMatch(key);
+        final vipMatch = RegExp(r'^vip\.v(\d+)\.([a-zA-Z0-9_]+)$').firstMatch(key);
     if (vipMatch != null) {
       final level = vipMatch.group(1)!;
       final slot = vipMatch.group(2)!;
@@ -33,8 +33,8 @@ class CosmeticAssetVisual extends StatelessWidget {
         'assets/images/vip/vip_v${level}_$slot.webp',
         'assets/images/vip/vip_v${level}_$slot.png',
         'assets/images/vip/vip_$slot.webp',
-        'assets/images/vip/vip_$level.webp',
       ];
+    }
     }
     final giftMatch = RegExp(r'^gifts\.([^.]+)(?:\.([^.]+))?$').firstMatch(key);
     if (giftMatch != null) {
