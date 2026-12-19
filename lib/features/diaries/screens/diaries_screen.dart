@@ -620,6 +620,152 @@ class _DiariesScreenState extends State<DiariesScreen> {
       },
     );
   }
+  Future<void> _openViewers(DiaryItem item) async {
+    await _recordView(item);
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0B0B12),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: MediaQuery.sizeOf(context).height * .62,
+            child: Column(
+              children: [
+                const SizedBox(height: 10),
+                Container(
+                  width: 44,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.visibility_outlined,
+                        color: Color(0xFFFFD54A),
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'المشاهدون',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        item.viewCount.toString(),
+                        style: const TextStyle(color: Colors.white54),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Divider(color: Colors.white.withValues(alpha: .08), height: 1),
+                Expanded(
+                  child: FutureBuilder<List<Map<String, dynamic>>>(
+                    future: _service.listViewers(item.diaryId),
+                    builder: (context, snap) {
+                      if (snap.connectionState == ConnectionState.waiting) {
+                        return const Center(
+                          child: CircularProgressIndicator(
+                            color: Color(0xFF8A3DFF),
+                          ),
+                        );
+                      }
+                      final viewers =
+                          snap.data ?? const <Map<String, dynamic>>[];
+                      if (viewers.isEmpty) {
+                        return const Center(
+                          child: Text(
+                            'لا يوجد مشاهدون مسجلون حالياً.',
+                            style: TextStyle(color: Colors.white54),
+                          ),
+                        );
+                      }
+                      return ListView.separated(
+                        padding: const EdgeInsets.all(14),
+                        itemCount: viewers.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (context, idx) {
+                          final v = viewers[idx];
+                          final vUid = (v['uid'] ?? '').toString().trim();
+                          final vName =
+                              (v['displayName'] ?? 'مستخدم Shadow Live')
+                                  .toString()
+                                  .trim();
+                          final vPid = (v['publicId'] ?? '').toString().trim();
+                          return ListTile(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            tileColor: const Color(0xFF141925),
+                            leading: ProfileAvatarWithFrame(
+                              diameter: 40,
+                              userId: vUid,
+                              backgroundColor: const Color(0xFF272C39),
+                              placeholderColor: Colors.white54,
+                              fallbackProfile: v,
+                            ),
+                            title: Text(
+                              vName.isEmpty ? 'مستخدم Shadow Live' : vName,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
+                            ),
+                            subtitle: vPid.isEmpty
+                                ? null
+                                : Text(
+                                    'ID: $vPid',
+                                    style: const TextStyle(
+                                      color: Colors.white38,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                            trailing: const Icon(
+                              Icons.chevron_left_rounded,
+                              color: Colors.white38,
+                            ),
+                            onTap: vUid.isEmpty
+                                ? null
+                                : () {
+                                    Navigator.of(sheetContext).pop();
+                                    Navigator.of(this.context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            PublicProfileScreen(userId: vUid),
+                                      ),
+                                    );
+                                  },
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Future<void> _openImage(
     DiaryItem item,
@@ -1218,9 +1364,13 @@ class _DiariesScreenState extends State<DiariesScreen> {
                   onTap: () => _openGifts(item),
                 ),
               ),
-              Expanded(
-                child: _metric(Icons.visibility_outlined, item.viewCount),
-              ),
+                                  Expanded(
+                      child: _metric(
+                        Icons.visibility_outlined,
+                        item.viewCount,
+                        onTap: () => _openViewers(item),
+                      ),
+                    ),
             ],
           ),
         ],
