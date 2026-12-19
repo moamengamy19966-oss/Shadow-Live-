@@ -2724,6 +2724,7 @@ String? _localUploadedBackgroundUrl;
     return const [8, 10, 12, 15, 20, 20][level - 1];
   }
 
+    final Map<String, int> _seatEmojiSeenAtMs = <String, int>{};
   Widget _buildVoiceSeats() {
     final state = _roomSeatState;
     final seats = state?.seats ??
@@ -2750,21 +2751,8 @@ String? _localUploadedBackgroundUrl;
     final nameSize = compact ? 8.5 : 10.0;
     final starSize = compact ? 8.0 : 9.0;
 
-        final session = VoiceRoomSessionController.instance;
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    final Map<String, Map<String, String>> seatEmojiByUid = {};
-    for (final raw in session.roomChatMessages) {
-      final emojiId = (raw['animatedEmojiId'] ?? '').toString().trim();
-      final sUid = (raw['senderUid'] ?? '').toString().trim();
-      final createdMs = (raw['createdAtMs'] as num?)?.toInt() ?? 0;
-      if (emojiId.isEmpty || sUid.isEmpty) continue;
-      if (createdMs > 0 && (nowMs - createdMs) > 4000) continue;
-      seatEmojiByUid.putIfAbsent(sUid, () => <String, String>{
-            'id': emojiId,
-            'assetKey': (raw['animatedEmojiAssetKey'] ?? '').toString().trim(),
-            'msgId': (raw['id'] ?? '').toString().trim(),
-          });
-    }
+      final session = VoiceRoomSessionController.instance;
+    final expando = _seatEmojiSeenAtMs;
 
     return AnimatedBuilder(
       animation: Listenable.merge([_roomEffectCoordinator, session]),
@@ -2774,15 +2762,18 @@ String? _localUploadedBackgroundUrl;
         for (final raw in session.roomChatMessages) {
           final emojiId = (raw['animatedEmojiId'] ?? '').toString().trim();
           final sUid = (raw['senderUid'] ?? '').toString().trim();
-          final createdMs = (raw['createdAtMs'] as num?)?.toInt() ?? 0;
           if (emojiId.isEmpty || sUid.isEmpty) continue;
-          if (createdMs > 0 && (liveNowMs - createdMs) > 4000) continue;
+          final msgId = (raw['id'] ?? '$sUid-$emojiId').toString().trim();
+          final firstSeen = expando.putIfAbsent(msgId, () => liveNowMs);
+          if ((liveNowMs - firstSeen) > 4000) continue;
           liveEmoji.putIfAbsent(sUid, () => <String, String>{
                 'id': emojiId,
-                'assetKey': (raw['animatedEmojiAssetKey'] ?? '').toString().trim(),
-                'msgId': (raw['id'] ?? '').toString().trim(),
+                'assetKey':
+                    (raw['animatedEmojiAssetKey'] ?? '').toString().trim(),
+                'msgId': msgId,
               });
         }
+
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
