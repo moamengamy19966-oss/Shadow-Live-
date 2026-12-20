@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 
 import 'package:flutter/material.dart';
 
@@ -151,12 +153,90 @@ class RoomEffectCoordinator extends ChangeNotifier {
       badgeLabel: 'دخل الغرفة',
       levelLabel: vipLevel > 0 ? 'VIP $vipLevel' : '',
     );
-    notifyListeners();
+        notifyListeners();
     _roomJoinTimer = Timer(const Duration(milliseconds: 2800), () {
       _roomJoinTimer = null;
       _currentRoomJoin = null;
       notifyListeners();
     });
+    final senderUid = (raw['senderUid'] ?? '').toString().trim();
+    if (!mysterious && senderUid.isNotEmpty) {
+      unawaited(_triggerUserJoinCosmetics(
+        eventId: id,
+        uid: senderUid,
+        displayName: (raw['displayName'] ?? 'مستخدم Shadow Live').toString(),
+        profileImageUrl: (raw['profileImageUrl'] ?? '').toString(),
+        vipLevel: vipLevel,
+        rawPromo: (raw['promotionBannerAssetKey'] ??
+                raw['equippedPromotionBannerKey'] ??
+                '')
+            .toString()
+            .trim(),
+        rawEntry: (raw['equippedEntryKey'] ?? '').toString().trim(),
+      ));
+    }
+  }
+
+  Future<void> _triggerUserJoinCosmetics({
+    required String eventId,
+    required String uid,
+    required String displayName,
+    required String profileImageUrl,
+    required int vipLevel,
+    required String rawPromo,
+    required String rawEntry,
+  }) async {
+    String promoKey = rawPromo;
+    String entryKey = rawEntry;
+    if (promoKey.isEmpty || entryKey.isEmpty) {
+      try {
+        final snap = await FirebaseFirestore.instance
+            .collection('public_profiles')
+            .doc(uid)
+            .get();
+        final d = snap.data() ?? const <String, dynamic>{};
+        if (promoKey.isEmpty) {
+          promoKey =
+              (d['equippedPromotionBannerKey'] ?? '').toString().trim();
+        }
+        if (entryKey.isEmpty) {
+          entryKey = (d['equippedEntryKey'] ?? '').toString().trim();
+        }
+      } catch (_) {}
+    }
+    if (promoKey.isNotEmpty) {
+      _enqueueCinematic(
+        RoomVisualEffect(
+          eventId: 'promo:$eventId',
+          kind: 'entrance',
+          mode: 'cinematic',
+          assetKey: promoKey,
+          imageUrl: '',
+          durationMs: 4200,
+          recipientUids: <String>[uid],
+          displayName: displayName,
+          profileImageUrl: profileImageUrl,
+          badgeLabel: 'إعلان الترقية',
+          levelLabel: vipLevel > 0 ? 'VIP $vipLevel' : '',
+        ),
+      );
+    } else if (entryKey.isNotEmpty) {
+      _enqueueCinematic(
+        RoomVisualEffect(
+          eventId: 'entry:$eventId',
+          kind: 'entrance',
+          mode: 'cinematic',
+          assetKey: entryKey,
+          imageUrl: '',
+          durationMs: 4200,
+          recipientUids: <String>[uid],
+          displayName: displayName,
+          profileImageUrl: profileImageUrl,
+          badgeLabel: 'دخل الغرفة',
+          levelLabel: vipLevel > 0 ? 'VIP $vipLevel' : '',
+        ),
+      );
+    }
   }
 
   void ingestEntrance(Map<String, dynamic>? raw) {
@@ -323,13 +403,91 @@ class RoomEffectCoordinator extends ChangeNotifier {
       profileImageUrl: (message['profileImageUrl'] ?? '').toString(),
     );
 
-        if (recipients.isNotEmpty) {
+    if (recipients.isNotEmpty) {
       _showSeatEffect(event);
     }
     if (mode == 'legendary' || mode == 'cinematic' || recipients.isEmpty) {
       _enqueueCinematic(event);
     }
+    final senderUid = (message['senderUid'] ?? '').toString().trim();
+    if (senderUid.isNotEmpty) {
+      unawaited(_triggerSenderGiftCosmetics(
+        eventId: eventId,
+        senderUid: senderUid,
+        displayName: (message['displayName'] ?? '').toString(),
+        profileImageUrl: (message['profileImageUrl'] ?? '').toString(),
+        rawSendEffect: (message['giftSendEffectAssetKey'] ??
+                message['equippedGiftSendEffectKey'] ??
+                '')
+            .toString()
+            .trim(),
+        rawSupportStrip: (message['supportStripAssetKey'] ??
+                message['equippedSupportStripKey'] ??
+                '')
+            .toString()
+            .trim(),
+      ));
+    }
+  }
 
+  Future<void> _triggerSenderGiftCosmetics({
+    required String eventId,
+    required String senderUid,
+    required String displayName,
+    required String profileImageUrl,
+    required String rawSendEffect,
+    required String rawSupportStrip,
+  }) async {
+    String sendKey = rawSendEffect;
+    String supportKey = rawSupportStrip;
+    if (sendKey.isEmpty || supportKey.isEmpty) {
+      try {
+        final snap = await FirebaseFirestore.instance
+            .collection('public_profiles')
+            .doc(senderUid)
+            .get();
+        final d = snap.data() ?? const <String, dynamic>{};
+        if (sendKey.isEmpty) {
+          sendKey =
+              (d['equippedGiftSendEffectKey'] ?? '').toString().trim();
+        }
+        if (supportKey.isEmpty) {
+          supportKey =
+              (d['equippedSupportStripKey'] ?? '').toString().trim();
+        }
+      } catch (_) {}
+    }
+    if (sendKey.isNotEmpty) {
+      _showSeatEffect(
+        RoomVisualEffect(
+          eventId: '$eventId:sender',
+          kind: 'gift_send_effect',
+          mode: 'seat',
+          assetKey: sendKey,
+          imageUrl: '',
+          durationMs: 2600,
+          recipientUids: <String>[senderUid],
+          displayName: displayName,
+          profileImageUrl: profileImageUrl,
+        ),
+      );
+    }
+    if (supportKey.isNotEmpty) {
+      _enqueueCinematic(
+        RoomVisualEffect(
+          eventId: '$eventId:support',
+          kind: 'entrance',
+          mode: 'cinematic',
+          assetKey: supportKey,
+          imageUrl: '',
+          durationMs: 3600,
+          recipientUids: <String>[senderUid],
+          displayName: displayName,
+          profileImageUrl: profileImageUrl,
+          badgeLabel: 'دعم الغرفة',
+        ),
+      );
+    }
   }
 
   void _playSound(String assetKey) {
