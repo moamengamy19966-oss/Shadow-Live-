@@ -275,23 +275,68 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           photoUrl: photo,
           score: score,
           isUser: true,
-          isCoins: isSupporter,
+          isCoins: true,
         );
       }
 
-      try {
-        final pubSnap = await db.collection('public_profiles').limit(60).get();
-        for (final doc in pubSnap.docs) {
-          absorbUser(doc.id, doc.data());
-        }
-      } catch (_) {}
+          try {
+      final pubSnap = await db.collection('public_profiles').limit(60).get();
+      for (final doc in pubSnap.docs) {
+        absorbUser(doc.id, doc.data());
+      }
+    } catch (_) {}
 
-      try {
-        final usersSnap = await db.collection('users').limit(60).get();
-        for (final doc in usersSnap.docs) {
-          absorbUser(doc.id, doc.data());
+    try {
+      final utcNow = DateTime.now().toUtc();
+      final dayKey = utcNow.toIso8601String().substring(0, 10);
+      final monthKey = dayKey.substring(0, 7);
+      final thursday = utcNow.add(Duration(days: 4 - utcNow.weekday));
+      final yearStart = DateTime.utc(thursday.year, 1, 1);
+      final weekNum = (((thursday.difference(yearStart).inDays) + 1) / 7).ceil();
+      final weekKey = '${thursday.year}-W${weekNum.toString().padLeft(2, '0')}';
+      final colName = _periodIndex == 0
+          ? 'support_daily'
+          : _periodIndex == 1
+              ? 'support_weekly'
+              : 'support_monthly';
+      final docKey = _periodIndex == 0
+          ? dayKey
+          : _periodIndex == 1
+              ? weekKey
+              : monthKey;
+      final usersSnap = await db.collection('users').limit(60).get();
+      for (final doc in usersSnap.docs) {
+        final uData = doc.data();
+        if (isSupporter) {
+          try {
+            final uSup = await doc.reference.collection(colName).doc(docKey).get();
+            final ud = uSup.data() ?? const <String, dynamic>{};
+            final spent = ((ud['spentCoins'] ??
+                        ud['coinsSpent'] ??
+                        ud['supportCoins'] ??
+                        ud['coins'] ??
+                        0) as num)
+                    .toInt();
+            if (spent > (sentByUid[doc.id] ?? 0)) {
+              sentByUid[doc.id] = spent;
+            }
+          } catch (_) {}
+          try {
+            final wSup = await doc.reference
+                .collection('wealth_daily')
+                .doc(docKey)
+                .get();
+            final wd = wSup.data() ?? const <String, dynamic>{};
+            final wCoins = ((wd['coins'] ?? wd['spentCoins'] ?? wd['exp'] ?? 0) as num)
+                .toInt();
+            if (wCoins > (sentByUid[doc.id] ?? 0)) {
+              sentByUid[doc.id] = wCoins;
+            }
+          } catch (_) {}
         }
-      } catch (_) {}
+        absorbUser(doc.id, uData);
+      }
+    } catch (_) {}
       
       final list = merged.values.toList();
       list.sort((a, b) => b.score.compareTo(a.score));
@@ -361,62 +406,77 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final rWeekNum = (((rThu.difference(rYearStart).inDays) + 1) / 7).ceil();
     final rWeek = '${rThu.year}-W${rWeekNum.toString().padLeft(2, '0')}';
 
-    final snap = await db.collection('agencies').limit(40).get();
     final list = <_RankEntry>[];
-    await Future.wait(snap.docs.map((doc) async {
-      final d = doc.data();
-            final status = (d['status'] ?? '').toString().trim().toLowerCase();
-      if (status == 'rejected' || status == 'banned' || status == 'suspended') return;
-      final name = (d['name'] ?? d['title'] ?? 'وكالة').toString();
-      final photo = (d['logoUrl'] ??
-              d['imageUrl'] ??
-              d['profileImageUrl'] ??
-              d['agencyRoomImageUrl'] ??
-              d['coverUrl'] ??
-              '')
-          .toString()
-          .trim();
-      int score = _pickNum(d, [
-        'publicTopValue',
-        'topValue',
-        'topSupportCoins',
-        'supportCoins',
-        'monthlyCoins',
-        'totalCoins',
-        'points',
-      ]).toInt();
-            final agTx = agencyTotals[doc.id] ?? 0;
-      if (agTx > score) score = agTx;
-      try {
-        final col = _periodIndex == 0
-            ? 'daily'
-            : _periodIndex == 1
-                ? 'weekly'
-                : 'monthly';
-        final key = _periodIndex == 0
-            ? rDay
-            : _periodIndex == 1
-                ? rWeek
-                : rMonth;
-        final agSnap = await db
-            .collection('agency_support_stats')
-            .doc(doc.id)
-            .collection(col)
-            .doc(key)
-            .get();
-        final sCoins = ((agSnap.data()?['supportCoins'] ?? 0) as num).toInt();
-        if (sCoins > score) score = sCoins;
-      } catch (_) {}
+    final seenAgencies = <String>{};
+    try {
+      final snap = await db.collection('agencies').limit(40).get();
+      await Future.wait(snap.docs.map((doc) async {
+        final d = doc.data();
+        final status = (d['status'] ?? '').toString().trim().toLowerCase();
+        if (status == 'rejected' || status == 'banned' || status == 'suspended') return;
+        seenAgencies.add(doc.id);
+        final name = (d['name'] ?? d['title'] ?? 'وكالة').toString();
+        final photo = (d['logoUrl'] ??
+                d['imageUrl'] ??
+                d['profileImageUrl'] ??
+                d['agencyRoomImageUrl'] ??
+                d['coverUrl'] ??
+                '')
+            .toString()
+            .trim();
+        int score = _pickNum(d, [
+          'publicTopValue',
+          'topValue',
+          'topSupportCoins',
+          'supportCoins',
+          'monthlyCoins',
+          'totalCoins',
+          'points',
+        ]).toInt();
+        final agTx = agencyTotals[doc.id] ?? 0;
+        if (agTx > score) score = agTx;
+        try {
+          final col = _periodIndex == 0
+              ? 'daily'
+              : _periodIndex == 1
+                  ? 'weekly'
+                  : 'monthly';
+          final key = _periodIndex == 0
+              ? rDay
+              : _periodIndex == 1
+                  ? rWeek
+                  : rMonth;
+          final agSnap = await db
+              .collection('agency_support_stats')
+              .doc(doc.id)
+              .collection(col)
+              .doc(key)
+              .get();
+          final sCoins = ((agSnap.data()?['supportCoins'] ?? 0) as num).toInt();
+          if (sCoins > score) score = sCoins;
+        } catch (_) {}
+        list.add(_RankEntry(
+          id: doc.id,
+          name: name,
+          photoUrl: photo,
+          score: score,
+          isUser: false,
+          isCoins: true,
+        ));
+      }));
+    } catch (_) {}
+
+    for (final entry in agencyTotals.entries) {
+      if (seenAgencies.contains(entry.key)) continue;
       list.add(_RankEntry(
-        id: doc.id,
-        name: name,
-        photoUrl: photo,
-        score: score,
+        id: entry.key,
+        name: 'وكالة ${entry.key}',
+        photoUrl: '',
+        score: entry.value,
         isUser: false,
         isCoins: true,
       ));
-    }));
-    list.sort((a, b) => b.score.compareTo(a.score));
+    }
     return list.take(50).toList();
   }
 
