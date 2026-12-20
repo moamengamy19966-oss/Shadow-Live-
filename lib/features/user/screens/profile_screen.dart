@@ -532,8 +532,9 @@ class _ProfileScreenState extends State<ProfileScreen>
           },
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _ownBadges(Map<String, dynamic> profile) {
     final vip = _num(profile, ['effectiveVipLevel', 'vipLevel']);
