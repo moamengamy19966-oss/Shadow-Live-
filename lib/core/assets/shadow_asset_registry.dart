@@ -158,6 +158,52 @@ abstract final class ShadowAssetRegistry {
     return out.toSet().toList(growable: false);
   }
 
+   static String get _githubRawBase => Uri.https(
+        '${'raw'}.githubusercontent.com',
+        '/moamengamy19966-oss/Shadow-Live-/main/assets/images',
+      ).toString();
+
+  static List<Uri> _githubFallbackUris(String key) {
+    final k = key.trim();
+    final out = <Uri>[];
+    final vipMatch =
+        RegExp(r'^vip\.v([1-9]|10)\.([A-Za-z0-9_-]+)$').firstMatch(k);
+    if (vipMatch != null) {
+      final lvl = vipMatch.group(1)!;
+      final slot = vipMatch.group(2)!;
+      final snake = slot == 'profileBackground'
+          ? 'profile_bg'
+          : slot == 'profileFrame'
+              ? 'profile_frame'
+              : slot == 'chatBubble'
+                  ? 'chat_bubble'
+                  : slot == 'entryStrip'
+                      ? 'entry_strip'
+                      : slot == 'mainBadge'
+                          ? 'main_badge'
+                          : slot;
+      for (final name in <String>{
+        'vip_v${lvl}_$snake',
+        'vip_v${lvl}_$slot',
+        'vip_${lvl}_$snake',
+        'vip_${lvl}_$slot',
+      }) {
+        out.add(Uri.parse('$_githubRawBase/vip/$name.webp'));
+        out.add(Uri.parse('$_githubRawBase/vip/$name.png'));
+      }
+    } else if (k.startsWith('gifts.')) {
+      final parts = k.split('.');
+      final id = parts.length >= 2 ? parts[1] : '';
+      if (id.isNotEmpty) {
+        out.add(Uri.parse('$_githubRawBase/gifts/gift_${id}_icon.webp'));
+        out.add(Uri.parse('$_githubRawBase/gifts/gift_${id}_icon.png'));
+        out.add(Uri.parse('$_githubRawBase/gifts/$id.webp'));
+        out.add(Uri.parse('$_githubRawBase/gifts/$id.png'));
+      }
+    }
+    return out;
+  }
+
   static Future<Uri?> _loadRemoteUrl(String key, {http.Client? client}) async {
     final c = client ?? _sharedClient;
     for (final candidate in _candidateKeys(key)) {
@@ -177,6 +223,15 @@ abstract final class ShadowAssetRegistry {
           _resolvedMem[key] = uri;
           _resolvedMem[candidate] = uri;
           return uri;
+        }
+      } catch (_) {}
+    }
+    for (final ghUri in _githubFallbackUris(key)) {
+      try {
+        final head = await c.head(ghUri).timeout(const Duration(seconds: 3));
+        if (head.statusCode == 200) {
+          _resolvedMem[key] = ghUri;
+          return ghUri;
         }
       } catch (_) {}
     }
