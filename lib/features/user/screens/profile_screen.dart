@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/assets/shadow_asset_registry.dart';
+import '../../profile/widgets/registry_badge.dart';
 import '../../../services/navigation_service.dart';
 import '../../../shared/widgets/custom_button.dart';
 import '../../../shared/widgets/loading_indicator.dart';
@@ -57,7 +59,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 3, vsync: this);
+    _tabs = TabController(length: 4, vsync: this);
     _boundUid = FirebaseAuth.instance.currentUser?.uid;
     _authSub = FirebaseAuth.instance.userChanges().listen((user) {
       final nextUid = user?.uid;
@@ -500,35 +502,131 @@ class _ProfileScreenState extends State<ProfileScreen>
                               unselectedLabelColor: Colors.white54,
                               isScrollable: true,
                               tabAlignment: TabAlignment.start,
-                              tabs: const [
-                                Tab(text: 'حول'),
-                                Tab(text: 'الغرف'),
-                                Tab(text: 'الهدايا'),
-                              ],
-                            ),
-                          ),
-                        ),
+                                                    tabs: const [
+                        Tab(text: 'حول'),
+                        Tab(text: 'الغرف'),
+                        Tab(text: 'الهدايا'),
+                        Tab(text: 'الشارات'),
                       ],
-                      body: TabBarView(
-                        controller: _tabs,
-                        children: [
-                          _about(profile),
-                          ProfilePersonalRoomTab(
-                            opening: _openingOwnRoom,
-                            onOpenPersonalRoom: _openOwnPersonalRoom,
-                            onBrowseRooms: () => Navigator.pushNamed(
-                              context,
-                              AppRoutes.roomList,
-                            ),
-                          ),
-                          ProfileGiftShowcase(userId: currentUid),
-                        ],
-                      ),
-                    );
-                  },
+                    ),
+                  ),
                 ),
+              ],
+              body: TabBarView(
+                controller: _tabs,
+                children: [
+                  _about(profile),
+                  ProfilePersonalRoomTab(
+                    opening: _openingOwnRoom,
+                    onOpenPersonalRoom: _openOwnPersonalRoom,
+                    onBrowseRooms: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.roomList,
+                    ),
+                  ),
+                  ProfileGiftShowcase(userId: currentUid),
+                  _ownBadges(profile),
+                ],
+              ),
+            );
+          },
         ),
       ),
+    );
+  }
+
+  Widget _ownBadges(Map<String, dynamic> profile) {
+    final vip = _num(profile, ['effectiveVipLevel', 'vipLevel']);
+    final wealthLvl = _num(profile, ['wealthLevel']);
+    final attrLvl = _num(profile, ['attractionLevel']);
+    final gameLvl = _num(profile, ['gameLevel']);
+    final rawBadges = profile['badges'] is List
+        ? (profile['badges'] as List)
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList(growable: false)
+        : const <String>[];
+    final entries = <MapEntry<String, String>>[
+      if (vip > 0) MapEntry(ShadowAssetKeys.vipLevelBadge(vip), 'شارة VIP $vip'),
+      if (wealthLvl > 0)
+        MapEntry(
+          ShadowAssetKeys.wealthBadge(wealthLvl),
+          'مستوى الثروة LV$wealthLvl',
+        ),
+      if (attrLvl > 0)
+        MapEntry(
+          ShadowAssetKeys.attractionMiniBadge(attrLvl),
+          'مستوى الجاذبية LV$attrLvl',
+        ),
+      if (gameLvl > 0)
+        MapEntry(
+          ShadowAssetKeys.gameLevelBadge(gameLvl),
+          'مستوى الألعاب LV$gameLvl',
+        ),
+      ...rawBadges.map(
+        (b) => MapEntry(normalizePublicBadgeKey(b), publicBadgeLabel(b)),
+      ),
+    ];
+    if (entries.isEmpty) {
+      return const Center(
+        child: Text(
+          'لا توجد شارات بعد',
+          style: TextStyle(color: Colors.white54),
+        ),
+      );
+    }
+    return GridView.builder(
+      padding: const EdgeInsets.all(16),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+        childAspectRatio: 1.35,
+      ),
+      itemCount: entries.length,
+      itemBuilder: (_, i) {
+        final e = entries[i];
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0C1728),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: const Color(0xFFFFD54A).withValues(alpha: .28),
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              RegistryBadge(assetKey: e.key, label: e.value),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.verified_rounded,
+                    color: Color(0xFFFFD54A),
+                    size: 15,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      e.value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
