@@ -128,13 +128,6 @@ class ProfileIdentityStatusStrip extends StatelessWidget {
                     ),
                   ),
                 ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
               if (demographic.isNotEmpty)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 6),
