@@ -319,8 +319,38 @@ class _MyItemsScreenState extends State<MyItemsScreen>
               )
               .toList(growable: false);
         });
-      } else {
-        await _service.setActive(item, active: !item.active);
+            } else {
+        final nextActive = !item.active;
+        await _service.setActive(item, active: nextActive);
+        final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+        if (uid.isNotEmpty) {
+          final t = item.type.toLowerCase();
+          final k = item.assetKey.toLowerCase();
+          final field = (t.contains('gift') || t.contains('send') || k.contains('gift'))
+              ? 'equippedGiftSendEffectKey'
+              : (t.contains('crest') || t.contains('emblem') || k.contains('crest') || k.contains('emblem'))
+                  ? 'equippedWealthCrestKey'
+                  : (t.contains('banner') || t.contains('promo') || t.contains('upgrade') || k.contains('banner') || k.contains('upgrade'))
+                      ? 'equippedPromotionBannerKey'
+                      : (t.contains('support') || k.contains('support'))
+                          ? 'equippedSupportStripKey'
+                          : (t.contains('bubble') || k.contains('bubble'))
+                              ? 'equippedBubbleKey'
+                              : (t.contains('entry') || t.contains('vehicle') || k.contains('entry') || k.contains('vehicle'))
+                                  ? 'equippedEntryKey'
+                                  : '';
+          if (field.isNotEmpty) {
+            final val = nextActive ? item.assetKey : '';
+            await FirebaseFirestore.instance
+                .collection('users')
+                .doc(uid)
+                .set({field: val}, SetOptions(merge: true));
+            await FirebaseFirestore.instance
+                .collection('public_profiles')
+                .doc(uid)
+                .set({field: val}, SetOptions(merge: true));
+          }
+        }
         await _load();
       }
       if (!mounted) return;
