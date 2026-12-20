@@ -92,12 +92,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         final Map<String, int> sentByUid = {};
     final Map<String, int> receivedByUid = {};
     final Map<String, int> agencyTotals = {};
-    try {
-      final txSnap = await db
-          .collection('gift_transactions')
-          .orderBy('createdAtMs', descending: true)
-          .limit(250)
-          .get();
+        try {
+      final txSnap = await db.collection('gift_transactions').limit(300).get();
       for (final doc in txSnap.docs) {
         final d = doc.data();
         final ts = d['createdAt'];
@@ -137,8 +133,56 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           agencyTotals[agId] = (agencyTotals[agId] ?? 0) + cost;
         }
       }
-    } catch (_) {
-    }
+    } catch (_) {}
+
+    try {
+      final utcNow = DateTime.now().toUtc();
+      final dayKey = utcNow.toIso8601String().substring(0, 10);
+      final monthKey = dayKey.substring(0, 7);
+      final thursday = utcNow.add(Duration(days: 4 - utcNow.weekday));
+      final yearStart = DateTime.utc(thursday.year, 1, 1);
+      final weekNum = (((thursday.difference(yearStart).inDays) + 1) / 7).ceil();
+      final weekKey = '${thursday.year}-W${weekNum.toString().padLeft(2, '0')}';
+      final colName = _periodIndex == 0
+          ? 'support_daily'
+          : _periodIndex == 1
+              ? 'support_weekly'
+              : 'support_monthly';
+      final docKey = _periodIndex == 0
+          ? dayKey
+          : _periodIndex == 1
+              ? weekKey
+              : monthKey;
+      final rSnap = await db.collection('rooms').limit(40).get();
+      for (final rDoc in rSnap.docs) {
+        final rd = rDoc.data();
+        final ownerId = (rd['ownerId'] ?? rd['hostId'] ?? '').toString().trim();
+        final agId = (rd['agencyId'] ?? '').toString().trim();
+        final supDoc =
+            await rDoc.reference.collection(colName).doc(docKey).get();
+        final sd = supDoc.data() ?? const <String, dynamic>{};
+        final sCoins = ((sd['supportCoins'] ?? 0) as num).toInt();
+        if (sCoins > (roomTotals[rDoc.id] ?? 0)) {
+          roomTotals[rDoc.id] = sCoins;
+        }
+        if (ownerId.isNotEmpty && sCoins > (receivedByUid[ownerId] ?? 0)) {
+          receivedByUid[ownerId] = sCoins;
+        }
+        if (agId.isNotEmpty && sCoins > 0) {
+          agencyTotals[agId] = (agencyTotals[agId] ?? 0) + sCoins;
+        }
+        final topSup = sd['supporters'] ?? sd['topSupporters'];
+        if (topSup is Map) {
+          topSup.forEach((k, v) {
+            final u = k.toString().trim();
+            final val = v is num ? v.toInt() : 0;
+            if (u.isNotEmpty && val > (sentByUid[u] ?? 0)) {
+              sentByUid[u] = val;
+            }
+          });
+        }
+      }
+    } catch (_) {}
     mySentWindow = sentByUid[myUid] ?? 0;
     myReceivedWindow = receivedByUid[myUid] ?? 0;
 
