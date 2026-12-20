@@ -105,58 +105,65 @@ class _MyItemsScreenState extends State<MyItemsScreen>
           final pDoc = await FirebaseFirestore.instance.collection('public_profiles').doc(uid).get();
           lvl = ((uDoc.data()?['vipLevel'] ?? pDoc.data()?['vipLevel'] ?? 0) as num).toInt();
         }
-        if (lvl > 0) {
-                    vipItems.addAll(<MyItemReward>[
-            MyItemReward(
-              docId: 'vip_${lvl}_frame',
-              rewardId: 'vip_${lvl}_frame',
-              type: 'frame',
-              nameAr: 'إطار VIP $lvl',
-              assetKey: ShadowAssetKeys.vipProfileFrame(lvl),
-              imageUrl: '',
-              permanent: true,
-              expiresAtMs: 0,
-              expired: false,
-              active: items.every((e) => !(e.type == 'frame' && e.active)),
-            ),
-            MyItemReward(
-              docId: 'vip_${lvl}_entry',
-              rewardId: 'vip_${lvl}_entry',
-              type: 'entry_bar',
-              nameAr: 'شريط دخول VIP $lvl',
-              assetKey: ShadowAssetKeys.vipEntryStrip(lvl),
-              imageUrl: '',
-              permanent: true,
-              expiresAtMs: 0,
-              expired: false,
-              active: items.every((e) => !(e.type == 'entry_bar' && e.active)),
-            ),
-            MyItemReward(
-              docId: 'vip_${lvl}_bubble',
-              rewardId: 'vip_${lvl}_bubble',
-              type: 'chat_bubble',
-              nameAr: 'فقاعة دردشة VIP $lvl',
-              assetKey: ShadowAssetKeys.vipChatBubble(lvl),
-              imageUrl: '',
-              permanent: true,
-              expiresAtMs: 0,
-              expired: false,
-              active: items.every((e) => !(e.type == 'chat_bubble' && e.active)),
-            ),
-            MyItemReward(
-              docId: 'vip_${lvl}_bg',
-              rewardId: 'vip_${lvl}_bg',
-              type: 'room_background',
-              nameAr: 'خلفية VIP $lvl',
-              assetKey: ShadowAssetKeys.vipProfileBackground(lvl),
-              imageUrl: '',
-              permanent: true,
-              expiresAtMs: 0,
-              expired: false,
-              active:
-                  items.every((e) => !(e.type == 'room_background' && e.active)),
-            ),
-          ]);
+                if (lvl > 0) {
+          for (int v = lvl; v >= 1; v--) {
+            vipItems.addAll(<MyItemReward>[
+              MyItemReward(
+                docId: 'vip_${v}_frame',
+                rewardId: 'vip_${v}_frame',
+                type: 'frame',
+                nameAr: 'إطار VIP $v',
+                assetKey: ShadowAssetKeys.vipProfileFrame(v),
+                imageUrl: '',
+                permanent: false,
+                expiresAtMs: 0,
+                expired: false,
+                active: v == lvl &&
+                    items.every((e) => !(e.type == 'frame' && e.active)),
+              ),
+              MyItemReward(
+                docId: 'vip_${v}_entry',
+                rewardId: 'vip_${v}_entry',
+                type: 'entry_bar',
+                nameAr: 'شريط دخول VIP $v',
+                assetKey: ShadowAssetKeys.vipEntryStrip(v),
+                imageUrl: '',
+                permanent: false,
+                expiresAtMs: 0,
+                expired: false,
+                active: v == lvl &&
+                    items.every((e) => !(e.type == 'entry_bar' && e.active)),
+              ),
+              MyItemReward(
+                docId: 'vip_${v}_bubble',
+                rewardId: 'vip_${v}_bubble',
+                type: 'chat_bubble',
+                nameAr: 'فقاعة دردشة VIP $v',
+                assetKey: ShadowAssetKeys.vipChatBubble(v),
+                imageUrl: '',
+                permanent: false,
+                expiresAtMs: 0,
+                expired: false,
+                active: v == lvl &&
+                    items.every((e) => !(e.type == 'chat_bubble' && e.active)),
+              ),
+              MyItemReward(
+                docId: 'vip_${v}_bg',
+                rewardId: 'vip_${v}_bg',
+                type: 'room_background',
+                nameAr: 'خلفية VIP $v',
+                assetKey: ShadowAssetKeys.vipProfileBackground(v),
+                imageUrl: '',
+                permanent: false,
+                expiresAtMs: 0,
+                expired: false,
+                active: v == lvl &&
+                    items.every(
+                      (e) => !(e.type == 'room_background' && e.active),
+                    ),
+              ),
+            ]);
+          }
         }
       } catch (_) {}
       if (!mounted) return;
