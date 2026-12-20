@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:flutter/material.dart';
 
@@ -96,8 +98,13 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       final items = await _service.load();
       final vipItems = <MyItemReward>[];
       try {
-                final dynamic vip = await VipService().loadSummary();
-        final int lvl = (vip.vipLevel ?? vip.level ?? vip.currentLevel ?? 0) as int;
+                        final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+        int lvl = 0;
+        if (uid.isNotEmpty) {
+          final uDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+          final pDoc = await FirebaseFirestore.instance.collection('public_profiles').doc(uid).get();
+          lvl = ((uDoc.data()?['vipLevel'] ?? pDoc.data()?['vipLevel'] ?? 0) as num).toInt();
+        }
         if (lvl > 0) {
                     vipItems.addAll(<MyItemReward>[
             MyItemReward(
