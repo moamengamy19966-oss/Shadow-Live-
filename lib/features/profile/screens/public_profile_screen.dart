@@ -1185,22 +1185,22 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
         final attrLvl = summary?.attraction.level ??
             ((profile['attractionLevel'] ?? 0) as num).toInt();
         final gameLvl = ((profile['gameLevel'] ?? 0) as num).toInt();
-        final entries = <MapEntry<String, String>>[
+                final entries = <MapEntry<String, String>>[
           if (vip > 0)
             MapEntry(ShadowAssetKeys.vipLevelBadge(vip), 'شارة VIP $vip'),
           if (wealthLvl > 0)
             MapEntry(
-              ShadowAssetKeys.wealthBadge(wealthLvl),
+              'levels.wealth.$wealthLvl.wealthBadge',
               'مستوى الثروة LV$wealthLvl',
             ),
           if (attrLvl > 0)
             MapEntry(
-              ShadowAssetKeys.attractionMiniBadge(attrLvl),
+              'levels.attraction.$attrLvl.miniBadge',
               'مستوى الجاذبية LV$attrLvl',
             ),
           if (gameLvl > 0)
             MapEntry(
-              ShadowAssetKeys.gameLevelBadge(gameLvl),
+              'levels.game.$gameLvl.gameBadge',
               'مستوى الألعاب LV$gameLvl',
             ),
           ...badges.map(
