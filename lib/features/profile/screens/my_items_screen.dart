@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../core/assets/shadow_asset_registry.dart';
 import '../../room/widgets/cosmetic_effect_widgets.dart';
 import '../services/reward_inventory_service.dart';
+import '../../vip/services/vip_service.dart';
 
 class MyItemsScreen extends StatefulWidget {
   const MyItemsScreen({super.key, this.initialType});
@@ -85,16 +86,76 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     super.dispose();
   }
 
-  Future<void> _load() async {
+    Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
+      await ShadowAssetRegistry.preloadAll();
       final items = await _service.load();
+      final vipItems = <MyItemReward>[];
+      try {
+        final vip = await VipService().loadSummary();
+        if (vip.vipLevel > 0) {
+          final lvl = vip.vipLevel;
+          vipItems.addAll(<MyItemReward>[
+            MyItemReward(
+              docId: 'vip_${lvl}_frame',
+              type: 'frame',
+              nameAr: 'إطار VIP $lvl',
+              assetKey: ShadowAssetKeys.vipProfileFrame(lvl),
+              imageUrl: '',
+              permanent: true,
+              remainingSeconds: 0,
+              expired: false,
+              active: items.every((e) => !(e.type == 'frame' && e.active)),
+            ),
+            MyItemReward(
+              docId: 'vip_${lvl}_entry',
+              type: 'entry_bar',
+              nameAr: 'شريط دخول VIP $lvl',
+              assetKey: ShadowAssetKeys.vipEntryStrip(lvl),
+              imageUrl: '',
+              permanent: true,
+              remainingSeconds: 0,
+              expired: false,
+              active: items.every((e) => !(e.type == 'entry_bar' && e.active)),
+            ),
+            MyItemReward(
+              docId: 'vip_${lvl}_bubble',
+              type: 'chat_bubble',
+              nameAr: 'فقاعة دردشة VIP $lvl',
+              assetKey: ShadowAssetKeys.vipChatBubble(lvl),
+              imageUrl: '',
+              permanent: true,
+              remainingSeconds: 0,
+              expired: false,
+              active: items.every((e) => !(e.type == 'chat_bubble' && e.active)),
+            ),
+            MyItemReward(
+              docId: 'vip_${lvl}_bg',
+              type: 'room_background',
+              nameAr: 'خلفية VIP $lvl',
+              assetKey: ShadowAssetKeys.vipProfileBackground(lvl),
+              imageUrl: '',
+              permanent: true,
+              remainingSeconds: 0,
+              expired: false,
+              active:
+                  items.every((e) => !(e.type == 'room_background' && e.active)),
+            ),
+          ]);
+        }
+      } catch (_) {}
       if (!mounted) return;
+      final existingKeys = items.map((e) => e.assetKey).toSet();
+      final merged = <MyItemReward>[
+        ...vipItems.where((v) => !existingKeys.contains(v.assetKey)),
+        ...items,
+      ];
       setState(() {
-        _items = items;
+        _items = merged;
         _loading = false;
       });
     } catch (e) {
@@ -105,6 +166,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       });
     }
   }
+
 
   String _title(MyItemReward item) {
     if (item.nameAr.trim().isNotEmpty) return item.nameAr.trim();
@@ -213,7 +275,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     }
   }
 
-  Widget _preview(MyItemReward item) {
+    Widget _preview(MyItemReward item) {
     if (item.type == 'frame' &&
         usesAnimatedProfileFramePoc(item.assetKey)) {
       return AnimatedProfileFrameVisual(
@@ -221,30 +283,17 @@ class _MyItemsScreenState extends State<MyItemsScreen>
         imageUrl: item.imageUrl,
       );
     }
-
-    if (item.imageUrl.trim().isNotEmpty) {
-      return Image.network(
-        item.imageUrl,
+    if (item.imageUrl.trim().isNotEmpty || item.assetKey.trim().isNotEmpty) {
+      return CosmeticAssetVisual(
+        assetKey: item.assetKey,
+        imageUrl: item.imageUrl,
+        fallbackAssetKey: item.assetKey,
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => _fallbackPreview(item),
-      );
-    }
-    if (item.assetKey.trim().isNotEmpty) {
-      return FutureBuilder<Uri?>(
-        future: ShadowAssetRegistry.remoteUrl(item.assetKey),
-        builder: (context, snapshot) {
-          final uri = snapshot.data;
-          if (uri == null) return _fallbackPreview(item);
-          return Image.network(
-            uri.toString(),
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => _fallbackPreview(item),
-          );
-        },
       );
     }
     return _fallbackPreview(item);
   }
+
 
   Widget _fallbackPreview(MyItemReward item) => Center(
         child: Icon(
