@@ -531,8 +531,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             );
           },
         ),
-      ),
-    );
+          );
   }
 
   Widget _ownBadges(Map<String, dynamic> profile) {
@@ -550,17 +549,17 @@ class _ProfileScreenState extends State<ProfileScreen>
       if (vip > 0) MapEntry(ShadowAssetKeys.vipLevelBadge(vip), 'شارة VIP $vip'),
       if (wealthLvl > 0)
         MapEntry(
-          ShadowAssetKeys.wealthBadge(wealthLvl),
+          'levels.wealth.$wealthLvl.wealthBadge',
           'مستوى الثروة LV$wealthLvl',
         ),
       if (attrLvl > 0)
         MapEntry(
-          ShadowAssetKeys.attractionMiniBadge(attrLvl),
+          'levels.attraction.$attrLvl.miniBadge',
           'مستوى الجاذبية LV$attrLvl',
         ),
       if (gameLvl > 0)
         MapEntry(
-          ShadowAssetKeys.gameLevelBadge(gameLvl),
+          'levels.game.$gameLvl.gameBadge',
           'مستوى الألعاب LV$gameLvl',
         ),
       ...rawBadges.map(
