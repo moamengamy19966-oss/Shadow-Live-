@@ -171,16 +171,41 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         if (agId.isNotEmpty && sCoins > 0) {
           agencyTotals[agId] = (agencyTotals[agId] ?? 0) + sCoins;
         }
-        final topSup = sd['supporters'] ?? sd['topSupporters'];
+               final topSup = sd['supporters'] ??
+            sd['topSupporters'] ??
+            sd['bySender'] ??
+            sd['senders'] ??
+            sd['donors'];
         if (topSup is Map) {
           topSup.forEach((k, v) {
             final u = k.toString().trim();
-            final val = v is num ? v.toInt() : 0;
+            final val = v is num
+                ? v.toInt()
+                : (v is Map ? ((v['coins'] ?? v['amount'] ?? v['total'] ?? 0) as num).toInt() : 0);
             if (u.isNotEmpty && val > (sentByUid[u] ?? 0)) {
               sentByUid[u] = val;
             }
           });
+        } else if (topSup is List) {
+          for (final item in topSup) {
+            if (item is Map) {
+              final u = (item['uid'] ?? item['userId'] ?? item['senderId'] ?? '').toString().trim();
+              final val = ((item['coins'] ?? item['amount'] ?? item['supportCoins'] ?? 0) as num).toInt();
+              if (u.isNotEmpty && val > (sentByUid[u] ?? 0)) {
+                sentByUid[u] = val;
+              }
+            }
+          }
         }
+        try {
+          final subSup = await supDoc.reference.collection('supporters').limit(20).get();
+          for (final sDoc in subSup.docs) {
+            final val = ((sDoc.data()['coins'] ?? sDoc.data()['supportCoins'] ?? sDoc.data()['amount'] ?? 0) as num).toInt();
+            if (val > (sentByUid[sDoc.id] ?? 0)) {
+              sentByUid[sDoc.id] = val;
+            }
+          }
+        } catch (_) {}
       }
     } catch (_) {}
     mySentWindow = sentByUid[myUid] ?? 0;
@@ -210,14 +235,21 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                      int score = _pickNum(
           d,
           isSupporter
-              ? [
-                  'dailySupportCoins',
-                  'weeklySupportCoins',
-                  'monthlySupportCoins',
-                  'totalSupportCoins',
-                  'wealthPoints',
-                  'totalSpentCoins',
-                ]
+                                    ? [
+                          'dailyCoinsSpent',
+                          'weeklyCoinsSpent',
+                          'monthlyCoinsSpent',
+                          'totalCoinsSpent',
+                          'coinsSpent',
+                          'spentCoins',
+                          'dailySupportCoins',
+                          'weeklySupportCoins',
+                          'monthlySupportCoins',
+                          'totalSupportCoins',
+                          'wealthExp',
+                          'wealthPoints',
+                          'totalSpentCoins',
+                        ]
               : [
                   'dailyDiamonds',
                   'weeklyDiamonds',
