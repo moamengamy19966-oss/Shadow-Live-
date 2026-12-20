@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../utils/vip_cosmetic_policy.dart';
 import 'vip_cosmetic_asset.dart';
+import '../../../core/assets/shadow_asset_registry.dart';
+import '../../room/widgets/cosmetic_effect_widgets.dart';
 
 class VipProfileIdentitySurface extends StatelessWidget {
   const VipProfileIdentitySurface({
@@ -96,7 +98,7 @@ class VipStyledName extends StatelessWidget {
   final int maxLines;
   final TextOverflow overflow;
 
-  @override
+    @override
   Widget build(BuildContext context) {
     final level = VipCosmeticPolicy.normalizedLevel(vipLevel);
     final effectKey = VipCosmeticPolicy.nameEffectKey(level);
@@ -111,21 +113,40 @@ class VipStyledName extends StatelessWidget {
             : style.color,
       ),
     );
-    if (effectKey.isEmpty) return text;
-
-    return Stack(
-      alignment: Alignment.center,
+    final Widget styledText = effectKey.isEmpty
+        ? text
+        : Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: VipCosmeticAssetLayer(
+                  assetKey: effectKey,
+                  fit: BoxFit.fill,
+                  opacity: .82,
+                ),
+              ),
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: text,
+              ),
+            ],
+          );
+    if (level <= 0) return styledText;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Positioned.fill(
-          child: VipCosmeticAssetLayer(
-            assetKey: effectKey,
-            fit: BoxFit.fill,
-            opacity: .82,
+        Flexible(child: styledText),
+        const SizedBox(width: 6),
+        SizedBox(
+          width: 30,
+          height: 24,
+          child: CosmeticAssetVisual(
+            assetKey: ShadowAssetKeys.vipLevelBadge(level),
+            fallbackAssetKey: ShadowAssetKeys.vipBadge(level),
+            fit: BoxFit.contain,
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          child: text,
         ),
       ],
     );
