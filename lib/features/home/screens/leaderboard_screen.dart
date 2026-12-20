@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +17,32 @@ class LeaderboardScreen extends StatefulWidget {
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
   int _tabIndex = 0;
   int _periodIndex = 0;
+  Timer? _liveTimer;
+  Future<List<_RankEntry>>? _entriesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _entriesFuture = _loadEntries();
+    _liveTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted) return;
+      setState(() {
+        _entriesFuture = _loadEntries();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _liveTimer?.cancel();
+    super.dispose();
+  }
+
+  void _reloadLive() {
+    setState(() {
+      _entriesFuture = _loadEntries();
+    });
+  }
 
   static const _tabs = ['الداعمون', 'المستلمون', 'الغرف', 'الوكالات'];
   static const _periods = ['يومي', 'أسبوعي', 'شهري'];
@@ -110,43 +138,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         }
       }
     } catch (_) {
-      if (myUid.isNotEmpty) {
-        try {
-          final results = await Future.wait([
-            db
-                .collection('gift_transactions')
-                .where('senderId', isEqualTo: myUid)
-                .limit(100)
-                .get(),
-            db
-                .collection('gift_transactions')
-                .where('receiverId', isEqualTo: myUid)
-                .limit(100)
-                .get(),
-          ]);
-          for (final doc in results[0].docs) {
-            final d = doc.data();
-            final cost =
-                ((d['totalCost'] ?? d['paidCost'] ?? d['coins'] ?? 0) as num)
-                    .toInt();
-            sentByUid[myUid] = (sentByUid[myUid] ?? 0) + cost;
-            final rmId = (d['roomId'] ?? '').toString().trim();
-            if (rmId.isNotEmpty && cost > 0) {
-              roomTotals[rmId] = (roomTotals[rmId] ?? 0) + cost;
-            }
-          }
-          for (final doc in results[1].docs) {
-            final d = doc.data();
-            final recv = ((d['diamondsEarned'] ??
-                        d['recipientShareDiamonds'] ??
-                        d['recipientShareCoins'] ??
-                        d['totalCost'] ??
-                        0) as num)
-                    .toInt();
-            receivedByUid[myUid] = (receivedByUid[myUid] ?? 0) + recv;
-          }
-        } catch (_) {}
-      }
     }
     mySentWindow = sentByUid[myUid] ?? 0;
     myReceivedWindow = receivedByUid[myUid] ?? 0;
@@ -380,7 +371,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           ),
           child: SafeArea(
             child: FutureBuilder<List<_RankEntry>>(
-              future: _loadEntries(),
+              future: _entriesFuture ??= _loadEntries(),
               builder: (context, snap) {
                 final items = snap.data ?? const <_RankEntry>[];
                 final myIndex = items.indexWhere((e) => e.id == myUid);
@@ -394,7 +385,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                     _buildPeriodFilters(),
                     const SizedBox(height: 8),
                     Expanded(
-                      child: snap.connectionState == ConnectionState.waiting
+                      child: snap.connectionState == ConnectionState.waiting && !snap.hasData
                           ? const Center(
                               child: CircularProgressIndicator(
                                 color: Color(0xFFFFD54A),
@@ -470,7 +461,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           final selected = _tabIndex == i;
           return Expanded(
             child: GestureDetector(
-              onTap: () => setState(() => _tabIndex = i),
+              onTap: () {
+  _tabIndex = i;
+  _reloadLive();
+},
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(vertical: 9),
@@ -503,7 +497,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: GestureDetector(
-            onTap: () => setState(() => _periodIndex = i),
+            onTap: () {
+  _periodIndex = i;
+  _reloadLive();
+},
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
               decoration: BoxDecoration(
