@@ -4,6 +4,7 @@ import '../../../core/assets/shadow_asset_registry.dart';
 import '../../../shared/widgets/country_selector.dart';
 import 'level_asset_image.dart';
 import 'user_level_badges.dart';
+import '../../room/widgets/cosmetic_effect_widgets.dart';
 
 /// Approved physical order, LEFT -> RIGHT:
 /// membership days, wealth, attraction, VIP, public age/gender, country flag.
@@ -73,11 +74,11 @@ class ProfileIdentityStatusStrip extends StatelessWidget {
                     ),
                   ),
                 ),
-              UserLevelBadges.fromLevels(
-                wealthLevel: wealthLevel,
-                attractionLevel: attractionLevel,
+                            UserLevelBadges.fromLevels(
+                wealthLevel: wealthLevel > 0 ? wealthLevel : 1,
+                attractionLevel: attractionLevel > 0 ? attractionLevel : 1,
                 gameLevel: 0,
-                iconOnly: true,
+                iconOnly: false,
                 onTap: onLevelTap,
               ),
               if (vipLevel > 0)
@@ -99,14 +100,15 @@ class ProfileIdentityStatusStrip extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              LevelAssetImage(
-                                assetKey: ShadowAssetKeys.vipLevelBadge(vipLevel),
-                                width: 25,
-                                height: 21,
-                                fallback: const Icon(
-                                  Icons.workspace_premium_rounded,
-                                  size: 19,
-                                  color: Color(0xFFFFD54A),
+                              SizedBox(
+                                width: 28,
+                                height: 24,
+                                child: CosmeticAssetVisual(
+                                  assetKey:
+                                      ShadowAssetKeys.vipLevelBadge(vipLevel),
+                                  fallbackAssetKey:
+                                      ShadowAssetKeys.vipBadge(vipLevel),
+                                  fit: BoxFit.contain,
                                 ),
                               ),
                               const SizedBox(width: 4),
@@ -119,6 +121,13 @@ class ProfileIdentityStatusStrip extends StatelessWidget {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
                             ],
                           ),
                         ),
