@@ -97,11 +97,12 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       final vipItems = <MyItemReward>[];
       try {
         final vip = await VipService().loadSummary();
-                if (vip.level > 0) {
-          final lvl = vip.level;
+                        if (vip.currentLevel > 0) {
+          final lvl = vip.currentLevel;
           vipItems.addAll(<MyItemReward>[
             MyItemReward(
               docId: 'vip_${lvl}_frame',
+              rewardId: 'vip_${lvl}_frame',
               type: 'frame',
               nameAr: 'إطار VIP $lvl',
               assetKey: ShadowAssetKeys.vipProfileFrame(lvl),
@@ -112,6 +113,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
             ),
             MyItemReward(
               docId: 'vip_${lvl}_entry',
+              rewardId: 'vip_${lvl}_entry',
               type: 'entry_bar',
               nameAr: 'شريط دخول VIP $lvl',
               assetKey: ShadowAssetKeys.vipEntryStrip(lvl),
@@ -122,6 +124,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
             ),
             MyItemReward(
               docId: 'vip_${lvl}_bubble',
+              rewardId: 'vip_${lvl}_bubble',
               type: 'chat_bubble',
               nameAr: 'فقاعة دردشة VIP $lvl',
               assetKey: ShadowAssetKeys.vipChatBubble(lvl),
@@ -132,6 +135,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
             ),
             MyItemReward(
               docId: 'vip_${lvl}_bg',
+              rewardId: 'vip_${lvl}_bg',
               type: 'room_background',
               nameAr: 'خلفية VIP $lvl',
               assetKey: ShadowAssetKeys.vipProfileBackground(lvl),
