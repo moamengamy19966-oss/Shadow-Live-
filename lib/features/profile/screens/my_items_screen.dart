@@ -105,7 +105,12 @@ class _MyItemsScreenState extends State<MyItemsScreen>
           final pDoc = await FirebaseFirestore.instance.collection('public_profiles').doc(uid).get();
           lvl = ((uDoc.data()?['vipLevel'] ?? pDoc.data()?['vipLevel'] ?? 0) as num).toInt();
         }
-                if (lvl > 0) {
+                        if (lvl > 0) {
+          final vipEndsAtMs = ((uDoc.data()?['vipExpiresAtMs'] ??
+                      pDoc.data()?['vipExpiresAtMs'] ??
+                      0) as num)
+                  .toInt();
+          final hasExpiry = vipEndsAtMs > DateTime.now().millisecondsSinceEpoch;
           for (int v = lvl; v >= 1; v--) {
             vipItems.addAll(<MyItemReward>[
               MyItemReward(
@@ -115,8 +120,8 @@ class _MyItemsScreenState extends State<MyItemsScreen>
                 nameAr: 'إطار VIP $v',
                 assetKey: ShadowAssetKeys.vipProfileFrame(v),
                 imageUrl: '',
-                permanent: false,
-                expiresAtMs: 0,
+                permanent: !hasExpiry,
+                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
                 expired: false,
                 active: v == lvl &&
                     items.every((e) => !(e.type == 'frame' && e.active)),
@@ -128,8 +133,8 @@ class _MyItemsScreenState extends State<MyItemsScreen>
                 nameAr: 'شريط دخول VIP $v',
                 assetKey: ShadowAssetKeys.vipEntryStrip(v),
                 imageUrl: '',
-                permanent: false,
-                expiresAtMs: 0,
+                permanent: !hasExpiry,
+                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
                 expired: false,
                 active: v == lvl &&
                     items.every((e) => !(e.type == 'entry_bar' && e.active)),
@@ -141,8 +146,8 @@ class _MyItemsScreenState extends State<MyItemsScreen>
                 nameAr: 'فقاعة دردشة VIP $v',
                 assetKey: ShadowAssetKeys.vipChatBubble(v),
                 imageUrl: '',
-                permanent: false,
-                expiresAtMs: 0,
+                permanent: !hasExpiry,
+                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
                 expired: false,
                 active: v == lvl &&
                     items.every((e) => !(e.type == 'chat_bubble' && e.active)),
@@ -154,8 +159,8 @@ class _MyItemsScreenState extends State<MyItemsScreen>
                 nameAr: 'خلفية VIP $v',
                 assetKey: ShadowAssetKeys.vipProfileBackground(v),
                 imageUrl: '',
-                permanent: false,
-                expiresAtMs: 0,
+                permanent: !hasExpiry,
+                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
                 expired: false,
                 active: v == lvl &&
                     items.every(
@@ -164,6 +169,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
               ),
             ]);
           }
+        }
         }
       } catch (_) {}
       if (!mounted) return;
@@ -247,7 +253,8 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     }
   }
 
-  String _remaining(MyItemReward item) {
+    String _remaining(MyItemReward item) {
+    if (item.docId.startsWith('vip_')) return 'مفعّل مع VIP';
     if (item.permanent) return 'دائم';
     final seconds = item.remainingSeconds();
     if (seconds <= 0) return 'منتهية';
@@ -270,8 +277,52 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     if (_changingDocId != null || item.expired) return;
     setState(() => _changingDocId = item.docId);
     try {
-      await _service.setActive(item, active: !item.active);
-      await _load();
+      if (item.docId.startsWith('vip_')) {
+        final nextActive = !item.active;
+        final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+        if (uid.isNotEmpty) {
+          final field = item.type == 'frame'
+              ? 'equippedFrameKey'
+              : item.type == 'entry_bar'
+                  ? 'equippedEntryKey'
+                  : item.type == 'chat_bubble'
+                      ? 'equippedBubbleKey'
+                      : 'equippedBgKey';
+          final val = nextActive ? item.assetKey : '';
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(uid)
+              .set({field: val}, SetOptions(merge: true));
+          await FirebaseFirestore.instance
+              .collection('public_profiles')
+              .doc(uid)
+              .set({field: val}, SetOptions(merge: true));
+        }
+        if (!mounted) return;
+        setState(() {
+          _items = _items
+              .map(
+                (e) => e.type != item.type
+                    ? e
+                    : MyItemReward(
+                        docId: e.docId,
+                        rewardId: e.rewardId,
+                        type: e.type,
+                        nameAr: e.nameAr,
+                        assetKey: e.assetKey,
+                        imageUrl: e.imageUrl,
+                        permanent: e.permanent,
+                        expiresAtMs: e.expiresAtMs,
+                        expired: e.expired,
+                        active: e.docId == item.docId ? nextActive : false,
+                      ),
+              )
+              .toList(growable: false);
+        });
+      } else {
+        await _service.setActive(item, active: !item.active);
+        await _load();
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -282,7 +333,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
           ),
         ),
       );
-    } catch (e) {
+
       if (!mounted) return;
       setState(() => _changingDocId = null);
       ScaffoldMessenger.of(context).showSnackBar(
