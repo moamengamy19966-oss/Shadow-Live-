@@ -719,7 +719,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
                     onGuestAction: _guestAction,
                   ),
                   _gifts(),
-                  _badges(vip, badges),
+                  _badges(data, vip, badges),
                 ],
               ),
             );
@@ -1175,35 +1175,102 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
 
   Widget _gifts() => ProfileGiftShowcase(userId: widget.userId);
 
-  Widget _badges(int vip, List<String> badges) {
-    final entries = <MapEntry<String, String>>[
-      if (vip > 0) MapEntry(ShadowAssetKeys.vipBadge(vip), 'VIP $vip'),
-      ...badges.map((b) => MapEntry(normalizePublicBadgeKey(b), publicBadgeLabel(b))),
-    ];
-    if (entries.isEmpty) {
-      return const Center(child: Text('لا توجد شارات عامة بعد', style: TextStyle(color: Colors.white54)));
-    }
-    return ListView(
-      padding: const EdgeInsets.all(18),
-      children: entries
-          .map(
-            (e) => Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: const Color(0xFF101522), borderRadius: BorderRadius.circular(18)),
-              child: Row(
+    Widget _badges(Map<String, dynamic> profile, int vip, List<String> badges) {
+    return FutureBuilder<UserLevelSummary>(
+      future: _levelFuture,
+      builder: (context, snap) {
+        final summary = snap.data;
+        final wealthLvl = summary?.wealth.level ??
+            ((profile['wealthLevel'] ?? 0) as num).toInt();
+        final attrLvl = summary?.attraction.level ??
+            ((profile['attractionLevel'] ?? 0) as num).toInt();
+        final gameLvl = ((profile['gameLevel'] ?? 0) as num).toInt();
+        final entries = <MapEntry<String, String>>[
+          if (vip > 0)
+            MapEntry(ShadowAssetKeys.vipLevelBadge(vip), 'شارة VIP $vip'),
+          if (wealthLvl > 0)
+            MapEntry(
+              ShadowAssetKeys.wealthBadge(wealthLvl),
+              'مستوى الثروة LV$wealthLvl',
+            ),
+          if (attrLvl > 0)
+            MapEntry(
+              ShadowAssetKeys.attractionMiniBadge(attrLvl),
+              'مستوى الجاذبية LV$attrLvl',
+            ),
+          if (gameLvl > 0)
+            MapEntry(
+              ShadowAssetKeys.gameLevelBadge(gameLvl),
+              'مستوى الألعاب LV$gameLvl',
+            ),
+          ...badges.map(
+            (b) => MapEntry(normalizePublicBadgeKey(b), publicBadgeLabel(b)),
+          ),
+        ];
+        if (entries.isEmpty) {
+          return const Center(
+            child: Text(
+              'لا توجد شارات عامة بعد',
+              style: TextStyle(color: Colors.white54),
+            ),
+          );
+        }
+        return GridView.builder(
+          padding: const EdgeInsets.all(16),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.35,
+          ),
+          itemCount: entries.length,
+          itemBuilder: (_, i) {
+            final e = entries[i];
+            return Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF101522),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: const Color(0xFFFFD54A).withValues(alpha: .28),
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   RegistryBadge(assetKey: e.key, label: e.value),
-                  const Spacer(),
-                  const Icon(Icons.verified_rounded, color: Color(0xFFFFD54A), size: 18),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.verified_rounded,
+                        color: Color(0xFFFFD54A),
+                        size: 15,
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          e.value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
-            ),
-          )
-          .toList(),
+            );
+          },
+        );
+      },
     );
   }
-
   Widget _infoCard(String title, String text, IconData icon) => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(color: const Color(0xFF101522), borderRadius: BorderRadius.circular(20)),
