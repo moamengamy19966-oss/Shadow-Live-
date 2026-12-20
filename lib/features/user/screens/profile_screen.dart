@@ -525,13 +525,14 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ),
                   ),
                   ProfileGiftShowcase(userId: currentUid),
-                  _ownBadges(profile),
+                  _ownBadges(profile),     
                 ],
               ),
             );
           },
         ),
-          );
+      ),
+    );
   }
 
   Widget _ownBadges(Map<String, dynamic> profile) {
