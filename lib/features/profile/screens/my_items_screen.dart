@@ -97,8 +97,8 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       final vipItems = <MyItemReward>[];
       try {
         final vip = await VipService().loadSummary();
-        if (vip.vipLevel > 0) {
-          final lvl = vip.vipLevel;
+                if (vip.level > 0) {
+          final lvl = vip.level;
           vipItems.addAll(<MyItemReward>[
             MyItemReward(
               docId: 'vip_${lvl}_frame',
@@ -107,7 +107,6 @@ class _MyItemsScreenState extends State<MyItemsScreen>
               assetKey: ShadowAssetKeys.vipProfileFrame(lvl),
               imageUrl: '',
               permanent: true,
-              remainingSeconds: 0,
               expired: false,
               active: items.every((e) => !(e.type == 'frame' && e.active)),
             ),
@@ -118,7 +117,6 @@ class _MyItemsScreenState extends State<MyItemsScreen>
               assetKey: ShadowAssetKeys.vipEntryStrip(lvl),
               imageUrl: '',
               permanent: true,
-              remainingSeconds: 0,
               expired: false,
               active: items.every((e) => !(e.type == 'entry_bar' && e.active)),
             ),
@@ -129,7 +127,6 @@ class _MyItemsScreenState extends State<MyItemsScreen>
               assetKey: ShadowAssetKeys.vipChatBubble(lvl),
               imageUrl: '',
               permanent: true,
-              remainingSeconds: 0,
               expired: false,
               active: items.every((e) => !(e.type == 'chat_bubble' && e.active)),
             ),
@@ -140,7 +137,6 @@ class _MyItemsScreenState extends State<MyItemsScreen>
               assetKey: ShadowAssetKeys.vipProfileBackground(lvl),
               imageUrl: '',
               permanent: true,
-              remainingSeconds: 0,
               expired: false,
               active:
                   items.every((e) => !(e.type == 'room_background' && e.active)),
