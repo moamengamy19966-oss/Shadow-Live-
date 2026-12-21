@@ -717,6 +717,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               onCopy: () => _copyId(profile),
             ),
             identityStatus: ProfileIdentityStatusStrip(
+         wealthCrestAssetKey: (profile['equippedWealthCrestKey'] ?? '').toString(),   
               membershipDays: membershipDays,
               wealthLevel: _num(profile, ['wealthLevel']),
               attractionLevel: _num(profile, ['attractionLevel']),
