@@ -1,13 +1,11 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/assets/shadow_asset_registry.dart';
 import '../../room/widgets/cosmetic_effect_widgets.dart';
 import '../services/reward_inventory_service.dart';
-import '../../vip/services/vip_service.dart';
 
 class MyItemsScreen extends StatefulWidget {
   const MyItemsScreen({super.key, this.initialType});
@@ -88,7 +86,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     super.dispose();
   }
 
-    Future<void> _load() async {
+  Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
@@ -98,19 +96,28 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       final items = await _service.load();
       final vipItems = <MyItemReward>[];
       try {
-                        final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+        final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
         int lvl = 0;
+        int vipEndsAtMs = 0;
         if (uid.isNotEmpty) {
-          final uDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
-          final pDoc = await FirebaseFirestore.instance.collection('public_profiles').doc(uid).get();
-          lvl = ((uDoc.data()?['vipLevel'] ?? pDoc.data()?['vipLevel'] ?? 0) as num).toInt();
-        }
-                        if (lvl > 0) {
-          final vipEndsAtMs = ((uDoc.data()?['vipExpiresAtMs'] ??
-                      pDoc.data()?['vipExpiresAtMs'] ??
-                      0) as num)
+          final uDoc = await FirebaseFirestore.instance
+              .collection('users')
+              .doc(uid)
+              .get();
+          final pDoc = await FirebaseFirestore.instance
+              .collection('public_profiles')
+              .doc(uid)
+              .get();
+          final uData = uDoc.data() ?? const <String, dynamic>{};
+          final pData = pDoc.data() ?? const <String, dynamic>{};
+          lvl = ((uData['vipLevel'] ?? pData['vipLevel'] ?? 0) as num).toInt();
+          vipEndsAtMs =
+              ((uData['vipExpiresAtMs'] ?? pData['vipExpiresAtMs'] ?? 0) as num)
                   .toInt();
-          final hasExpiry = vipEndsAtMs > DateTime.now().millisecondsSinceEpoch;
+        }
+        if (lvl > 0) {
+          final hasExpiry =
+              vipEndsAtMs > DateTime.now().millisecondsSinceEpoch;
           for (int v = lvl; v >= 1; v--) {
             vipItems.addAll(<MyItemReward>[
               MyItemReward(
@@ -170,7 +177,6 @@ class _MyItemsScreenState extends State<MyItemsScreen>
             ]);
           }
         }
-        }
       } catch (_) {}
       if (!mounted) return;
       final existingKeys = items.map((e) => e.assetKey).toSet();
@@ -190,7 +196,6 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       });
     }
   }
-
 
   String _title(MyItemReward item) {
     if (item.nameAr.trim().isNotEmpty) return item.nameAr.trim();
@@ -253,7 +258,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     }
   }
 
-    String _remaining(MyItemReward item) {
+  String _remaining(MyItemReward item) {
     if (item.docId.startsWith('vip_')) return 'مفعّل مع VIP';
     if (item.permanent) return 'دائم';
     final seconds = item.remainingSeconds();
@@ -262,15 +267,15 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     final hours = (seconds % 86400) ~/ 3600;
     final minutes = (seconds % 3600) ~/ 60;
     if (days > 0) {
-      return hours > 0 ? 'متبقي ${days} يوم ${hours} ساعة' : 'متبقي ${days} يوم';
+      return hours > 0 ? 'متبقي $days يوم $hours ساعة' : 'متبقي $days يوم';
     }
     if (hours > 0) {
       return minutes > 0
-          ? 'متبقي ${hours} ساعة ${minutes} دقيقة'
-          : 'متبقي ${hours} ساعة';
+          ? 'متبقي $hours ساعة $minutes دقيقة'
+          : 'متبقي $hours ساعة';
     }
     final shownMinutes = minutes < 1 ? 1 : minutes;
-    return 'متبقي ${shownMinutes} دقيقة';
+    return 'متبقي $shownMinutes دقيقة';
   }
 
   Future<void> _toggle(MyItemReward item) async {
@@ -319,24 +324,36 @@ class _MyItemsScreenState extends State<MyItemsScreen>
               )
               .toList(growable: false);
         });
-            } else {
+      } else {
         final nextActive = !item.active;
         await _service.setActive(item, active: nextActive);
         final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
         if (uid.isNotEmpty) {
           final t = item.type.toLowerCase();
           final k = item.assetKey.toLowerCase();
-          final field = (t.contains('gift') || t.contains('send') || k.contains('gift'))
+          final field = (t.contains('gift') ||
+                  t.contains('send') ||
+                  k.contains('gift'))
               ? 'equippedGiftSendEffectKey'
-              : (t.contains('crest') || t.contains('emblem') || k.contains('crest') || k.contains('emblem'))
+              : (t.contains('crest') ||
+                      t.contains('emblem') ||
+                      k.contains('crest') ||
+                      k.contains('emblem'))
                   ? 'equippedWealthCrestKey'
-                  : (t.contains('banner') || t.contains('promo') || t.contains('upgrade') || k.contains('banner') || k.contains('upgrade'))
+                  : (t.contains('banner') ||
+                          t.contains('promo') ||
+                          t.contains('upgrade') ||
+                          k.contains('banner') ||
+                          k.contains('upgrade'))
                       ? 'equippedPromotionBannerKey'
                       : (t.contains('support') || k.contains('support'))
                           ? 'equippedSupportStripKey'
                           : (t.contains('bubble') || k.contains('bubble'))
                               ? 'equippedBubbleKey'
-                              : (t.contains('entry') || t.contains('vehicle') || k.contains('entry') || k.contains('vehicle'))
+                              : (t.contains('entry') ||
+                                      t.contains('vehicle') ||
+                                      k.contains('entry') ||
+                                      k.contains('vehicle'))
                                   ? 'equippedEntryKey'
                                   : '';
           if (field.isNotEmpty) {
@@ -372,8 +389,9 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     } finally {
       if (mounted) setState(() => _changingDocId = null);
     }
+  }
 
-    Widget _preview(MyItemReward item) {
+  Widget _preview(MyItemReward item) {
     if (item.type == 'frame' &&
         usesAnimatedProfileFramePoc(item.assetKey)) {
       return AnimatedProfileFrameVisual(
@@ -391,7 +409,6 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     }
     return _fallbackPreview(item);
   }
-
 
   Widget _fallbackPreview(MyItemReward item) => Center(
         child: Icon(
@@ -606,8 +623,8 @@ class _MyItemsScreenState extends State<MyItemsScreen>
                 : TabBarView(
                     controller: _tabs,
                     children: _sections.map(_tabBody).toList(),
-                  ),
-      ),
-    );
-  }
-}
+                ),
+              ),
+            );
+         }
+       }
