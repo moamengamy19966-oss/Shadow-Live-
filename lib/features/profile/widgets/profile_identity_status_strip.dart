@@ -21,6 +21,7 @@ class ProfileIdentityStatusStrip extends StatelessWidget {
     this.age,
     this.gender = '',
     this.onVipTap,
+    this.wealthCrestAssetKey = '',
   });
 
   final int? membershipDays;
@@ -32,8 +33,7 @@ class ProfileIdentityStatusStrip extends StatelessWidget {
   final String location;
   final ValueChanged<int> onLevelTap;
   final VoidCallback? onVipTap;
-
-  @override
+  final String wealthCrestAssetKey;
   Widget build(BuildContext context) {
     final ageValue = age is num ? (age as num).toInt() : int.tryParse('$age');
     final safeAge = ageValue != null && ageValue > 0 && ageValue < 120
@@ -128,7 +128,19 @@ class ProfileIdentityStatusStrip extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (demographic.isNotEmpty)
+                if (wealthCrestAssetKey.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 6),
+                      child: SizedBox(
+                        width: 30,
+                        height: 30,
+                        child: CosmeticAssetVisual(
+                          assetKey: wealthCrestAssetKey.trim(),
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  if (demographic.isNotEmpty)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: 6),
                   child: Text(
