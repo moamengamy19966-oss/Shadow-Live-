@@ -433,6 +433,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
             ? snapshot.data
             : null;
         return ProfileIdentityStatusStrip(
+  wealthCrestAssetKey: (profile['equippedWealthCrestKey'] ?? '').toString(),
           membershipDays: verifiedMembershipDays(profile),
           wealthLevel: summary?.wealth.level ?? 0,
           attractionLevel: summary?.attraction.level ?? 0,
