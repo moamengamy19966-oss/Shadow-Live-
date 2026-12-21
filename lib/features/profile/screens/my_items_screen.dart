@@ -372,7 +372,6 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     } finally {
       if (mounted) setState(() => _changingDocId = null);
     }
-  }
 
     Widget _preview(MyItemReward item) {
     if (item.type == 'frame' &&
