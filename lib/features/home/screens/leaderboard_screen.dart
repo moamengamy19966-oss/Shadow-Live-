@@ -259,19 +259,27 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         final d1 = profiles[u1] ?? const <String, dynamic>{};
         final d2 = profiles[u2] ?? const <String, dynamic>{};
 
-        final name1 = (d1['displayName'] ?? d1['name'] ?? d1['username'] ?? 'مستخدم').toString().trim();
+                final name1 = (d1['displayName'] ?? d1['name'] ?? d1['username'] ?? 'مستخدم').toString().trim();
         final name2 = (d2['displayName'] ?? d2['name'] ?? d2['username'] ?? 'مستخدم').toString().trim();
         final photo1 = (d1['profileImageUrl'] ?? d1['photoUrl'] ?? d1['avatarUrl'] ?? '').toString().trim();
         final photo2 = (d2['profileImageUrl'] ?? d2['photoUrl'] ?? d2['avatarUrl'] ?? '').toString().trim();
 
+        final g1 = (d1['gender'] ?? d1['sex'] ?? '').toString().toLowerCase().trim();
+        final g2 = (d2['gender'] ?? d2['sex'] ?? '').toString().toLowerCase().trim();
+        final isU1Female = g1 == 'female' || g1 == 'f' || g1 == 'أنثى' || g1 == 'انثى' || g1 == 'بنت';
+        final isU2Female = g2 == 'female' || g2 == 'f' || g2 == 'أنثى' || g2 == 'انثى' || g2 == 'بنت';
+
+        // تثبيت البنت يميناً (user1) والولد شمالاً (user2)
+        final bool swap = isU2Female && !isU1Female;
+
         couples.add(_CpCoupleEntry(
           coupleKey: key,
-          user1Id: u1,
-          user2Id: u2,
-          user1Name: name1.isEmpty ? 'مستخدم' : name1,
-          user2Name: name2.isEmpty ? 'مستخدم' : name2,
-          user1Photo: photo1,
-          user2Photo: photo2,
+          user1Id: swap ? u2 : u1,
+          user2Id: swap ? u1 : u2,
+          user1Name: swap ? (name2.isEmpty ? 'مستخدم' : name2) : (name1.isEmpty ? 'مستخدم' : name1),
+          user2Name: swap ? (name1.isEmpty ? 'مستخدم' : name1) : (name2.isEmpty ? 'مستخدم' : name2),
+          user1Photo: swap ? photo2 : photo1,
+          user2Photo: swap ? photo1 : photo2,
           score: cpCoupleTotals[key] ?? 0,
         ));
       }
