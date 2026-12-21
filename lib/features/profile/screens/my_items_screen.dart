@@ -363,11 +363,11 @@ class _MyItemsScreenState extends State<MyItemsScreen>
           ),
         ),
       );
-
+    } catch (e) {
       if (!mounted) return;
       setState(() => _changingDocId = null);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تغيير المقتنى: $e')),
+        SnackBar(content: Text('تعذر تغيير الحالة: $e')),
       );
     } finally {
       if (mounted) setState(() => _changingDocId = null);
