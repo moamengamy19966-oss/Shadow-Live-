@@ -44,7 +44,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     });
   }
 
-  static const _tabs = ['الداعمون', 'المستلمون', 'العشاق', 'الغرف', 'الوكالات'];
+    static const _tabs = ['الداعمون', 'المستلمون', 'العشاق', 'الغرف'];
   static const _periods = ['يومي', 'أسبوعي', 'شهري'];
 
   List<Color> get _gradientColors {
@@ -55,10 +55,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         return const [Color(0xFF9C4B16), Color(0xFF3E1D09), Color(0xFF090D18)];
       case 2:
         return const [Color(0xFF3A133D), Color(0xFF1E0922), Color(0xFF090D18)];
-      case 3:
-        return const [Color(0xFF5A1E96), Color(0xFF230E3D), Color(0xFF090D18)];
       default:
-        return const [Color(0xFF9E1C28), Color(0xFF3D0C12), Color(0xFF090D18)];
+        return const [Color(0xFF5A1E96), Color(0xFF230E3D), Color(0xFF090D18)];
     }
   }
 
@@ -70,10 +68,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         return const Color(0xFFFF9F43);
       case 2:
         return const Color(0xFFFF6B9D);
-      case 3:
-        return const Color(0xFFB975FF);
       default:
-        return const Color(0xFFFF5E6C);
+        return const Color(0xFFB975FF);
     }
   }
 
@@ -209,12 +205,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         final rmId = (d['roomId'] ?? '').toString().trim();
         final agId = (d['agencyId'] ?? d['receiverAgencyId'] ?? '').toString().trim();
 
-        final cost = ((d['paidCost'] ?? d['totalCost'] ?? d['coins'] ?? 0) as num).toInt();
-        final recv = ((d['diamondsEarned'] ??
-                    d['recipientShareDiamonds'] ??
-                    d['recipientShareCoins'] ??
-                    d['diamonds'] ??
-                    cost) as num)
+                final cost = ((d['paidCost'] ?? d['totalCost'] ?? d['coins'] ?? 0) as num).toInt();
+        final recv = ((d['recipientShareCoins'] ??
+                    d['paidCost'] ??
+                    d['totalCost'] ??
+                    d['coins'] ??
+                    0) as num)
                 .toInt();
 
         if (rmId.isNotEmpty && cost > 0) {
@@ -307,7 +303,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           photoUrl: photo,
           score: score,
           isUser: true,
-          isCoins: isSupporter,
+                    isCoins: true,
         );
       });
 
@@ -376,91 +372,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       );
     }
 
-    final riyadhNow = DateTime.now().toUtc().add(const Duration(hours: 3));
-    final rDay = riyadhNow.toIso8601String().substring(0, 10);
-    final rMonth = rDay.substring(0, 7);
-    final rThu = riyadhNow.add(Duration(days: 4 - riyadhNow.weekday));
-    final rYearStart = DateTime.utc(rThu.year, 1, 1);
-    final rWeekNum = (((rThu.difference(rYearStart).inDays) + 1) / 7).ceil();
-    final rWeek = '${rThu.year}-W${rWeekNum.toString().padLeft(2, '0')}';
-
-    final list = <_RankEntry>[];
-    final seenAgencies = <String>{};
-    try {
-      final snap = await db.collection('agencies').limit(40).get();
-      await Future.wait(snap.docs.map((doc) async {
-        final d = doc.data();
-        final status = (d['status'] ?? '').toString().trim().toLowerCase();
-        if (status == 'rejected' || status == 'banned' || status == 'suspended') return;
-        seenAgencies.add(doc.id);
-        final name = (d['name'] ?? d['title'] ?? 'وكالة').toString();
-        final photo = (d['logoUrl'] ??
-                d['imageUrl'] ??
-                d['profileImageUrl'] ??
-                d['agencyRoomImageUrl'] ??
-                d['coverUrl'] ??
-                '')
-            .toString()
-            .trim();
-        int score = _pickNum(d, [
-          'publicTopValue',
-          'topValue',
-          'topSupportCoins',
-          'supportCoins',
-          'monthlyCoins',
-          'totalCoins',
-          'points',
-        ]).toInt();
-        final agTx = agencyTotals[doc.id] ?? 0;
-        if (agTx > score) score = agTx;
-        try {
-          final col = _periodIndex == 0
-              ? 'daily'
-              : _periodIndex == 1
-                  ? 'weekly'
-                  : 'monthly';
-          final key = _periodIndex == 0
-              ? rDay
-              : _periodIndex == 1
-                  ? rWeek
-                  : rMonth;
-          final agSnap = await db
-              .collection('agency_support_stats')
-              .doc(doc.id)
-              .collection(col)
-              .doc(key)
-              .get();
-          final sCoins = ((agSnap.data()?['supportCoins'] ?? 0) as num).toInt();
-          if (sCoins > score) score = sCoins;
-        } catch (_) {}
-        list.add(_RankEntry(
-          id: doc.id,
-          name: name,
-          photoUrl: photo,
-          score: score,
-          isUser: false,
-          isCoins: true,
-        ));
-      }));
-    } catch (_) {}
-
-    for (final entry in agencyTotals.entries) {
-      if (seenAgencies.contains(entry.key)) continue;
-      list.add(_RankEntry(
-        id: entry.key,
-        name: 'وكالة ${entry.key}',
-        photoUrl: '',
-        score: entry.value,
-        isUser: false,
-        isCoins: true,
-      ));
-    }
-    list.sort((a, b) => b.score.compareTo(a.score));
-    return _LeaderboardBundle(
-      entries: list.take(50).toList(),
-      couples: const <_CpCoupleEntry>[],
+        return const _LeaderboardBundle(
+      entries: <_RankEntry>[],
+      couples: <_CpCoupleEntry>[],
     );
   }
+
 
   num _pickNum(Map<String, dynamic> d, List<String> keys) {
     for (final k in keys) {
@@ -1315,7 +1232,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               ),
             ),
           ),
-          _scoreChip(myEntry?.score ?? 0, _tabIndex == 0),
+          _scoreChip(myEntry?.score ?? 0, true),
         ],
       ),
     );
