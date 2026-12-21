@@ -1585,25 +1585,34 @@ export async function sendRoomGift(db, senderUid, body = {}, options = {}) {
           ),
         );
       }
+            const isCpRelationshipGift =
+        clean(relationshipGiftAward.relationshipType).toUpperCase() === "CP" &&
+        Boolean(relationshipGiftAward.relationshipId);
+
+      if (!isCpRelationshipGift) {
+        writes.push(
+          ...userLevelSupportAggregateWrites(db, {
+            senderUid,
+            receiverUid: receiverId,
+            sender: {
+              displayName: senderName,
+              profileImageUrl: senderPhoto,
+              publicId: senderPublicId,
+            },
+            receiver: {
+              displayName: receiverName,
+              profileImageUrl: receiverProfileImageUrl,
+              publicId: receiverPublicId,
+            },
+            wealthPoints: paidRecipientCost,
+            attractionPoints: recipientLevelAwards.attractionPoints,
+            giftCount: quantity,
+            now,
+          }),
+        );
+      }
+
       writes.push(
-        ...userLevelSupportAggregateWrites(db, {
-          senderUid,
-          receiverUid: receiverId,
-          sender: {
-            displayName: senderName,
-            profileImageUrl: senderPhoto,
-            publicId: senderPublicId,
-          },
-          receiver: {
-            displayName: receiverName,
-            profileImageUrl: receiverProfileImageUrl,
-            publicId: receiverPublicId,
-          },
-          wealthPoints: paidRecipientCost,
-          attractionPoints: recipientLevelAwards.attractionPoints,
-          giftCount: quantity,
-          now,
-        }),
         db.writeCreate(
           "gift_transactions/" + subKey,
           {
@@ -1616,6 +1625,8 @@ export async function sendRoomGift(db, senderUid, body = {}, options = {}) {
             roomId,
             giftId,
             giftName,
+            giftCategory: clean(gift.category || "general"),
+            isCpCoupleGift: isCpRelationshipGift,
             quantity,
             unitCoins,
             totalCost: recipientCost,
