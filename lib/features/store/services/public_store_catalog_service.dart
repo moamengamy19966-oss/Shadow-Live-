@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -47,8 +48,11 @@ class PublicStoreItem {
 }
 
 class PublicStoreCatalog {
-  const PublicStoreCatalog({required this.items, required this.categories,
-    required this.purchasingEnabled});
+  const PublicStoreCatalog({
+    required this.items,
+    required this.categories,
+    required this.purchasingEnabled,
+  });
 
   final List<PublicStoreItem> items;
   final Map<String, String> categories;
@@ -57,31 +61,54 @@ class PublicStoreCatalog {
 
 class PublicStoreCatalogService {
   PublicStoreCatalogService({http.Client? client, String? apiBase})
-      : _client = client ?? http.Client(),
-        _base = apiBase ?? const String.fromEnvironment(
-          'SHADOW_CLOUDFLARE_API_BASE_URL',
-          defaultValue: 'https://shadow-live.ashraf-business-440.workers.dev/api',
-        );
+      : _hasCustomClient = client != null || apiBase != null,
+        _client = client ?? http.Client(),
+        _base = apiBase ??
+            const String.fromEnvironment(
+              'SHADOW_CLOUDFLARE_API_BASE_URL',
+              defaultValue: 'https://workers.dev',
+            );
 
+  static PublicStoreCatalog? _cachedCatalog;
+  static DateTime? _cachedAt;
+
+  final bool _hasCustomClient;
   final http.Client _client;
   final String _base;
 
-  Future<PublicStoreCatalog> load() async {
-    final response = await _client.get(Uri.parse('${_base.replaceFirst(RegExp(r"/+$"), "")}/store-catalog'))
+  static PublicStoreCatalog? get cachedCatalog => _cachedCatalog;
+
+  Future<PublicStoreCatalog> load({bool forceRefresh = false}) async {
+    if (!_hasCustomClient &&
+        !forceRefresh &&
+        _cachedCatalog != null &&
+        _cachedAt != null &&
+        DateTime.now().difference(_cachedAt!) < const Duration(minutes: 5)) {
+      unawaited(_fetchAndCache());
+      return _cachedCatalog!;
+    }
+    return _fetchAndCache();
+  }
+
+  Future<PublicStoreCatalog> _fetchAndCache() async {
+    final response = await _client
+        .get(Uri.parse('${_base.replaceFirst(RegExp(r"/+$"), "")}/store-catalog'))
         .timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
       throw StateError('store_catalog_unavailable');
     }
     final decoded = jsonDecode(response.body);
-    if (decoded is! Map || decoded['ok'] != true ||
+    if (decoded is! Map ||
+        decoded['ok'] != true ||
         decoded['purchasingEnabled'] is! bool ||
-        decoded['items'] is! List || decoded['categories'] is! Map) {
+        decoded['items'] is! List ||
+        decoded['categories'] is! Map) {
       throw const FormatException('invalid_public_store_catalog');
     }
     final items = (decoded['items'] as List)
         .whereType<Map>()
-        .map((value) => PublicStoreItem.fromJson(
-            Map<String, dynamic>.from(value)))
+        .map((value) =>
+            PublicStoreItem.fromJson(Map<String, dynamic>.from(value)))
         .toList(growable: false);
     if (items.length > 100) {
       throw const FormatException('invalid_public_store_catalog');
@@ -89,8 +116,16 @@ class PublicStoreCatalogService {
     final categories = (decoded['categories'] as Map).map(
       (key, value) => MapEntry(key.toString(), value.toString()),
     );
-    return PublicStoreCatalog(items: items, categories: categories,
-      purchasingEnabled: decoded['purchasingEnabled'] as bool);
+    final catalog = PublicStoreCatalog(
+      items: items,
+      categories: categories,
+      purchasingEnabled: decoded['purchasingEnabled'] as bool,
+    );
+    if (!_hasCustomClient) {
+      _cachedCatalog = catalog;
+      _cachedAt = DateTime.now();
+    }
+    return catalog;
   }
 
   void close() => _client.close();
