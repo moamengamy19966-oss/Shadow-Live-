@@ -449,52 +449,7 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
     return null;
   }
 
-    Widget _giftImage(GiftCatalogItem gift, {double fallbackSize = 40}) {
-    final fallback = Icon(
-      Icons.card_giftcard_rounded,
-      size: fallbackSize * 0.85,
-      color: const Color(0xFFFFD54A),
-    );
-
-    Widget buildBundledFallback() {
-      final candidates = <String>[
-        if (gift.localPlaceholder.trim().isNotEmpty &&
-            !gift.localPlaceholder.endsWith('gift_placeholder.webp'))
-          gift.localPlaceholder.trim(),
-        'assets/images/gifts/gift_${gift.id}_icon.webp',
-        'assets/images/gifts/gift_${gift.id}.webp',
-        if (gift.localPlaceholder.trim().isNotEmpty)
-          gift.localPlaceholder.trim(),
-      ];
-
-      Widget tryAsset(int index) {
-        if (index >= candidates.length) return fallback;
-        return Image.asset(
-          candidates[index],
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => tryAsset(index + 1),
-        );
-      }
-
-      return tryAsset(0);
-    }
-
-    return FutureBuilder<Uri?>(
-      future: ShadowAssetRegistry.remoteUrl(gift.assetKey),
-      builder: (_, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return buildBundledFallback();
-        }
-        final url = snapshot.data;
-        if (url == null) return buildBundledFallback();
-        return Image.network(
-          url.toString(),
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => buildBundledFallback(),
-        );
-      },
-    );
-  }
+  
   
   Future<void> _warmUpGiftUrls(List<GiftCatalogItem> catalog) async {
     final keys = <String>{
