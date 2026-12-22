@@ -261,7 +261,6 @@ class _RoomListScreenState extends State<RoomListScreen> {
       if (mounted) setState(() => _libraryLoading = false);
     }
   }
-  }
 
   Future<void> _toggleRoomFavorite(DiscoveryRoom room) async {
     final user = FirebaseAuth.instance.currentUser;
