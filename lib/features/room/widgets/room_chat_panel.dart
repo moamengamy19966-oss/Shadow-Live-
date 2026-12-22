@@ -1366,16 +1366,27 @@ class _RoomChatFeedState extends State<RoomChatFeed> {
     );
   }
 
+  List<RoomChatMessage> _cachedMessages = const <RoomChatMessage>[];
+  int _lastRawCount = -1;
+  String _lastTopId = '';
+
   @override
   Widget build(BuildContext context) {
     if (widget.roomId.trim().isEmpty) return const SizedBox.shrink();
     return AnimatedBuilder(
       animation: _session,
       builder: (context, _) {
-        final messages = _session.roomChatMessages
-            .map(RoomChatMessage.fromMap)
-            .where((message) => message.systemKind != 'room_join')
-            .toList(growable: false);
+        final raw = _session.roomChatMessages;
+        final topId = raw.isNotEmpty ? (raw.first['id'] ?? '').toString() : '';
+        if (raw.length != _lastRawCount || topId != _lastTopId) {
+          _lastRawCount = raw.length;
+          _lastTopId = topId;
+          _cachedMessages = raw
+              .map(RoomChatMessage.fromMap)
+              .where((message) => message.systemKind != 'room_join')
+              .toList(growable: false);
+        }
+        final messages = _cachedMessages;
         if (messages.isNotEmpty) {
           final latest = messages.first;
           if (!_effectSoundInitialized) {
@@ -1513,13 +1524,20 @@ class _RoomChatComposerState extends State<RoomChatComposer> {
     super.dispose();
   }
 
-  Future<void> _send() async {
+    Future<void> _send() async {
     final text = _controller.text.trim();
-    if (text.isEmpty || _sending || !_canSend) return;
-    setState(() => _sending = true);
+    if (text.isEmpty || !_canSend) return;
+
+    final reply = _replyingTo;
+    final mentionUid = _mentionUid;
+    final emojiId = _animatedEmojiId;
+
+    _controller.clear();
+    _animatedEmojiId = null;
+    _session.clearRoomChatComposerIntent();
+    _focusNode.requestFocus();
+
     try {
-      final reply = _replyingTo;
-      final mentionUid = _mentionUid;
       await _service.sendMessage(
         roomId: widget.roomId,
         text: text,
@@ -1528,13 +1546,8 @@ class _RoomChatComposerState extends State<RoomChatComposer> {
         replySenderUid: reply?.senderUid,
         mentionUids:
             mentionUid == null ? const [] : <String>[mentionUid],
-        animatedEmojiId: _animatedEmojiId,
+        animatedEmojiId: emojiId,
       );
-      if (!mounted) return;
-      _controller.clear();
-      _animatedEmojiId = null;
-      _session.clearRoomChatComposerIntent();
-      _focusNode.requestFocus();
     } on StateError catch (error) {
       if (!mounted) return;
       final code = error.message.toString();
@@ -1556,16 +1569,14 @@ class _RoomChatComposerState extends State<RoomChatComposer> {
                               ? 'يتعذّر التحقق من صلاحية الكتابة حاليًا. حاول مجددًا.'
                           : code == 'content_blocked'
                               ? 'الرسالة تحتوي على كلمات غير مسموح بإرسالها.'
-                              : code == 'room_chat_filter_unavailable'
-                                  ? 'تعذر التحقق من الرسالة الآن. حاول مرة ثانية.'
+                          : code == 'room_chat_filter_unavailable'
+                              ? 'تعذر التحقق من الرسالة الآن. حاول مرة ثانية.'
                           : RegExp(r'^[a-z][a-z0-9_]{1,39}$').hasMatch(code)
                               ? 'تعذر الإرسال. رمز السبب: $code'
                               : 'تعذر إرسال الرسالة حاليًا.';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
-    } finally {
-      if (mounted) setState(() => _sending = false);
     }
   }
 
