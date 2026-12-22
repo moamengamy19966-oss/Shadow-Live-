@@ -84,6 +84,8 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
   String _sendFingerprint(GiftCatalogItem gift, int quantity, bool bag) =>
       [gift.id, quantity.toString(), bag.toString(),
        widget.giftContext, widget.comboContextKey].join('|');
+  static final Map<String, String> _resolvedUrlCache = <String, String>{};
+  Future<void> _sendQueue = Future<void>.value();
 
 
 
@@ -267,6 +269,7 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
         forceRefresh: forceRefresh,
       );
       if (!mounted) return;
+            unawaited(_warmUpGiftUrls(catalog));
       if (forceRefresh) {
         // Also discard old per-key published image URLs. Publishing an asset
         // does not change its stable assetKey.
@@ -492,12 +495,87 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
       },
     );
   }
+  
+  Future<void> _warmUpGiftUrls(List<GiftCatalogItem> catalog) async {
+    final keys = <String>{
+      for (final g in catalog) g.assetKey,
+      for (final c in GiftCatalogService.categoryOrder)
+        if (GiftCatalogService.categoryImageKey(c).isNotEmpty)
+          GiftCatalogService.categoryImageKey(c),
+    };
+    await Future.wait(keys.map((key) async {
+      if (key.isEmpty || _resolvedUrlCache.containsKey(key)) return;
+      try {
+        final uri = await ShadowAssetRegistry.remoteUrl(key);
+        if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+          _resolvedUrlCache[key] = uri.toString();
+        }
+      } catch (_) {}
+    }));
+    if (mounted) setState(() {});
+  }
 
+  Widget _giftImage(GiftCatalogItem gift, {double fallbackSize = 40}) {
+    final fallback = Icon(
+      Icons.card_giftcard_rounded,
+      size: fallbackSize * 0.85,
+      color: const Color(0xFFFFD54A),
+    );
+
+    Widget buildBundledFallback() {
+      final candidates = <String>[
+        if (gift.localPlaceholder.trim().isNotEmpty &&
+            !gift.localPlaceholder.endsWith('gift_placeholder.webp'))
+          gift.localPlaceholder.trim(),
+        'assets/images/gifts/gift_${gift.id}_icon.webp',
+        'assets/images/gifts/gift_${gift.id}.webp',
+        if (gift.localPlaceholder.trim().isNotEmpty)
+          gift.localPlaceholder.trim(),
+      ];
+
+      Widget tryAsset(int index) {
+        if (index >= candidates.length) return fallback;
+        return Image.asset(
+          candidates[index],
+          fit: BoxFit.contain,
+          cacheWidth: 120,
+          errorBuilder: (_, __, ___) => tryAsset(index + 1),
+        );
+      }
+
+      return tryAsset(0);
+    }
+
+    final cachedUrl = _resolvedUrlCache[gift.assetKey];
+    if (cachedUrl != null && cachedUrl.isNotEmpty) {
+      return Image.network(
+        cachedUrl,
+        fit: BoxFit.contain,
+        cacheWidth: 120,
+        errorBuilder: (_, __, ___) => buildBundledFallback(),
+      );
+    }
+
+    return FutureBuilder<Uri?>(
+      future: ShadowAssetRegistry.remoteUrl(gift.assetKey),
+      builder: (_, snapshot) {
+        final url = snapshot.data;
+        if (url == null) return buildBundledFallback();
+        final urlStr = url.toString();
+        _resolvedUrlCache[gift.assetKey] = urlStr;
+        return Image.network(
+          urlStr,
+          fit: BoxFit.contain,
+          cacheWidth: 120,
+          errorBuilder: (_, __, ___) => buildBundledFallback(),
+        );
+      },
+    );
+  }
 
   Future<void> _send() async {
     final gift = _selected;
-    if (gift == null || !widget.canSend || _sending ||
-        _lockedGiftLabel(gift) != null) return;
+    if (gift == null || !widget.canSend || _lockedGiftLabel(gift) != null) return;
     final operationFingerprint =
         _sendFingerprint(gift, _quantity, _category == 'bag');
     if (_uncertainSendFingerprint != null &&
@@ -514,142 +592,101 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
       });
       return;
     }
-    setState(() => _sending = true);
-    _comboCountdown.stop();
+
     final useGiftBag = _category == 'bag';
     final recipientsAtSend = widget.comboContextKey;
     final quantityAtSend = _quantity;
     final categoryAtSend = _category;
-    GiftPickerSendResult? confirmed;
-    // Only the network send belongs to this failure handler. A local UI
-    // update must never turn a confirmed server gift into a "send failed".
-    try {
-      confirmed = await widget.onSend(gift, _quantity, useGiftBag);
-    } on StateError catch (error) {
-      if (!mounted) return;
-      final failureCode = error.message.toString().trim();
-      if (const <String>{
-        'gift_confirmation_pending',
-        'gift_connection_timeout',
-        'gift_network_unavailable',
-        'server_failed',
-        'transaction_failed',
-      }.contains(failureCode)) {
-        setState(() => _uncertainSendFingerprint = operationFingerprint);
-      }
-      final safeCode = RegExp(r'^[A-Za-z0-9_-]{1,40}$').hasMatch(failureCode)
-          ? failureCode
-          : '';
-      final message = switch (failureCode) {
-        'insufficient_balance' => 'رصيد العملات غير كافٍ.',
-        'gift_inactive' => 'انتهى موعد الهدية أو لم تعد متاحة هنا.',
-        'receiver_not_in_room' => 'أحد المستلمين غادر الغرفة.',
-        'recipient_not_in_room' => 'أحد المستلمين غادر الغرفة.',
-        'sender_not_in_room' => 'تعذر تأكيد وجودك داخل الغرفة.',
-        'room_gift_recipient_limit' => 'عدد المستلمين أكبر من الحد الآمن للإرسال الجماعي.',
-        'room_gift_write_limit' => 'تعذر إتمام الإرسال الجماعي بهذه المجموعة دفعة واحدة.',
-        'recipient_required' => 'اختر مستلماً واحداً على الأقل.',
-        'gift_recipients_changed' => 'تغيّر المستلمون أثناء تجهيز الإرسال. تأكد من الاختيار ثم حاول مجددًا.',
-        'room_presence_unavailable' => 'تعذر تأكيد الموجودين في الغرفة حالياً.',
-        'relationship_gift_not_eligible' => 'هذه الهدية مخصصة لعلاقة مؤهلة.',
-        'invalid_affinity_base_points' => 'إعداد نقاط هذه الهدية يحتاج مراجعة من الإدارة.',
-        'gift_inactive' => 'هذه الهدية متوقفة حالياً.',
-        'vip_gift_requires_level' => 'هذه الهدية تتطلب مستوى VIP أعلى.',
-        'wealth_gift_requires_level' => 'هذه الهدية تتطلب مستوى ثروة أعلى. حدّث الهدايا للتحقق من مستواك.',
-        'emergency_locked' => 'عمليات الهدايا متوقفة مؤقتاً.',
-        'blocked' => 'لا يمكن إرسال الهدية بسبب إعدادات الحظر.',
-        'gift_bag_insufficient' => 'الكمية الموجودة في الحقيبة لا تكفي.',
-        'invalid_receiver' => 'لا يمكن إرسال الهدية لهذا الحساب.',
-        'sender_not_found' =>
-          'تعذر العثور على حسابك في النظام. أعد تسجيل الدخول ثم حاول مجدداً.',
-        'receiver_not_found' =>
-          'حساب المستلم لم يعد متاحاً.',
-        'diary_not_found' =>
-          'هذه اليومية لم تعد موجودة. حدّث الصفحة وحاول مجدداً.',
-        'gift_confirmation_pending' =>
-          'لم نتأكد من نتيجة الهدية. قد تكون وصلت بالفعل، تحقق من رصيدك قبل إعادة الإرسال.',
-        'gift_connection_timeout' =>
-          'انتهت مهلة التأكيد، وقد تكون الهدية وصلت. تحقق من رصيدك قبل إعادة الإرسال.',
-        'gift_network_unavailable' =>
-          'انقطع الاتصال قبل التأكيد. قد تكون الهدية وصلت؛ تحقق من الرصيد أولاً.',
-        'gift_auth_failed' =>
-          'تعذر تأكيد جلسة حسابك. أعد تسجيل الدخول ثم حاول مجددًا.',
-        'gift_account_changed' =>
-          'تغيّر الحساب أثناء الإرسال. تحقّق من سجل الهدايا والرصيد في الحساب السابق قبل أي محاولة جديدة.',
-        'not_found' || 'gift_not_found' =>
-          'هذه الهدية غير موجودة في المتجر حاليًا. اختر هدية أخرى.',
-        'room_gifts_disabled' =>
-          'هدايا هذه الغرفة متوقفة من الإعدادات.',
-        'conversation_not_found' =>
-          'المحادثة لم تعد متاحة.',
-        'invalid_diary_receiver' =>
-          'بيانات صاحب اليومية تغيرت. حدّث الصفحة قبل إرسال الهدية.',
-        'invalid_request' =>
-          'بيانات إرسال الهدية غير صالحة. حدّث الصفحة وحاول مجدداً.',
-        'unauthorized' || 'not_signed_in' || 'session_revoked' =>
-          'انتهت جلسة الدخول. سجّل الدخول من جديد.',
-        'server_failed' || 'transaction_failed' =>
-          'تعذر إتمام عملية الهدية على الخادم. حاول مرة ثانية.',
-        _ => safeCode.isNotEmpty
-            ? 'تعذر إرسال الهدية. رمز السبب: $safeCode'
-            : 'تعذر إرسال الهدية من الخادم. حاول مجددًا.',
-      };
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
-    } catch (_) {
-      if (mounted) {
-        // Unknown exceptions after invoking the sender do not prove rollback.
-        // Never allow a different operation to follow immediately.
-        setState(() => _uncertainSendFingerprint = operationFingerprint);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('لم نتأكد من نتيجة الإرسال. أعد نفس العملية فقط أو راجع رصيدك.')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _sending = false);
+    final estimatedRecipients = _comboRecipientCount < 1 ? 1 : _comboRecipientCount;
+
+    if (recipientsAtSend == widget.comboContextKey &&
+        _selected?.id == gift.id &&
+        _quantity == quantityAtSend &&
+        _category == categoryAtSend) {
+      _restartCombo(gift, useGiftBag, estimatedRecipients);
     }
 
-    // A failed/unknown send cannot continue a combo. Keep the original
-    // explicit post-network success guard used by the gift safety tests.
-    if (confirmed == null && mounted) setState(() => _clearCombo());
-    if (confirmed == null || !mounted) return;
-    _uncertainSendFingerprint = null;
-    try {
+    final previousBalance = _balanceCoins;
+    if (!useGiftBag && _balanceCoins != null) {
+      final estCost = gift.priceCoins * quantityAtSend * estimatedRecipients;
+      if (_balanceCoins! >= estCost) {
+        setState(() => _balanceCoins = _balanceCoins! - estCost);
+      }
+    }
+
+    _sendQueue = _sendQueue.then((_) async {
+      GiftPickerSendResult? confirmed;
+      try {
+        confirmed = await widget.onSend(gift, quantityAtSend, useGiftBag);
+      } on StateError catch (error) {
+        if (!mounted) return;
+        if (previousBalance != null && !useGiftBag) {
+          setState(() => _balanceCoins = previousBalance);
+        }
+        final failureCode = error.message.toString().trim();
+        if (const <String>{
+          'gift_confirmation_pending',
+          'gift_connection_timeout',
+          'gift_network_unavailable',
+          'server_failed',
+          'transaction_failed',
+        }.contains(failureCode)) {
+          setState(() => _uncertainSendFingerprint = operationFingerprint);
+        }
+        final message = switch (failureCode) {
+          'insufficient_balance' => 'رصيد العملات غير كافٍ.',
+          'gift_inactive' => 'انتهى موعد الهدية أو لم تعد متاحة هنا.',
+          'receiver_not_in_room' || 'recipient_not_in_room' => 'أحد المستلمين غادر الغرفة.',
+          'recipient_required' => 'اختر مستلماً واحداً على الأقل.',
+          'relationship_gift_not_eligible' => 'هذه الهدية مخصصة لعلاقة مؤهلة.',
+          'vip_gift_requires_level' => 'هذه الهدية تتطلب مستوى VIP أعلى.',
+          'wealth_gift_requires_level' => 'هذه الهدية تتطلب مستوى ثروة أعلى.',
+          'gift_bag_insufficient' => 'الكمية الموجودة في الحقيبة لا تكفي.',
+          _ => 'تعذر إرسال الهدية ($failureCode).',
+        };
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      } catch (_) {
+        if (mounted) {
+          if (previousBalance != null && !useGiftBag) {
+            setState(() => _balanceCoins = previousBalance);
+          }
+          setState(() => _uncertainSendFingerprint = operationFingerprint);
+        }
+      }
+
+      if (confirmed == null && mounted) {
+        setState(() => _clearCombo());
+        return;
+      }
+      if (confirmed == null || !mounted) return;
+
+      _uncertainSendFingerprint = null;
       final result = confirmed;
       if (result.balanceCoins != null) {
         GiftCatalogService.updateCachedBalance(result.balanceCoins!);
-        _balanceCoins = result.balanceCoins;
+        setState(() => _balanceCoins = result.balanceCoins);
       }
       _applyWealthDelta(result.wealthDeltaCoins);
       if (useGiftBag) {
         final remaining = result.bagQuantityRemaining ??
-            ((_bagQuantities[gift.id] ?? 0) - _quantity).clamp(0, 1 << 31).toInt();
+            ((_bagQuantities[gift.id] ?? 0) - quantityAtSend).clamp(0, 1 << 31).toInt();
         GiftCatalogService.updateCachedBagQuantity(gift.id, remaining);
-        _bagQuantities = GiftCatalogService.cachedBagQuantities;
-        if (remaining <= 0) {
-          _selected = null;
-        }
+        setState(() {
+          _bagQuantities = GiftCatalogService.cachedBagQuantities;
+          if (remaining <= 0) _selected = null;
+        });
       }
-    } catch (_) {
-      // The backend already confirmed sending. Any local balance/level/bag
-      // display issue is non-financial and must not be presented as a failed gift.
-    }
-    if (!mounted) return;
-    if (recipientsAtSend == widget.comboContextKey &&
-        _selected?.id == gift.id && _quantity == quantityAtSend &&
-        _category == categoryAtSend) {
-      _restartCombo(gift, useGiftBag, confirmed.recipientCount);
-    } else {
-      setState(() => _clearCombo());
-    }
-    final message = confirmed.message.trim();
-    if (message.isNotEmpty) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(message)),
-      );
-    }
+      if (result.message.trim().isNotEmpty && mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(result.message.trim())),
+        );
+      }
+    });
   }
+
+      }
 
   Widget _wealthStrip() {
     final wealth = _wealth;
