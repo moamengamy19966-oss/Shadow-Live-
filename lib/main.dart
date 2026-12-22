@@ -101,12 +101,14 @@ Future<void> main() async {
       ),
     );
   };
-  await Firebase.initializeApp();
+    await Firebase.initializeApp();
+  FirebaseFirestore.instance.settings = const Settings(
+    persistenceEnabled: true,
+    cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+  );
+  PaintingBinding.instance.imageCache.maximumSize = 500;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 250 << 20;
   } catch (_) {}
-  try {
-    await FirebaseAuth.instance.setLanguageCode('ar');
-  } catch (_) {}
-
 
   const e2eTest = bool.fromEnvironment('E2E_TEST');
   const e2eRoomTest = bool.fromEnvironment('E2E_ROOM_TEST');
