@@ -21,10 +21,16 @@ class _MyItemsScreenState extends State<MyItemsScreen>
   final RewardInventoryService _service = RewardInventoryService();
   late final TabController _tabs;
   Timer? _clock;
-  bool _loading = true;
+
+  static String? _cachedUid;
+  static List<MyItemReward> _cachedItems = const <MyItemReward>[];
+
+  late bool _loading =
+      _cachedUid == null || _cachedUid != FirebaseAuth.instance.currentUser?.uid;
   String? _error;
   String? _changingDocId;
-  List<MyItemReward> _items = const [];
+  late List<MyItemReward> _items =
+      _loading ? const <MyItemReward>[] : _cachedItems;
 
   static const _sections = <String>[
     'frame',
@@ -69,7 +75,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       vsync: this,
       initialIndex: initialIndex < 0 ? 0 : initialIndex,
     );
-    _load();
+    _load(silent: !_loading);
     _clock = Timer.periodic(
       const Duration(seconds: 30),
       (_) {
@@ -86,30 +92,38 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
-      await ShadowAssetRegistry.preloadAll();
-      final items = await _service.load();
+      final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      final results = await Future.wait<dynamic>([
+        ShadowAssetRegistry.preloadAll(),
+        _service.load(),
+        if (uid.isNotEmpty)
+          FirebaseFirestore.instance.collection('users').doc(uid).get()
+        else
+          Future<DocumentSnapshot<Map<String, dynamic>>?>.value(null),
+        if (uid.isNotEmpty)
+          FirebaseFirestore.instance.collection('public_profiles').doc(uid).get()
+        else
+          Future<DocumentSnapshot<Map<String, dynamic>>?>.value(null),
+      ]);
+
+      final items = results[1] as List<MyItemReward>;
       final vipItems = <MyItemReward>[];
       try {
-        final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
         int lvl = 0;
         int vipEndsAtMs = 0;
         if (uid.isNotEmpty) {
-          final uDoc = await FirebaseFirestore.instance
-              .collection('users')
-              .doc(uid)
-              .get();
-          final pDoc = await FirebaseFirestore.instance
-              .collection('public_profiles')
-              .doc(uid)
-              .get();
-          final uData = uDoc.data() ?? const <String, dynamic>{};
-          final pData = pDoc.data() ?? const <String, dynamic>{};
+          final uDoc = results[2] as DocumentSnapshot<Map<String, dynamic>>?;
+          final pDoc = results[3] as DocumentSnapshot<Map<String, dynamic>>?;
+          final uData = uDoc?.data() ?? const <String, dynamic>{};
+          final pData = pDoc?.data() ?? const <String, dynamic>{};
           lvl = ((uData['vipLevel'] ?? pData['vipLevel'] ?? 0) as num).toInt();
           vipEndsAtMs =
               ((uData['vipExpiresAtMs'] ?? pData['vipExpiresAtMs'] ?? 0) as num)
@@ -184,16 +198,23 @@ class _MyItemsScreenState extends State<MyItemsScreen>
         ...vipItems.where((v) => !existingKeys.contains(v.assetKey)),
         ...items,
       ];
+      if (uid.isNotEmpty) {
+        _cachedUid = uid;
+        _cachedItems = merged;
+      }
       setState(() {
         _items = merged;
         _loading = false;
+        _error = null;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _loading = false;
-      });
+      if (!silent) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -278,28 +299,55 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     return 'متبقي $shownMinutes دقيقة';
   }
 
-    Future<void> _saveEquippedFields(String uid, Map<String, dynamic> data) async {
+  Future<void> _saveEquippedFields(String uid, Map<String, dynamic> data) async {
     if (uid.isEmpty || data.isEmpty) return;
-    try {
-      await FirebaseFirestore.instance
+    await Future.wait([
+      FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
-          .set(data, SetOptions(merge: true));
-    } catch (_) {}
-    try {
-      await FirebaseFirestore.instance
+          .set(data, SetOptions(merge: true))
+          .catchError((_) {}),
+      FirebaseFirestore.instance
           .collection('public_profiles')
           .doc(uid)
-          .set(data, SetOptions(merge: true));
-    } catch (_) {}
+          .set(data, SetOptions(merge: true))
+          .catchError((_) {}),
+    ]);
+  }
+
+  void _applyLocalActiveState(MyItemReward item, bool nextActive) {
+    final updated = _items
+        .map(
+          (e) => e.type != item.type
+              ? e
+              : MyItemReward(
+                  docId: e.docId,
+                  rewardId: e.rewardId,
+                  type: e.type,
+                  nameAr: e.nameAr,
+                  assetKey: e.assetKey,
+                  imageUrl: e.imageUrl,
+                  permanent: e.permanent,
+                  expiresAtMs: e.expiresAtMs,
+                  expired: e.expired,
+                  active: e.docId == item.docId ? nextActive : false,
+                ),
+        )
+        .toList(growable: false);
+    _cachedItems = updated;
+    setState(() => _items = updated);
   }
 
   Future<void> _toggle(MyItemReward item) async {
     if (_changingDocId != null || item.expired) return;
+    final nextActive = !item.active;
+    final previousItems = _items;
+
+    _applyLocalActiveState(item, nextActive);
     setState(() => _changingDocId = item.docId);
+
     try {
       if (item.docId.startsWith('vip_')) {
-        final nextActive = !item.active;
         final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
         final field = item.type == 'frame'
             ? 'equippedFrameKey'
@@ -313,29 +361,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
           field: val,
           if (item.type == 'frame') 'activeProfileFrameAssetKey': val,
         });
-        if (!mounted) return;
-        setState(() {
-          _items = _items
-              .map(
-                (e) => e.type != item.type
-                    ? e
-                    : MyItemReward(
-                        docId: e.docId,
-                        rewardId: e.rewardId,
-                        type: e.type,
-                        nameAr: e.nameAr,
-                        assetKey: e.assetKey,
-                        imageUrl: e.imageUrl,
-                        permanent: e.permanent,
-                        expiresAtMs: e.expiresAtMs,
-                        expired: e.expired,
-                        active: e.docId == item.docId ? nextActive : false,
-                      ),
-              )
-              .toList(growable: false);
-        });
       } else {
-        final nextActive = !item.active;
         await _service.setActive(item, active: nextActive);
         final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
         final t = item.type.toLowerCase();
@@ -369,13 +395,13 @@ class _MyItemsScreenState extends State<MyItemsScreen>
           final val = nextActive ? item.assetKey : '';
           await _saveEquippedFields(uid, {field: val});
         }
-        await _load();
+        unawaited(_load(silent: true));
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            item.active
+            !nextActive
                 ? 'تم إلغاء استخدام ${_title(item)}'
                 : 'تم تفعيل ${_title(item)}',
           ),
@@ -383,6 +409,8 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       );
     } catch (e) {
       if (!mounted) return;
+      _cachedItems = previousItems;
+      setState(() => _items = previousItems);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تعذر تغيير الحالة: $e')),
       );
@@ -578,7 +606,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
           ),
           actions: [
             IconButton(
-              onPressed: _loading ? null : _load,
+              onPressed: _loading ? null : () => _load(),
               icon: const Icon(Icons.refresh_rounded),
             ),
           ],
@@ -613,7 +641,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
                           ),
                           const SizedBox(height: 12),
                           FilledButton(
-                            onPressed: _load,
+                            onPressed: () => _load(),
                             child: const Text('إعادة المحاولة'),
                           ),
                         ],
@@ -623,8 +651,8 @@ class _MyItemsScreenState extends State<MyItemsScreen>
                 : TabBarView(
                     controller: _tabs,
                     children: _sections.map(_tabBody).toList(),
-                ),
-              ),
-            );
-         }
-       }
+                  ),
+      ),
+    );
+  }
+}
