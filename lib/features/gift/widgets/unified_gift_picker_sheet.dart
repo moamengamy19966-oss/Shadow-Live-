@@ -639,7 +639,6 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
         );
       }
     });
-  }
 
       }
 
