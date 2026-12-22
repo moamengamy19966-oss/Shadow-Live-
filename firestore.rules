@@ -466,12 +466,8 @@ service cloud.firestore {
       allow read, create, update, delete: if false;
     }
 
-    match /gift_transactions/{transactionId} {
-      allow read: if signedIn()
-        && (resource.data.senderId == request.auth.uid
-          || resource.data.receiverId == request.auth.uid
-          || isOwner()
-          || hasCapability('manageEconomy'));
+        match /gift_transactions/{transactionId} {
+      allow read: if signedIn();
       allow create, update, delete: if false;
     }
 
@@ -709,9 +705,9 @@ service cloud.firestore {
           'profileAvatarAnimationUrl','profileAvatarAnimationObjectId',
           'activeProfileFrameRewardId','activeProfileFrameAssetKey','activeProfileFrameImageUrl',
           'activeProfileFrameExpiresAtMs','activeProfileFramePermanent','profileFrameUpdatedAt',
-          'activeFancyId','fancyIdAssignmentId','fancyIdExpiresAt',
-          'coverImageUrl','coverImageObjectId','bio','location','moodEmoji','moodText','interests','vipLevel','effectiveVipLevel','vipExpiresAt','badges','isOnline','createdAt','updatedAt'
-        ]);
+          'activeFancyId','fancyIdAssignmentId','fancyIdExpiresAt',effectiveVipLevel','vipExpiresAt','badges','isOnline','createdAt','updatedAt'
+         'coverImageUrl','coverImageObjectId','bio','gender','location','moodEmoji','moodText','interests','vipLevel','effectiveVipLevel','vipExpiresAt','badges','isOnline','createdAt','updatedAt'
+
       allow delete: if false;
     }
 
@@ -862,12 +858,16 @@ service cloud.firestore {
 
     // Relationships / CP are server-authoritative. Clients use the bounded
     // Cloudflare relationship API; no direct scans, listeners, or writes.
-    match /relationship_requests/{requestId} {
-      allow read, create, update, delete: if false;
+        match /relationship_requests/{requestId} {
+      allow read: if signedIn()
+        && (resource.data.senderId == request.auth.uid
+          || resource.data.receiverId == request.auth.uid);
+      allow create, update, delete: if false;
     }
 
     match /relationships/{relationshipId} {
-      allow read, create, update, delete: if false;
+      allow read: if signedIn();
+      allow create, update, delete: if false;
     }
 
     match /relationship_slots/{slotId} {
@@ -879,7 +879,8 @@ service cloud.firestore {
     }
 
     match /relationship_active_pairs/{pairId} {
-      allow read, create, update, delete: if false;
+      allow read: if signedIn();
+      allow create, update, delete: if false;
     }
 
     match /relationship_operations/{operationId} {
