@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../profile/widgets/profile_avatar_with_frame.dart';
 
@@ -49,6 +50,80 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
   bool _autoPlaying = false;
   int? _autoBetAmount;
   bool _minimized = false;
+    ({String id, String title, String subtitle, String url, Color accent})? _selectedWebGame;
+  WebViewController? _webController;
+  bool _webLoading = false;
+
+  static const _webGames = <({
+    String id,
+    String title,
+    String subtitle,
+    String url,
+    Color accent,
+  })>[
+    (
+      id: 'ludo',
+      title: 'لودو كلاسيك (Ludo)',
+      subtitle: 'لعبة جماعية ممتعة داخل الروم',
+      url: 'https://' 'famobi.com',
+      accent: Color(0xFFFFC84A),
+    ),
+    (
+      id: 'domino',
+      title: 'دومينو (Domino)',
+      subtitle: 'تحدي الدومينو السريع',
+      url: 'https://' 'famobi.com',
+      accent: Color(0xFF49D7FF),
+    ),
+    (
+      id: 'rps',
+      title: 'حجر ورقة مقص',
+      subtitle: 'جولات سريعة وممتعة',
+      url: 'https://' 'famobi.com',
+      accent: Color(0xFFB96CFF),
+    ),
+    (
+      id: 'wheel',
+      title: 'عجلة الحظ والجوائز',
+      subtitle: 'أدر العجلة واكتشف حظك',
+      url: 'https://' 'famobi.com',
+      accent: Color(0xFFFF5E8E),
+    ),
+    (
+      id: 'race',
+      title: 'سباق السيارات السريع',
+      subtitle: 'سباق وتحدي السرعة',
+      url: 'https://' 'famobi.com',
+      accent: Color(0xFF3CE896),
+    ),
+  ];
+
+  void _openWebGame(
+    ({String id, String title, String subtitle, String url, Color accent}) game,
+  ) {
+    final controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(const Color(0xFF080A12))
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageStarted: (_) {
+            if (mounted) setState(() => _webLoading = true);
+          },
+          onPageFinished: (_) {
+            if (mounted) setState(() => _webLoading = false);
+          },
+        ),
+      )
+      ..loadRequest(Uri.parse(game.url));
+
+    setState(() {
+      _selected = null;
+      _selectedWebGame = game;
+      _webController = controller;
+      _webLoading = true;
+      _maximized = true;
+    });
+  }
   bool _maximized = false;
   String? _error;
   int _betIndex = 0;
