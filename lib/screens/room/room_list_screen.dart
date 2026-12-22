@@ -48,8 +48,13 @@ class _RoomListScreenState extends State<RoomListScreen> {
   final DiscoveryService _service = DiscoveryService();
   final RoomActionService _roomActions = RoomActionService();
 
-  List<DiscoveryRoom> _rooms = const [];
-  bool _loading = true;
+  static List<DiscoveryRoom> _cachedRooms = const [];
+  static String? _cachedLibraryUid;
+  static List<DiscoveryRoom> _cachedFavoriteRooms = const [];
+  static List<DiscoveryRoom> _cachedHistoryRooms = const [];
+
+  late List<DiscoveryRoom> _rooms = _cachedRooms;
+  late bool _loading = _cachedRooms.isEmpty;
   bool _openingPersonalRoom = false;
   bool _managedRoomsSheetOpen = false;
   String? _error;
@@ -57,11 +62,15 @@ class _RoomListScreenState extends State<RoomListScreen> {
   String _viewMode = 'all';
   bool _libraryLoading = false;
   bool _libraryError = false;
-  bool _libraryLoaded = false;
-  String? _libraryUid;
+  late bool _libraryLoaded =
+      _cachedLibraryUid != null &&
+      _cachedLibraryUid == FirebaseAuth.instance.currentUser?.uid;
+  late String? _libraryUid = _libraryLoaded ? _cachedLibraryUid : null;
   final Set<String> _savingFavoriteIds = <String>{};
-  List<DiscoveryRoom> _favoriteRooms = const [];
-  List<DiscoveryRoom> _historyRooms = const [];
+  late List<DiscoveryRoom> _favoriteRooms =
+      _libraryLoaded ? _cachedFavoriteRooms : const [];
+  late List<DiscoveryRoom> _historyRooms =
+      _libraryLoaded ? _cachedHistoryRooms : const [];
 
   static const _card = Color(0xFF111321);
   static const _purple = Color(0xFF8A3DFF);
@@ -70,15 +79,15 @@ class _RoomListScreenState extends State<RoomListScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
-    // One bounded library read per signed-in screen, reused by both tabs
-    // and the favorite action. No per-card reads or realtime listeners.
+    _load(silent: _rooms.isNotEmpty);
     final user = FirebaseAuth.instance.currentUser;
-    if (user != null && !user.isAnonymous) _loadRoomLibrary();
+    if (user != null && !user.isAnonymous) {
+      _loadRoomLibrary(silent: _libraryLoaded && _libraryUid == user.uid);
+    }
   }
 
-  Future<void> _load({bool forceRefresh = false}) async {
-    if (mounted) {
+  Future<void> _load({bool forceRefresh = false, bool silent = false}) async {
+    if (mounted && !silent) {
       setState(() {
         _loading = true;
         _error = null;
@@ -89,17 +98,18 @@ class _RoomListScreenState extends State<RoomListScreen> {
       final rooms = [
         ...await _service.loadRooms(forceRefresh: forceRefresh),
       ]..sort(comparePublicDiscoveryRooms);
+      _cachedRooms = rooms;
       if (mounted) {
         setState(() {
           _rooms = rooms;
+          _error = null;
           if (_viewMode == 'all') _resetUnavailableCustomFilter(rooms);
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && !silent) {
         setState(() {
           _error = 'تعذر تحميل الغرف حالياً';
-          // A failed refresh invalidates previously verified live counts.
           _rooms = [
             for (final room in _rooms) roomWithVerifiedPresence(room, null),
           ];
@@ -193,14 +203,19 @@ class _RoomListScreenState extends State<RoomListScreen> {
         .toList(growable: false);
   }
 
-  Future<void> _loadRoomLibrary({bool forceRefresh = false}) async {
+    Future<void> _loadRoomLibrary({
+    bool forceRefresh = false,
+    bool silent = false,
+  }) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.isAnonymous || _libraryLoading) return;
     if (!forceRefresh && _libraryLoaded && _libraryUid == user.uid) return;
-    setState(() {
-      _libraryLoading = true;
-      _libraryError = false;
-    });
+    if (!silent) {
+      setState(() {
+        _libraryLoading = true;
+        _libraryError = false;
+      });
+    }
     try {
       final library = await _roomActions.loadRoomLibrary();
 
@@ -221,6 +236,9 @@ class _RoomListScreenState extends State<RoomListScreen> {
               .where((room) => (room['roomId'] ?? '').toString().isNotEmpty)
               .map(parse)
               .toList(growable: false);
+          _cachedLibraryUid = user.uid;
+          _cachedFavoriteRooms = _favoriteRooms;
+          _cachedHistoryRooms = _historyRooms;
           if (_viewMode == 'favorites') {
             _resetUnavailableCustomFilter(_favoriteRooms);
           } else if (_viewMode == 'history') {
@@ -229,7 +247,9 @@ class _RoomListScreenState extends State<RoomListScreen> {
         });
       }
     } catch (_) {
-      if (mounted && FirebaseAuth.instance.currentUser?.uid == user.uid) {
+      if (mounted &&
+          !silent &&
+          FirebaseAuth.instance.currentUser?.uid == user.uid) {
         setState(() => _libraryError = true);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -240,6 +260,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
     } finally {
       if (mounted) setState(() => _libraryLoading = false);
     }
+  }
   }
 
   Future<void> _toggleRoomFavorite(DiscoveryRoom room) async {
@@ -272,6 +293,7 @@ class _RoomListScreenState extends State<RoomListScreen> {
           if (favorite) room,
           ..._favoriteRooms.where((entry) => entry.id != room.id),
         ];
+          _cachedFavoriteRooms = _favoriteRooms;
       });
     } catch (_) {
       if (mounted) {
@@ -738,6 +760,8 @@ class RoomListTile extends StatelessWidget {
                   ? CachedNetworkImage(
                       imageUrl: roomImageUrl,
                       fit: BoxFit.cover,
+                     memCacheWidth: 160,
+                      memCacheHeight: 160,
                       errorWidget: (_, __, ___) => const Icon(
                         Icons.mic_rounded,
                         color: Color(0xFFFFD54A),
