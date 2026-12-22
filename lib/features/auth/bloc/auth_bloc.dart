@@ -102,13 +102,13 @@ class AuthBloc extends Bloc<AuthEvent,AuthState>{
     );
   }
 
-  Future<void> _emitUser(User user, Emitter<AuthState> emit, [Map<String, dynamic> seed = const {}]) async {
+    Future<void> _emitUser(User user, Emitter<AuthState> emit, {Map<String, dynamic> seed = const {}}) async {
     await _ensureVerifiedEmailToken(user);
     final current = FirebaseAuth.instance.currentUser ?? user;
 
     // 1. الإقلاع الفوري (0ms): إذا كان المستخدم محفوظاً محلياً، افتح التطبيق فوراً
     // وقم بمزامنة السيرفر والتحقق من حالة الحساب في الخلفية بصمت!
-    final cachedUser = _storageService.getUser();
+        final cachedUser = await _storageService.getUser();
     if (cachedUser != null &&
         cachedUser['uid'] == current.uid &&
         (cachedUser['accountStatus'] ?? 'active') == 'active') {
