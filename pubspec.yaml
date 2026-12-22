@@ -36,6 +36,7 @@ dependencies:
   zego_express_engine: ^3.25.0
   record: ^7.1.2
   audioplayers: ^6.6.1
+  webview_flutter: ^4.10.0
 
 dev_dependencies:
   flutter_test:
