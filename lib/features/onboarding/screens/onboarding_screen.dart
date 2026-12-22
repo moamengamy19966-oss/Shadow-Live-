@@ -20,27 +20,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   static const _purple = Color(0xFF8A00FF);
   static const _pink = Color(0xFFFF00FF);
 
-  final List<_PageData> _pages = const [
-    _PageData(
-      image: 'assets/images/onboarding_voice.png',
-      title: 'غرف صوتية حية',
-      subtitle: 'تحدث، استمع، تعرّف على أصدقاء\nمن جميع أنحاء العالم',
-    ),
-    _PageData(
-      image: 'assets/images/onboarding_gifts.png',
-      title: 'هدايا ومكافآت',
-      subtitle: 'ادعم من تحب بالهدايا وكن جزءاً\nمن اللحظات المميزة',
-    ),
-    _PageData(
-      image: 'assets/images/onboarding_games.png',
-      title: 'ألعاب وتحديات',
-      subtitle: 'استمتع بألعاب جماعية وفعاليات\nممتعة يومياً',
-    ),
-    _PageData(
-      image: 'assets/images/onboarding_community.png',
-      title: 'مجتمعك بانتظارك',
-      subtitle: 'انضم إلى مجتمع Shadow Live\nواصنع قصتك الخاصة',
-    ),
+  final List<String> _images = const [
+    'assets/images/onboarding_voice.jpg',
+    'assets/images/onboarding_gifts.jpg',
+    'assets/images/onboarding_community.jpg',
   ];
 
   @override
@@ -69,7 +52,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _next() {
     _autoTimer?.cancel();
-    if (_current == _pages.length - 1) {
+    if (_current == _images.length - 1) {
       _finish();
       return;
     }
@@ -105,117 +88,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         children: [
           PageView.builder(
             controller: _controller,
-            itemCount: _pages.length,
+            itemCount: _images.length,
             onPageChanged: _onPageChanged,
             itemBuilder: (context, index) {
-              final page = _pages[index];
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.asset(
-                    page.image,
-                    width: double.infinity,
-                    height: double.infinity,
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
-                  ),
-
-                  // The artwork is visual only. This lower overlay deliberately
-                  // masks any legacy baked-in labels/dots in older image assets.
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: FractionallySizedBox(
-                      widthFactor: 1,
-                      heightFactor: .53,
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              Color(0x00000000),
-                              Color(0xE6080711),
-                              Color(0xFF02040B),
-                              Color(0xFF02040B),
-                            ],
-                            stops: [0, .18, .42, 1],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 120),
-                      child: Column(
-                        children: [
-                          const Spacer(flex: 7),
-                          Text(
-                            page.title,
-                            textDirection: TextDirection.rtl,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: _gold,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w900,
-                              height: 1.2,
-                              shadows: [
-                                Shadow(
-                                  color: Color(0x99000000),
-                                  blurRadius: 14,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            page.subtitle,
-                            textDirection: TextDirection.rtl,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Color(0xFFE7E7EF),
-                              fontSize: 17,
-                              height: 1.55,
-                              fontWeight: FontWeight.w500,
-                              shadows: [
-                                Shadow(
-                                  color: Color(0xCC000000),
-                                  blurRadius: 12,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: List.generate(
-                              _pages.length,
-                              (dotIndex) => AnimatedContainer(
-                                duration: const Duration(milliseconds: 250),
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 2.5),
-                                width: dotIndex == _current ? 13 : 5,
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  color: dotIndex == _current
-                                      ? _gold
-                                      : Colors.white30,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const Spacer(flex: 1),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+              return Image.asset(
+                _images[index],
+                width: double.infinity,
+                height: double.infinity,
+                fit: BoxFit.fill,
+                gaplessPlayback: true,
               );
             },
           ),
-
           SafeArea(
             child: Align(
               alignment: AlignmentDirectional.topEnd,
@@ -242,7 +126,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
           ),
-
           if (_current > 0)
             SafeArea(
               child: Align(
@@ -265,46 +148,71 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
             ),
-
           SafeArea(
             child: Align(
               alignment: Alignment.bottomCenter,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: Container(
-                  width: double.infinity,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: const LinearGradient(
-                      colors: [_purple, _pink],
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x668A00FF),
-                        blurRadius: 18,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: _next,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Center(
-                        child: Text(
-                          _current == _pages.length - 1 ? 'ابدأ الآن' : 'التالي',
-                          textDirection: TextDirection.rtl,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(
+                        _images.length,
+                        (dotIndex) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 250),
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          width: dotIndex == _current ? 16 : 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: dotIndex == _current
+                                ? _gold
+                                : Colors.white38,
+                            borderRadius: BorderRadius.circular(20),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: const LinearGradient(
+                          colors: [_purple, _pink],
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x668A00FF),
+                            blurRadius: 18,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: _next,
+                          borderRadius: BorderRadius.circular(16),
+                          child: Center(
+                            child: Text(
+                              _current == _images.length - 1
+                                  ? 'ابدأ الآن'
+                                  : 'التالي',
+                              textDirection: TextDirection.rtl,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -313,16 +221,4 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
     );
   }
-}
-
-class _PageData {
-  final String image;
-  final String title;
-  final String subtitle;
-
-  const _PageData({
-    required this.image,
-    required this.title,
-    required this.subtitle,
-  });
 }
