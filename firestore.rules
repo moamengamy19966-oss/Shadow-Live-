@@ -705,9 +705,9 @@ service cloud.firestore {
           'profileAvatarAnimationUrl','profileAvatarAnimationObjectId',
           'activeProfileFrameRewardId','activeProfileFrameAssetKey','activeProfileFrameImageUrl',
           'activeProfileFrameExpiresAtMs','activeProfileFramePermanent','profileFrameUpdatedAt',
-          'activeFancyId','fancyIdAssignmentId','fancyIdExpiresAt',effectiveVipLevel','vipExpiresAt','badges','isOnline','createdAt','updatedAt'
-         'coverImageUrl','coverImageObjectId','bio','gender','location','moodEmoji','moodText','interests','vipLevel','effectiveVipLevel','vipExpiresAt','badges','isOnline','createdAt','updatedAt'
-
+                    'activeFancyId','fancyIdAssignmentId','fancyIdExpiresAt',
+          'coverImageUrl','coverImageObjectId','bio','gender','location','moodEmoji','moodText','interests','vipLevel','effectiveVipLevel','vipExpiresAt','badges','isOnline','createdAt','updatedAt'
+        ]);
       allow delete: if false;
     }
 
