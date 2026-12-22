@@ -108,8 +108,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   ) {
     if (d['isCpCoupleGift'] == true) return true;
 
-    final relType = (d['relationshipType'] ?? '').toString().toUpperCase().trim();
-    if (relType == 'CP' && (d['relationshipId'] ?? '').toString().isNotEmpty) {
+        final relType = (d['relationshipType'] ?? d['relationType'] ?? '').toString().toUpperCase().trim();
+    if ((relType == 'CP' || relType == 'LOVER' || relType == 'LOVERS' || relType == 'COUPLE') &&
+        (d['relationshipId'] ?? '').toString().isNotEmpty) {
       return true;
     }
 
@@ -138,14 +139,20 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       }
     }
 
-    for (final colName in ['relationships', 'user_relationships', 'relations']) {
+       for (final colName in [
+      'relationships',
+      'relationship_active_pairs',
+      'user_relationships',
+      'relations',
+    ]) {
       try {
         final snap = await db.collection(colName).limit(200).get();
         for (final doc in snap.docs) {
           final d = doc.data();
-          final type = (d['type'] ?? d['relationType'] ?? '').toString().toUpperCase().trim();
+          final type = (d['type'] ?? d['relationType'] ?? d['relationshipType'] ?? d['category'] ?? '').toString().toUpperCase().trim();
           final status = (d['status'] ?? 'active').toString().toLowerCase().trim();
-          if (type != 'CP') continue;
+          final isCp = type == 'CP' || type == 'LOVER' || type == 'LOVERS' || type == 'COUPLE' || type == 'عشاق';
+          if (!isCp) continue;
           if (status == 'rejected' || status == 'ended' || status == 'cancelled' || status == 'broken') {
             continue;
           }
@@ -219,7 +226,16 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final Map<String, int> agencyTotals = {};
 
     try {
-      final txSnap = await db.collection('gift_transactions').limit(400).get();
+              QuerySnapshot<Map<String, dynamic>> txSnap;
+      try {
+        txSnap = await db
+            .collection('gift_transactions')
+            .orderBy('createdAt', descending: true)
+            .limit(400)
+            .get();
+      } catch (_) {
+        txSnap = await db.collection('gift_transactions').limit(400).get();
+      }
       for (final doc in txSnap.docs) {
         final d = doc.data();
         final ts = d['createdAt'];
