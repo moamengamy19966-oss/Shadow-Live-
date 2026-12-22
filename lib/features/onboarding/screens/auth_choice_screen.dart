@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/assets/shadow_asset_registry.dart';
 import '../../../services/navigation_service.dart';
 import '../../auth/bloc/auth_bloc.dart';
 import '../../auth/services/auth_login_config.dart';
@@ -16,16 +15,11 @@ class AuthChoiceScreen extends StatefulWidget {
 
 class _AuthChoiceScreenState extends State<AuthChoiceScreen> {
   late final Future<AuthLoginConfig> _configFuture;
-  late final Future<Uri?> _headerFuture;
 
   @override
   void initState() {
     super.initState();
     _configFuture = AuthLoginConfigService.load(refresh: true);
-    _headerFuture = ShadowAssetRegistry.remoteUrl(
-      ShadowAssetKeys.authLoginHeader,
-      refresh: true,
-    );
   }
 
   Widget _authButton({
@@ -61,26 +55,12 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen> {
       );
 
   Widget _headerImage() {
-    Widget fallback() => Image.asset(
-          'assets/images/auth_header.png',
-          fit: BoxFit.cover,
-        );
-
     return SizedBox(
       width: MediaQuery.sizeOf(context).width + 48,
       height: MediaQuery.sizeOf(context).width * .92,
-      child: FutureBuilder<Uri?>(
-        future: _headerFuture,
-        builder: (context, snapshot) {
-          final uri = snapshot.data;
-          if (uri == null) return fallback();
-          return Image.network(
-            uri.toString(),
-            fit: BoxFit.cover,
-            filterQuality: FilterQuality.medium,
-            errorBuilder: (_, __, ___) => fallback(),
-          );
-        },
+      child: Image.asset(
+        'assets/images/auth_header.jpg',
+        fit: BoxFit.cover,
       ),
     );
   }
@@ -234,8 +214,8 @@ class _AuthChoiceScreenState extends State<AuthChoiceScreen> {
               radius: 1.1,
               colors: [
                 Color(0xAA241044),
-                Color(0x880B0D18),
-                Color(0x3305060D),
+                Color(0xBB0B0D18),
+                Color(0xFF05060B),
               ],
             ),
           ),
