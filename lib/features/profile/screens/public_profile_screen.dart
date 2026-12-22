@@ -53,6 +53,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
   bool _changingFollow = false;
   bool _sendingRelationship = false;
   bool _reportingProfile = false;
+  static final Map<String, Map<String, dynamic>> _profileCache =
+      <String, Map<String, dynamic>>{};
 
   bool get _isSelf => FirebaseAuth.instance.currentUser?.uid == widget.userId;
   bool get _guest => FirebaseAuth.instance.currentUser?.isAnonymous == true;
@@ -457,21 +459,33 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
           key: ValueKey<String>('public-profile-${widget.userId}'),
           future: _profileFuture,
           builder: (context, snapshot) {
-            // FutureBuilder may preserve previous data during a future swap.
-            // Never expose the prior account while the new UID is loading.
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator(color: Color(0xFF8A3DFF)));
+                        if (snapshot.hasData && snapshot.data?.data() != null) {
+              _profileCache[widget.userId] = snapshot.data!.data()!;
             }
-            if (snapshot.hasError) {
-              return const Center(child: Text('تعذر تحميل الملف الشخصي', style: TextStyle(color: Colors.white60)));
-            }
-            if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator(color: Color(0xFF8A3DFF)));
-            }
-            final data = snapshot.data?.data();
+            final data = snapshot.data?.data() ?? _profileCache[widget.userId];
+
             if (data == null) {
-              return const Center(child: Text('هذا الملف غير متاح', style: TextStyle(color: Colors.white60)));
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(
+                  child: CircularProgressIndicator(color: Color(0xFF8A3DFF)),
+                );
+              }
+              if (snapshot.hasError) {
+                return const Center(
+                  child: Text(
+                    'تعذر تحميل الملف الشخصي',
+                    style: TextStyle(color: Colors.white60),
+                  ),
+                );
+              }
+              return const Center(
+                child: Text(
+                  'هذا الملف غير متاح',
+                  style: TextStyle(color: Colors.white60),
+                ),
+              );
             }
+
 
             final name = (data['displayName'] ?? 'مستخدم Shadow Live').toString();
             final photo = (data['profileImageUrl'] ?? '').toString();
