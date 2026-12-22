@@ -18,18 +18,45 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   int _tabIndex = 0;
   int _periodIndex = 0;
   Timer? _liveTimer;
-  Future<_LeaderboardBundle>? _bundleFuture;
+    Future<_LeaderboardBundle>? _bundleFuture;
+  static final Map<String, _LeaderboardBundle> _cachedBundles =
+      <String, _LeaderboardBundle>{};
+
+  String get _cacheKey => '${_tabIndex}_$_periodIndex';
 
   @override
   void initState() {
     super.initState();
-    _bundleFuture = _loadAllData();
-    _liveTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+    _bundleFuture = _loadWithCache();
+    _liveTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (!mounted) return;
-      setState(() {
-        _bundleFuture = _loadAllData();
+      _loadAllData().then((fresh) {
+        _cachedBundles[_cacheKey] = fresh;
+        if (mounted) {
+          setState(() {
+            _bundleFuture = Future.value(fresh);
+          });
+        }
       });
     });
+  }
+
+  Future<_LeaderboardBundle> _loadWithCache() async {
+    final cached = _cachedBundles[_cacheKey];
+    if (cached != null) {
+      unawaited(_loadAllData().then((fresh) {
+        _cachedBundles[_cacheKey] = fresh;
+        if (mounted) {
+          setState(() {
+            _bundleFuture = Future.value(fresh);
+          });
+        }
+      }));
+      return cached;
+    }
+    final fresh = await _loadAllData();
+    _cachedBundles[_cacheKey] = fresh;
+    return fresh;
   }
 
   @override
@@ -40,7 +67,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   void _reloadLive() {
     setState(() {
-      _bundleFuture = _loadAllData();
+      _bundleFuture = _loadWithCache();
     });
   }
 
