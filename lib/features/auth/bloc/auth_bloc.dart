@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -55,64 +56,98 @@ class AuthBloc extends Bloc<AuthEvent,AuthState>{
   return Map.fromEntries(source.entries.where((e)=>allowed.contains(e.key)));
  }
 
- Future<Map<String,dynamic>> _profile(User user,{Map<String,dynamic> seed=const {}})async{
-  final safeSeed=_safeProfileSeed(seed);
-  var data=await _firebaseService.getUserProfile(user.uid);
-  if(data==null){
-   await _firebaseService.createUserProfile(user.uid,{
-    ...safeSeed,'uid':user.uid,'email':user.email??safeSeed['email']??'','phone':user.phoneNumber??safeSeed['phone']??'','displayName':user.displayName??safeSeed['displayName']??'','setupStep':'profile','setupComplete':false,
-   });
-   data=await _firebaseService.getUserProfile(user.uid)??{};
-  }else if(data['setupStep']==null||data['setupComplete']==null){
-   final patch=<String,dynamic>{};
-   if(data['setupStep']==null)patch['setupStep']='profile';
-   if(data['setupComplete']==null)patch['setupComplete']=false;
-   await _firebaseService.updateUserProfile(user.uid,patch);
-   data={...data,...patch};
-  }
-  await _firebaseService.touchLastLogin(user.uid);
-  data={...data,'isOnline':true};
-  await _storageService.saveUser(data);
-  return data;
- }
- Future<void> _ensureVerifiedEmailToken(User user)async{
-  final passwordUser=user.providerData.any((p)=>p.providerId=='password');
-  if(!passwordUser)return;
-  for(var attempt=0;attempt<4;attempt++){
-    await user.reload();
-    final current=FirebaseAuth.instance.currentUser??user;
-    if(!current.emailVerified){
-      throw FirebaseAuthException(code:'email-not-verified');
+   Future<Map<String, dynamic>> _profile(User user, [Map<String, dynamic> seed = const {}]) async {
+    final safeSeed = _safeProfileSeed(seed);
+    var data = await _firebaseService.getUserProfile(user.uid);
+    if (data == null) {
+      await _firebaseService.createUserProfile(user.uid, {
+        ...safeSeed,
+        'uid': user.uid,
+        'email': user.email ?? safeSeed['email'] ?? '',
+        'phone': user.phoneNumber ?? safeSeed['phone'] ?? '',
+      });
+      data = await _firebaseService.getUserProfile(user.uid) ?? {};
+    } else if (data['setupStep'] == null || data['setupComplete'] == null) {
+      final patch = <String, dynamic>{};
+      if (data['setupStep'] == null) patch['setupStep'] = 'profile';
+      if (data['setupComplete'] == null) patch['setupComplete'] = false;
+      unawaited(_firebaseService.updateUserProfile(user.uid, patch));
+      data = {...data, ...patch};
     }
-    final token=await current.getIdTokenResult(true);
-    if(token.claims?['email_verified']==true)return;
-    if(attempt<3){
-      await Future<void>.delayed(Duration(milliseconds:600*(attempt+1)));
-    }
+    unawaited(_firebaseService.touchLastLogin(user.uid));
+    data = {...data, 'isOnline': true};
+    unawaited(_storageService.saveUser(data));
+    return data;
   }
-  throw FirebaseAuthException(
-    code:'email-verification-sync-pending',
-    message:'Email verification is still syncing. Please try again.',
-  );
- }
 
- Future<void> _emitUser(User user,Emitter<AuthState> emit,{Map<String,dynamic> seed=const {}})async{
-  await _ensureVerifiedEmailToken(user);
-  final current=FirebaseAuth.instance.currentUser??user;
-  if(!current.isAnonymous){
-   final snap=await FirebaseFirestore.instance.collection('users').doc(current.uid).get();
-   final raw=snap.data()??<String,dynamic>{};
-   final status=(raw['accountStatus']??'active').toString();
-   if(status!='active'){
-    await _storageService.removeUser();
-    await _storageService.removeToken();
-    emit(AccountRestricted(current,status,raw));
-    return;
-   }
+  Future<void> _ensureVerifiedEmailToken(User user) async {
+    final passwordUser = user.providerData.any((p) => p.providerId == 'password');
+    if (!passwordUser) return;
+    if (user.emailVerified) return;
+    for (var attempt = 0; attempt < 4; attempt++) {
+      await user.reload();
+      final current = FirebaseAuth.instance.currentUser ?? user;
+      if (!current.emailVerified) {
+        throw FirebaseAuthException(code: 'email-not-verified');
+      }
+      final token = await current.getIdTokenResult(true);
+      if (token.claims?['email_verified'] == true) return;
+      if (attempt < 3) {
+        await Future<void>.delayed(Duration(milliseconds: 600 * (attempt + 1)));
+      }
+    }
+    throw FirebaseAuthException(
+      code: 'email-verification-sync-pending',
+      message: 'Email verification is still syncing. Please try again.',
+    );
   }
-  final data=await _profile(current,seed:seed);
-  emit(Authenticated(current,data));
- }
+
+  Future<void> _emitUser(User user, Emitter<AuthState> emit, [Map<String, dynamic> seed = const {}]) async {
+    await _ensureVerifiedEmailToken(user);
+    final current = FirebaseAuth.instance.currentUser ?? user;
+
+    // 1. الإقلاع الفوري (0ms): إذا كان المستخدم محفوظاً محلياً، افتح التطبيق فوراً
+    // وقم بمزامنة السيرفر والتحقق من حالة الحساب في الخلفية بصمت!
+    final cachedUser = _storageService.getUser();
+    if (cachedUser != null &&
+        cachedUser['uid'] == current.uid &&
+        (cachedUser['accountStatus'] ?? 'active') == 'active') {
+      emit(Authenticated(current, cachedUser));
+      unawaited(_syncUserInBackground(current, seed));
+      return;
+    }
+
+    if (!current.isAnonymous) {
+      final snap = await FirebaseFirestore.instance.collection('users').doc(current.uid).get();
+      final raw = snap.data() ?? <String, dynamic>{};
+      final status = (raw['accountStatus'] ?? 'active').toString();
+      if (status != 'active') {
+        await _storageService.removeUser();
+        await _storageService.removeToken();
+        emit(AccountRestricted(current, status, raw));
+        return;
+      }
+    }
+    final data = await _profile(current, seed);
+    emit(Authenticated(current, data));
+  }
+
+  Future<void> _syncUserInBackground(User current, Map<String, dynamic> seed) async {
+    try {
+      if (!current.isAnonymous) {
+        final snap = await FirebaseFirestore.instance.collection('users').doc(current.uid).get();
+        final raw = snap.data() ?? <String, dynamic>{};
+        final status = (raw['accountStatus'] ?? 'active').toString();
+        if (status != 'active') {
+          await _storageService.removeUser();
+          await _storageService.removeToken();
+          add(AuthCheckRequested());
+          return;
+        }
+      }
+      await _profile(current, seed);
+    } catch (_) {}
+  }
 
  Future<void> _onAuthCheckRequested(AuthCheckRequested event,Emitter<AuthState> emit)async{emit(AuthLoading());try{final user=FirebaseAuth.instance.currentUser;if(user==null){emit(Unauthenticated());return;}if(user.isAnonymous){emit(Authenticated(user,{'uid':user.uid,'username':'ضيف','role':'guest','isGuest':true,'coins':0,'diamonds':0}));return;}await user.reload();final current=FirebaseAuth.instance.currentUser??user;if(_needsEmailVerification(current)){emit(EmailVerificationRequired(current));return;}await _emitUser(current,emit);}catch(e){emit(AuthError(e.toString()));}}
 
