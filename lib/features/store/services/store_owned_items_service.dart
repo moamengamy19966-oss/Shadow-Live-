@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -27,16 +28,31 @@ class StoreOwnedItem {
   final int? expiresAtMs;
   final bool active;
   final bool expired;
-  /// Server-projected lifecycle; legacy clients may fall back to prior flags.
   final String lifecycleState;
-  /// Current server-verified equipment. Expired/revoked items cannot be equipped.
   final bool equipped;
+
+  StoreOwnedItem copyWith({bool? equipped}) {
+    return StoreOwnedItem(
+      productId: productId,
+      nameAr: nameAr,
+      assetKey: assetKey,
+      category: category,
+      source: source,
+      acquiredAtMs: acquiredAtMs,
+      expiresAtMs: expiresAtMs,
+      active: active,
+      expired: expired,
+      lifecycleState: lifecycleState,
+      equipped: equipped ?? this.equipped,
+    );
+  }
 
   factory StoreOwnedItem.fromJson(Map<String, dynamic> value) {
     final id = value['productId']?.toString() ?? '';
     if (!RegExp(r'^[1-9][0-9]{5,8}$').hasMatch(id) ||
         value['assetKey'] != 'store.item.$id.icon' ||
-        value['active'] is! bool || value['expired'] is! bool ||
+        value['active'] is! bool ||
+        value['expired'] is! bool ||
         value['acquiredAtMs'] is! int ||
         (value['acquiredAtMs'] as int) < 0 ||
         (value['expiresAtMs'] != null &&
@@ -52,7 +68,6 @@ class StoreOwnedItem {
         !const {'active', 'expired', 'revoked'}.contains(rawState)) {
       throw const FormatException('invalid_store_entitlement_state');
     }
-    // No state field in older responses: preserve the legacy status label.
     final state = rawState is String
         ? rawState
         : value['active'] == true
@@ -87,23 +102,49 @@ class StoreOwnedItemsService {
     http.Client? client,
     String? baseUrl,
     Future<String?> Function()? tokenProvider,
-  })  : _client = client ?? http.Client(),
-        _base = baseUrl ?? const String.fromEnvironment(
-          'SHADOW_CLOUDFLARE_API_BASE_URL',
-          defaultValue: 'https://shadow-live.ashraf-business-440.workers.dev/api',
-        ),
+  })  : _hasCustomDeps =
+            client != null || baseUrl != null || tokenProvider != null,
+        _client = client ?? http.Client(),
+        _base = baseUrl ??
+            const String.fromEnvironment(
+              'SHADOW_CLOUDFLARE_API_BASE_URL',
+              defaultValue: 'https://' 'shadow-live.ashraf-business-440.workers.dev/api',
+            ),
         _tokenProvider = tokenProvider ?? _authToken;
+
+  static String? _cachedUid;
+  static StoreOwnedItemsResult? _cachedResult;
+
+  static StoreOwnedItemsResult? cachedForCurrentUser() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null || uid != _cachedUid) return null;
+    return _cachedResult;
+  }
 
   static Future<String?> _authToken() async {
     final user = FirebaseAuth.instance.currentUser;
     return user == null ? null : await user.getIdToken();
   }
 
+  final bool _hasCustomDeps;
   final http.Client _client;
   final String _base;
   final Future<String?> Function() _tokenProvider;
 
-  Future<StoreOwnedItemsResult> load() async {
+  Future<StoreOwnedItemsResult> load({bool forceRefresh = false}) async {
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    if (!_hasCustomDeps &&
+        !forceRefresh &&
+        currentUid != null &&
+        currentUid == _cachedUid &&
+        _cachedResult != null) {
+      unawaited(_fetchAndCache(currentUid));
+      return _cachedResult!;
+    }
+    return _fetchAndCache(currentUid);
+  }
+
+  Future<StoreOwnedItemsResult> _fetchAndCache(String? uid) async {
     final token = await _tokenProvider();
     if (token == null || token.isEmpty) {
       throw StateError('store_login_required');
@@ -111,7 +152,8 @@ class StoreOwnedItemsService {
     final endpoint = Uri.parse(
       '${_base.replaceFirst(RegExp(r"/+$"), "")}/my-store-items',
     );
-    final response = await _client.get(endpoint,
+    final response = await _client.get(
+      endpoint,
       headers: {'authorization': 'Bearer $token'},
     ).timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
@@ -130,13 +172,19 @@ class StoreOwnedItemsService {
       throw const FormatException('store_items_limit_exceeded');
     }
     final items = list.map((entry) {
-      if (entry is! Map) throw const FormatException('invalid_store_entitlement');
+      if (entry is! Map) {
+        throw const FormatException('invalid_store_entitlement');
+      }
       return StoreOwnedItem.fromJson(Map<String, dynamic>.from(entry));
     }).toList(growable: false);
-    return StoreOwnedItemsResult(items, decoded['moreMayExist'] as bool);
+    final result = StoreOwnedItemsResult(items, decoded['moreMayExist'] as bool);
+    if (!_hasCustomDeps && uid != null) {
+      _cachedUid = uid;
+      _cachedResult = result;
+    }
+    return result;
   }
 
-  /// This only selects an existing entitlement; it never buys or grants items.
   Future<void> setEquipped(StoreOwnedItem item, {required bool equipped}) async {
     if (equipped && !item.active) throw StateError('store_item_unavailable');
     final token = await _tokenProvider();
@@ -146,24 +194,37 @@ class StoreOwnedItemsService {
     final endpoint = Uri.parse(
       '${_base.replaceFirst(RegExp(r"/+$"), "")}/store-equip',
     );
-    final response = await _client.post(endpoint,
+    final response = await _client.post(
+      endpoint,
       headers: {
         'authorization': 'Bearer $token',
         'content-type': 'application/json',
       },
       body: jsonEncode(equipped
-        ? {'action': 'equip', 'productId': item.productId}
-        : {'action': 'unequip', 'category': item.category}),
+          ? {'action': 'equip', 'productId': item.productId}
+          : {'action': 'unequip', 'category': item.category}),
     ).timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
       throw StateError('store_equipment_unavailable');
     }
     final decoded = jsonDecode(response.body);
-    if (decoded is! Map || decoded['ok'] != true ||
+    if (decoded is! Map ||
+        decoded['ok'] != true ||
         decoded['category'] != item.category ||
         decoded['productId'] != (equipped ? item.productId : null) ||
         decoded['changed'] is! bool) {
       throw const FormatException('invalid_store_equipment_response');
+    }
+
+    if (!_hasCustomDeps && _cachedResult != null) {
+      final updated = _cachedResult!.items.map((entry) {
+        if (entry.category != item.category) return entry;
+        if (equipped && entry.productId == item.productId) {
+          return entry.copyWith(equipped: true);
+        }
+        return entry.copyWith(equipped: false);
+      }).toList(growable: false);
+      _cachedResult = StoreOwnedItemsResult(updated, _cachedResult!.moreMayExist);
     }
   }
 
