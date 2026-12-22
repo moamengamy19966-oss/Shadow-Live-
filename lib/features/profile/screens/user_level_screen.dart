@@ -41,11 +41,24 @@ class _UserLevelScreenState extends State<UserLevelScreen> {
   int? _attractionPreviewSlice;
   int? _gamePreviewSlice;
 
-  @override
+   @override
   void initState() {
     super.initState();
     if (widget.loadSummary == null) {
       _service = UserLevelService();
+      final targetUid = widget.userId?.trim() ?? '';
+      if (targetUid.isNotEmpty) {
+        final cached = UserLevelService.cachedForUser(targetUid);
+        if (cached != null) {
+          _summary = cached;
+          _wealthPreviewSlice = _sliceFor(cached.wealth.level, 5);
+          _attractionPreviewSlice = _sliceFor(cached.attraction.level, 5);
+          _gamePreviewSlice = cached.games.level <= 0
+              ? 0
+              : _sliceFor(cached.games.level, 3);
+          _loading = false;
+        }
+      }
     }
     _load();
   }
