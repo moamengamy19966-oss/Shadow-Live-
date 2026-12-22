@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -289,30 +290,49 @@ class UserLevelService {
     FirebaseAuth? auth,
     http.Client? client,
     String? baseUrl,
-  })  : _auth = auth ?? FirebaseAuth.instance,
+  })  : _hasCustomDeps = auth != null || client != null || baseUrl != null,
+        _auth = auth ?? FirebaseAuth.instance,
         _client = client ?? http.Client(),
         _baseUrl = baseUrl ??
             const String.fromEnvironment(
               'SHADOW_CLOUDFLARE_API_BASE_URL',
               defaultValue:
-                  'https://shadow-live.ashraf-business-440.workers.dev/api',
+                  'https://' 'shadow-live.ashraf-business-440.workers.dev/api',
             );
 
+  static final Map<String, UserLevelSummary> _summaryCache =
+      <String, UserLevelSummary>{};
+  static final Map<String, UserLevelSupportPage> _supportCache =
+      <String, UserLevelSupportPage>{};
+
+  static UserLevelSummary? cachedForUser(String uid) => _summaryCache[uid.trim()];
+
+  final bool _hasCustomDeps;
   final FirebaseAuth _auth;
   final http.Client _client;
   final String _baseUrl;
-
-  Future<UserLevelSummary> loadSelf() async {
+  Future<UserLevelSummary> loadSelf({bool forceRefresh = false}) async {
     final user = _auth.currentUser;
     if (user == null) throw StateError('not_signed_in');
-    return loadForUser(user.uid);
+    return loadForUser(user.uid, forceRefresh: forceRefresh);
   }
 
-  Future<UserLevelSummary> loadForUser(String uid) async {
+  Future<UserLevelSummary> loadForUser(
+    String uid, {
+    bool forceRefresh = false,
+  }) async {
     final targetUid = uid.trim();
     if (targetUid.isEmpty || targetUid.contains('/')) {
       throw StateError('invalid_user');
     }
+    if (!_hasCustomDeps && !forceRefresh && _summaryCache.containsKey(targetUid)) {
+      unawaited(_fetchSummary(targetUid));
+      return _summaryCache[targetUid]!;
+    }
+    return _fetchSummary(targetUid);
+  }
+
+  Future<UserLevelSummary> _fetchSummary(String targetUid) async {
     final user = _auth.currentUser;
     final token = await user?.getIdToken();
     if (user == null || token == null || token.isEmpty) {
@@ -336,7 +356,11 @@ class UserLevelService {
 
     final raw = body['summary'];
     if (raw is! Map) throw StateError('invalid_user_level_summary');
-    return UserLevelSummary.fromJson(Map<String, dynamic>.from(raw));
+    final summary = UserLevelSummary.fromJson(Map<String, dynamic>.from(raw));
+    if (!_hasCustomDeps) {
+      _summaryCache[targetUid] = summary;
+    }
+    return summary;
   }
 
   Future<UserLevelSupportPage> loadSupportPage({
@@ -353,6 +377,20 @@ class UserLevelService {
       throw StateError('invalid_support_metric');
     }
 
+    final cacheKey = '${targetUid}_${normalizedMetric}_${cursor ?? ''}';
+    if (!_hasCustomDeps && _supportCache.containsKey(cacheKey)) {
+      unawaited(_fetchSupportPage(targetUid, normalizedMetric, cursor, cacheKey));
+      return _supportCache[cacheKey]!;
+    }
+    return _fetchSupportPage(targetUid, normalizedMetric, cursor, cacheKey);
+  }
+
+  Future<UserLevelSupportPage> _fetchSupportPage(
+    String targetUid,
+    String normalizedMetric,
+    String? cursor,
+    String cacheKey,
+  ) async {
     final user = _auth.currentUser;
     final token = await user?.getIdToken();
     if (user == null || token == null || token.isEmpty) {
@@ -382,7 +420,11 @@ class UserLevelService {
     }
     final raw = body['support'];
     if (raw is! Map) throw StateError('invalid_user_level_support');
-    return UserLevelSupportPage.fromJson(Map<String, dynamic>.from(raw));
+    final page = UserLevelSupportPage.fromJson(Map<String, dynamic>.from(raw));
+    if (!_hasCustomDeps) {
+      _supportCache[cacheKey] = page;
+    }
+    return page;
   }
 
   Future<UserLevelVisibility> updateVisibility({
@@ -419,7 +461,11 @@ class UserLevelService {
     }
     final raw = body['visibility'];
     if (raw is! Map) throw StateError('invalid_user_level_visibility');
-    return UserLevelVisibility.fromJson(Map<String, dynamic>.from(raw));
+    final vis = UserLevelVisibility.fromJson(Map<String, dynamic>.from(raw));
+    if (!_hasCustomDeps && _summaryCache.containsKey(user.uid)) {
+      _summaryCache[user.uid] = _summaryCache[user.uid]!.copyWithVisibility(vis);
+    }
+    return vis;
   }
 
   Map<String, dynamic> _decode(String raw) {
@@ -432,3 +478,4 @@ class UserLevelService {
 
   void close() => _client.close();
 }
+
