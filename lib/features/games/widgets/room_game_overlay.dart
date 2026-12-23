@@ -897,9 +897,11 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
                       ? const Center(child: CircularProgressIndicator())
                       : _error != null && _catalog.isEmpty
                           ? _errorView()
-                          : _selected == null
-                              ? _picker()
-                              : _gameView(),
+                                                    : _selectedWebGame != null
+                              ? _webGameView()
+                              : _selected == null
+                                  ? _picker()
+                                  : _gameView(),
                 ),
             ],
           ),
@@ -1080,19 +1082,62 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
         accent: _cyan,
       ));
     }
-    return ListView(
+        return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
-          'اختر لعبة',
+          'ألعاب العملات (Coins)',
           style: TextStyle(
             color: Colors.white,
-            fontSize: 20,
+            fontSize: 18,
             fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         ...cards,
+        const SizedBox(height: 16),
+        const Text(
+          'ألعاب الويب الجماعية والترفيهية',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 10),
+        ..._webGames.map(
+          (wg) => Card(
+            color: const Color(0xFF111522),
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              onTap: () => _openWebGame(wg),
+              leading: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: wg.accent.withValues(alpha: .15),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.sports_esports_rounded, color: wg.accent),
+              ),
+              title: Text(
+                wg.title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              subtitle: Text(
+                wg.subtitle,
+                style: const TextStyle(color: Colors.white54),
+              ),
+              trailing: const Icon(
+                Icons.play_arrow_rounded,
+                color: Colors.white70,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -2840,3 +2885,47 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     return labels[id] ?? id;
   }
 }
+  Widget _webGameView() {
+    final wg = _selectedWebGame!;
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          color: Colors.white.withValues(alpha: .04),
+          child: Row(
+            children: [
+              TextButton.icon(
+                onPressed: () => setState(() {
+                  _selectedWebGame = null;
+                  _webController = null;
+                  _maximized = false;
+                }),
+                icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                label: const Text('كل الألعاب'),
+              ),
+              const Spacer(),
+              Text(
+                wg.title,
+                style: TextStyle(
+                  color: wg.accent,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_webLoading)
+          LinearProgressIndicator(
+            color: wg.accent,
+            backgroundColor: Colors.white10,
+            minHeight: 3,
+          ),
+        Expanded(
+          child: _webController == null
+              ? const SizedBox.shrink()
+              : WebViewWidget(controller: _webController!),
+        ),
+      ],
+    );
+  }
