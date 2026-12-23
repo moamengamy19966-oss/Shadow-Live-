@@ -12,6 +12,7 @@ import {
   validIdempotencyKey,
   validateBetLadder,
   validateOutcomeWeights,
+    isInstantGame,
 } from "./game-engine.js";
 import { readThroughConfigCache } from "../config-cache.js";
 import {
@@ -170,6 +171,23 @@ const FALLBACK_CONFIG=Object.freeze({
       enabled:true,
       outcomes:Object.freeze(defaultOutcomeWeights("slot")),
     }),
+    turbo_race: Object.freeze({
+      enabled: true,
+      outcomes: Object.freeze(defaultOutcomeWeights("turbo_race")),
+    }),
+    treasure_box: Object.freeze({
+      enabled: true,
+      outcomes: Object.freeze(defaultOutcomeWeights("treasure_box")),
+    }),
+    lucky_wheel: Object.freeze({
+      enabled: true,
+      outcomes: Object.freeze(defaultOutcomeWeights("lucky_wheel")),
+    }),
+    rps_coins: Object.freeze({
+      enabled: true,
+      outcomes: Object.freeze(defaultOutcomeWeights("rps_coins")),
+    }),
+    
   }),
 });
 
@@ -280,6 +298,22 @@ function runtimeConfig(raw={}){
           ? games.slot.outcomes
           : defaultOutcomeWeights("slot"),
       },
+            ...Object.fromEntries(
+        ["turbo_race", "treasure_box", "lucky_wheel", "rps_coins"].map((gid) => [
+          gid,
+          {
+            ...FALLBACK_CONFIG.games[gid],
+            ...(games[gid] || {}),
+            enabled: Object.prototype.hasOwnProperty.call(games[gid] || {}, "enabled")
+              ? games[gid].enabled === true
+              : true,
+            outcomes:
+              Array.isArray(games[gid]?.outcomes) && games[gid].outcomes.length
+                ? games[gid].outcomes
+                : defaultOutcomeWeights(gid),
+          },
+        ])
+      ),
     },
   };
 }
@@ -315,7 +349,7 @@ function gameConfig(config,gameId,mode){
 }
 
 function buildRound({config,gameId,mode,uid,key,nowMs}){
-  if(gameId==="slot"){
+    if(isInstantGame(gameId)){
     return {
       dayKey:new Date(nowMs).toISOString().slice(0,10),
       roundNumber:0,
@@ -376,7 +410,7 @@ function gameRealtimeSchedules({
   nowMs,
   rngSecret,
 }){
-  if(gameId==="slot")return [];
+  if(isInstantGame(gameId))return [];
   const current=buildRound({
     config,
     gameId,
@@ -1058,7 +1092,7 @@ export async function gameState(db,uid,body={},options={}){
     nowMs,
   });
 
-  const roundStatus=gameId==="slot"
+    const roundStatus=isInstantGame(gameId)
     ? "settled"
     : nowMs<round.bettingClosesAtMs
       ? "betting"
@@ -1080,7 +1114,7 @@ export async function gameState(db,uid,body={},options={}){
   }
   let lastResult=null;
   const recentResults=[];
-  if(gameId!=="slot"){
+    if(!isInstantGame(gameId)){
     const seenRoundIds=new Set();
     const roundsToReveal=[];
     if(roundStatus==="result_hold"){
@@ -1138,7 +1172,7 @@ export async function gameState(db,uid,body={},options={}){
     }
   }
   let serverRoundSelections=[];
-  if(gameId!=="slot"){
+    if(!isInstantGame(gameId)){
     try{
       const roundSnap=await db.collection("game_rounds").doc(round.roundId).get();
       const choiceTotals=roundSnap.exists?roundSnap.data()?.choiceTotals:{};
@@ -1171,7 +1205,7 @@ export async function gameState(db,uid,body={},options={}){
   }
   const pending=pendingRaw.map(publicOperation);
   const currentRoundTotals=new Map();
-  if(gameId!=="slot"){
+    if(!isInstantGame(gameId)){
     for(const operation of pendingRaw){
       if(clean(operation.roundId)!==round.roundId)continue;
       for(const selection of Array.isArray(operation.selections)
@@ -1190,7 +1224,7 @@ export async function gameState(db,uid,body={},options={}){
   const currentRoundSelections=[...currentRoundTotals.entries()]
     .map(([choiceId,amountCoins])=>({choiceId,amountCoins}));
 
-  if(gameId!=="slot"&&validRoomId(roomId)&&legacyEnv.ROOM_REALTIME){
+    if(!isInstantGame(gameId)&&validRoomId(roomId)&&legacyEnv.ROOM_REALTIME){
     const schedules=gameRealtimeSchedules({
       config,
       selected,
@@ -1213,7 +1247,7 @@ export async function gameState(db,uid,body={},options={}){
     serverNowMs:nowMs,
     lastResult,
     recentResults,
-    round:gameId==="slot"?null:{
+        round:isInstantGame(gameId)?null:{
       roundId:round.roundId,
       dayKey:round.dayKey,
       roundNumber:round.roundNumber,
