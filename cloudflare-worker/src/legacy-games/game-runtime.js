@@ -612,7 +612,7 @@ export async function placeGameBet(
     const selections=normalizeSelections(gameId,mode,betEvents,selectedConfig.bets);
     const stake=totalStake(selections);
     const round=buildRound({config,gameId,mode,uid,key,nowMs});
-    if(gameId!=="slot"&&nowMs>=round.bettingClosesAtMs){
+    if(!isInstantGame(gameId)&&nowMs>=round.bettingClosesAtMs){
       throw Error("round_locked");
     }
 
@@ -650,7 +650,7 @@ export async function placeGameBet(
 
     const now=FieldValue.serverTimestamp();
     const debitBalance=before-stake;
-    const settled=gameId==="slot";
+    const settled=isInstantGame(gameId);
     const finalBalance=settled?debitBalance+payout:debitBalance;
     if(!Number.isSafeInteger(finalBalance)||finalBalance<0)throw Error("invalid_wallet_state");
 
@@ -735,7 +735,7 @@ export async function placeGameBet(
     }
 
     const choiceTotals={};
-    if(gameId!=="slot"){
+    if(!isInstantGame(gameId)){
       for(const selection of selections){
         const choiceId=clean(selection?.choiceId);
         const amountCoins=Number(selection?.amountCoins||0);
@@ -764,12 +764,12 @@ export async function placeGameBet(
       totalPayoutCoins:FieldValue.increment(settled?payout:0),
       operationCount:FieldValue.increment(1),
       settledOperationCount:FieldValue.increment(settled?1:0),
-      ...(gameId!=="slot"?{choiceTotals}:{}),
+      ...(!isInstantGame(gameId)?{choiceTotals}:{}),
       updatedAt:now,
       createdAt:now,
     },{merge:true});
 
-    if(gameId!=="slot"){
+    if(!isInstantGame(gameId)){
       tx.set(participantRef,{
         userId:uid,
         displayName:clean(
@@ -1029,6 +1029,10 @@ export async function gameCatalog(db){
   add("witch_normal","witch","normal","الساحرة — عادي");
   add("witch_advanced","witch","advanced","الساحرة — متقدم");
   add("slot","slot","","Shadow Slot");
+  add("turbo_race","turbo_race","","سباق السيارات الخارقة");
+  add("treasure_box","treasure_box","","صناديق الكنز الملكية");
+  add("lucky_wheel","lucky_wheel","","عجلة الحظ الملكية");
+  add("rps_coins","rps_coins","","حجر ورقة مقص");
 
   return {
     ok:true,
