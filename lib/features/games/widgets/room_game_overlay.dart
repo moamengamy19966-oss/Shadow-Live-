@@ -2884,7 +2884,6 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     };
     return labels[id] ?? id;
   }
-}
   Widget _webGameView() {
     final wg = _selectedWebGame!;
     return Column(
@@ -2929,3 +2928,4 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       ],
     );
   }
+}
