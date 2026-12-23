@@ -604,7 +604,7 @@ class _RoomLudoBoardState extends State<RoomLudoBoard> {
             onTap: (!occupied && status == 'lobby') ? () => _joinSeat(i) : null,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              margin: EdgeInsetsDirectional.only(end: i == 3 ? 0 : 6)
+                            margin: EdgeInsetsDirectional.only(end: i == 3 ? 0 : 6),
                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
               decoration: BoxDecoration(
                 color: occupied
