@@ -3,6 +3,14 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
+bool isInstantCoinsGame(String gameId) {
+  return gameId == 'slot' ||
+      gameId == 'turbo_race' ||
+      gameId == 'treasure_box' ||
+      gameId == 'lucky_wheel' ||
+      gameId == 'rps_coins';
+}
+
 class GameCatalogEntry {
   const GameCatalogEntry({
     required this.key,
@@ -20,6 +28,8 @@ class GameCatalogEntry {
   final int targetRtpBps;
   final List<int> bets;
 
+  bool get isInstant => isInstantCoinsGame(gameId);
+
   factory GameCatalogEntry.fromJson(Map<String, dynamic> json) =>
       GameCatalogEntry(
         key: (json['key'] ?? '').toString(),
@@ -31,7 +41,7 @@ class GameCatalogEntry {
             ? (json['bets'] as List)
                 .map((value) => (value as num).toInt())
                 .toList(growable: false)
-            : const [],
+            : const <int>[],
       );
 }
 
@@ -44,8 +54,8 @@ class GameRuntimeState {
     required this.round,
     required this.currentRoundSelections,
     required this.lastResult,
-    this.recentResults = const [],
-    this.serverRoundSelections = const {},
+    this.recentResults = const <Map<String, dynamic>>[],
+    this.serverRoundSelections = const <String, int>{},
     this.totalRoundStakeCoins = 0,
     this.userDailyPayoutCoins = 0,
   });
@@ -89,7 +99,7 @@ class GameRuntimeState {
           ? (json['bets'] as List)
               .map((value) => (value as num).toInt())
               .toList(growable: false)
-          : const [],
+          : const <int>[],
       round: json['round'] is Map
           ? Map<String, dynamic>.from(json['round'] as Map)
           : null,
@@ -102,7 +112,7 @@ class GameRuntimeState {
               .whereType<Map>()
               .map((item) => Map<String, dynamic>.from(item))
               .toList(growable: false)
-          : const [],
+          : const <Map<String, dynamic>>[],
       serverRoundSelections: serverTotals,
       totalRoundStakeCoins:
           (json['totalRoundStakeCoins'] as num?)?.toInt() ?? 0,
@@ -148,7 +158,7 @@ class GameBetResult {
             ? (json['reels'] as List)
                 .map((value) => value.toString())
                 .toList(growable: false)
-            : const [],
+            : const <String>[],
       );
 }
 
@@ -171,7 +181,7 @@ class GameRuntimeService {
       'SHADOW_CLOUDFLARE_API_BASE_URL',
     );
     if (configured.isNotEmpty) return configured;
-    return 'https://shadow-live.ashraf-business-440.workers.dev/api';
+    return 'https://' 'shadow-live.ashraf-business-440.workers.dev/api';
   }
 
   Future<String> _token() async {
@@ -187,13 +197,13 @@ class GameRuntimeService {
     final response = await _client
         .post(
           Uri.parse('$_baseUrl/game-runtime'),
-          headers: {
+          headers: <String, String>{
             'authorization': 'Bearer $token',
             'content-type': 'application/json',
           },
           body: jsonEncode(payload),
         )
-        .timeout(const Duration(seconds: 20));
+        .timeout(const Duration(seconds: 12));
 
     Map<String, dynamic> decoded = <String, dynamic>{};
     try {
@@ -206,7 +216,6 @@ class GameRuntimeService {
     }
     return decoded;
   }
-
   Future<List<GameCatalogEntry>> loadCatalog() async {
     if (_e2eRoomTest) {
       return const [
@@ -216,7 +225,7 @@ class GameRuntimeService {
           mode: '',
           label: 'القط الجشع',
           targetRtpBps: 8500,
-          bets: [200, 2000, 20000, 200000],
+          bets: <int>[200, 2000, 20000, 200000],
         ),
         GameCatalogEntry(
           key: 'witch_normal',
@@ -224,7 +233,7 @@ class GameRuntimeService {
           mode: 'normal',
           label: 'الساحرة — عادي',
           targetRtpBps: 8500,
-          bets: [100, 1000, 10000, 100000],
+          bets: <int>[100, 1000, 10000, 100000],
         ),
         GameCatalogEntry(
           key: 'witch_advanced',
@@ -232,7 +241,7 @@ class GameRuntimeService {
           mode: 'advanced',
           label: 'الساحرة — متقدم',
           targetRtpBps: 8500,
-          bets: [200, 2000, 20000, 200000],
+          bets: <int>[200, 2000, 20000, 200000],
         ),
         GameCatalogEntry(
           key: 'slot',
@@ -240,13 +249,45 @@ class GameRuntimeService {
           mode: '',
           label: 'Shadow Slot',
           targetRtpBps: 8500,
-          bets: [200, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000],
+          bets: <int>[200, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000],
+        ),
+        GameCatalogEntry(
+          key: 'turbo_race',
+          gameId: 'turbo_race',
+          mode: '',
+          label: 'سباق السيارات الخارقة',
+          targetRtpBps: 8500,
+          bets: <int>[200, 1000, 2000, 5000, 10000, 50000, 100000],
+        ),
+        GameCatalogEntry(
+          key: 'treasure_box',
+          gameId: 'treasure_box',
+          mode: '',
+          label: 'صناديق الكنز الملكية',
+          targetRtpBps: 8500,
+          bets: <int>[200, 1000, 2000, 5000, 10000, 50000, 100000],
+        ),
+        GameCatalogEntry(
+          key: 'lucky_wheel',
+          gameId: 'lucky_wheel',
+          mode: '',
+          label: 'عجلة الحظ الملكية',
+          targetRtpBps: 8500,
+          bets: <int>[200, 1000, 2000, 5000, 10000, 50000, 100000],
+        ),
+        GameCatalogEntry(
+          key: 'rps_coins',
+          gameId: 'rps_coins',
+          mode: '',
+          label: 'حجر ورقة مقص',
+          targetRtpBps: 8500,
+          bets: <int>[200, 1000, 2000, 5000, 10000, 50000, 100000],
         ),
       ];
     }
     final body = await _post({'action': 'catalog'});
     final raw = body['items'];
-    if (raw is! List) return const [];
+    if (raw is! List) return const <GameCatalogEntry>[];
     return raw
         .whereType<Map>()
         .map((item) => GameCatalogEntry.fromJson(
@@ -260,28 +301,38 @@ class GameRuntimeService {
     GameCatalogEntry game, {
     String roomId = '',
   }) async {
-    if (_e2eRoomTest) {
+    final instant = isInstantCoinsGame(game.gameId);
+    if (_e2eRoomTest || instant) {
       final now = DateTime.now().millisecondsSinceEpoch;
+      if (instant) {
+        return GameRuntimeState(
+          gameId: game.gameId,
+          mode: game.mode,
+          serverNowMs: now,
+          bets: game.bets,
+          round: null,
+          currentRoundSelections: const <String, int>{},
+          lastResult: null,
+        );
+      }
       return GameRuntimeState(
         gameId: game.gameId,
         mode: game.mode,
         serverNowMs: now,
         bets: game.bets,
-        round: game.gameId == 'slot'
-            ? null
-            : <String, dynamic>{
-                'roundId': '${game.key}:e2e:1',
-                'roundNumber': 1,
-                'dayKey': '2026-09-23',
-                'opensAtMs': now - 5000,
-                'closesAtMs': now + 25000,
-                'bettingClosesAtMs': now + 22000,
-                'revealAtMs': now + 25000,
-                'resultHoldEndsAtMs': now + 29000,
-                'nextRoundOpensAtMs': now + 29000,
-                'locked': false,
-                'status': 'betting',
-              },
+        round: <String, dynamic>{
+          'roundId': '${game.key}:e2e:1',
+          'roundNumber': 1,
+          'dayKey': '2026-09-23',
+          'opensAtMs': now - 5000,
+          'closesAtMs': now + 25000,
+          'bettingClosesAtMs': now + 22000,
+          'revealAtMs': now + 25000,
+          'resultHoldEndsAtMs': now + 29000,
+          'nextRoundOpensAtMs': now + 29000,
+          'locked': false,
+          'status': 'betting',
+        },
         currentRoundSelections: Map<String, int>.from(_e2eTotals),
         serverRoundSelections: game.gameId == 'greedy_cat'
             ? const <String, int>{
@@ -291,79 +342,17 @@ class GameRuntimeService {
                 'tomato5': 8000,
               }
             : const <String, int>{},
-        lastResult: game.gameId == 'slot'
-            ? null
-            : <String, dynamic>{
-                'roundId': '${game.key}:e2e:0',
-                'roundNumber': 0,
-                'outcomeId': game.gameId == 'greedy_cat' ? 'salad' : 'moon',
-                'closedAtMs': now - 5000,
-              'topWinners': const <Map<String, dynamic>>[
-                <String, dynamic>{
-                  'rank': 1,
-                  'userId': 'e2e_winner_1',
-                  'displayName': 'Shadow',
-                  'photoUrl': '',
-                  'stakeCoins': 2000,
-                  'payoutCoins': 30000,
-                  'won': true,
-                },
-                <String, dynamic>{
-                  'rank': 2,
-                  'userId': 'e2e_winner_2',
-                  'displayName': 'Luna',
-                  'photoUrl': '',
-                  'stakeCoins': 2000,
-                  'payoutCoins': 20000,
-                  'won': true,
-                },
-                <String, dynamic>{
-                  'rank': 3,
-                  'userId': 'e2e_winner_3',
-                  'displayName': 'Nova',
-                  'photoUrl': '',
-                  'stakeCoins': 2000,
-                  'payoutCoins': 10000,
-                  'won': true,
-                },
-              ],
-              'myRound': const <String, dynamic>{
-                'userId': 'e2e_current',
-                'displayName': 'You',
-                'photoUrl': '',
-                'stakeCoins': 400,
-                'payoutCoins': 0,
-                'won': false,
-                'winnerRank': null,
-              },
-              },
-        totalRoundStakeCoins:
-            game.gameId == 'greedy_cat' ? 78000 : 0,
-        userDailyPayoutCoins:
-            game.gameId == 'greedy_cat' ? 126400 : 0,
-        recentResults: game.gameId == 'slot'
-            ? const []
-            : List.generate(
-                20,
-                (index) => <String, dynamic>{
-                  'roundId': '${game.key}:e2e:${-index}',
-                  'roundNumber': -index,
-                  'outcomeId': game.gameId == 'greedy_cat'
-                      ? const [
-                          'shell45',
-                          'fish15',
-                          'steak25',
-                          'pepper5',
-                          'tomato5',
-                          'carrot5',
-                          'cabbage5',
-                          'chicken10',
-                        ][index % 8]
-                      : 'moon',
-                  'closedAtMs': now - ((index + 1) * 30000),
-                },
-                growable: false,
-              ),
+        lastResult: <String, dynamic>{
+          'roundId': '${game.key}:e2e:0',
+          'roundNumber': 0,
+          'outcomeId': game.gameId == 'greedy_cat' ? 'salad' : 'moon',
+          'closedAtMs': now - 5000,
+          'topWinners': const <Map<String, dynamic>>[],
+          'myRound': null,
+        },
+        totalRoundStakeCoins: game.gameId == 'greedy_cat' ? 78000 : 0,
+        userDailyPayoutCoins: game.gameId == 'greedy_cat' ? 126400 : 0,
+        recentResults: const <Map<String, dynamic>>[],
       );
     }
     final body = await _post({
@@ -381,10 +370,11 @@ class GameRuntimeService {
     required int amountCoins,
     String? choiceId,
   }) async {
+    final instant = isInstantCoinsGame(game.gameId);
     if (_e2eRoomTest) {
       if (_e2eBalance < amountCoins) throw StateError('insufficient_balance');
       _e2eBalance -= amountCoins;
-      if (game.gameId != 'slot' && choiceId != null && choiceId.isNotEmpty) {
+      if (!instant && choiceId != null && choiceId.isNotEmpty) {
         _e2eTotals[choiceId] = (_e2eTotals[choiceId] ?? 0) + amountCoins;
         return GameBetResult(
           status: 'pending',
@@ -394,7 +384,7 @@ class GameRuntimeService {
           payoutCoins: null,
           balanceAfter: _e2eBalance,
           outcomeId: null,
-          reels: const [],
+          reels: const <String>[],
         );
       }
       final payout = amountCoins * 2;
@@ -402,12 +392,12 @@ class GameRuntimeService {
       return GameBetResult(
         status: 'settled',
         gameId: game.gameId,
-        roundId: 'slot:e2e:${DateTime.now().microsecondsSinceEpoch}',
+        roundId: '${game.gameId}:e2e:${DateTime.now().microsecondsSinceEpoch}',
         totalStakeCoins: amountCoins,
         payoutCoins: payout,
         balanceAfter: _e2eBalance,
-        outcomeId: 'pair',
-        reels: const ['crown', 'crown', 'fire'],
+        outcomeId: 'win',
+        reels: const <String>['crown', 'crown', 'fire'],
       );
     }
     final uid = FirebaseAuth.instance.currentUser?.uid ?? 'user';
@@ -415,8 +405,11 @@ class GameRuntimeService {
     final key =
         'game_${uid.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_')}_'
         '${DateTime.now().microsecondsSinceEpoch}_$_counter';
-    final bet = game.gameId == 'slot'
-        ? <String, dynamic>{'amountCoins': amountCoins}
+    final bet = instant
+        ? <String, dynamic>{
+            'amountCoins': amountCoins,
+            if (choiceId != null && choiceId.isNotEmpty) 'choiceId': choiceId,
+          }
         : <String, dynamic>{
             'choiceId': choiceId,
             'amountCoins': amountCoins,
@@ -427,7 +420,7 @@ class GameRuntimeService {
       if (game.mode.isNotEmpty) 'mode': game.mode,
       'roomId': roomId,
       'idempotencyKey': key,
-      'bets': [bet],
+      'bets': <Map<String, dynamic>>[bet],
     });
     return GameBetResult.fromJson(body);
   }
