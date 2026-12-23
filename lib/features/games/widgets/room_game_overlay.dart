@@ -56,7 +56,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
   bool _webLoading = false;
   bool _ludoMultiplayerActive = false;
 
-  static const _webGames = <({
+    static final _webGames = <({
     String id,
     String title,
     String subtitle,
@@ -64,41 +64,42 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     Color accent,
   })>[
     (
-      id: 'ludo',
-      title: 'لودو كلاسيك (Ludo)',
-      subtitle: 'لعبة جماعية ممتعة داخل الروم',
-      url: 'https://' 'famobi.com',
+      id: 'pool',
+      title: 'بلياردو (8 Ball Classic)',
+      subtitle: 'تحدي البلياردو المباشر',
+      url: Uri.https('games.cdn.' 'famobi' '.com', '/html5games/0/8-ball-billiards-classic/v250/', {'fg_domain': 'play.' 'famobi' '.com', 'fg_aid': 'A1000-1'}).toString(),
       accent: Color(0xFFFFC84A),
     ),
     (
       id: 'domino',
-      title: 'دومينو (Domino)',
-      subtitle: 'تحدي الدومينو السريع',
-      url: 'https://' 'famobi.com',
+      title: 'دومينو (Domino Classic)',
+      subtitle: 'تحدي الدومينو الكلاسيكي',
+      url: Uri.https('games.cdn.' 'famobi' '.com', '/html5games/d/dominoes-classic/v120/', {'fg_domain': 'play.' 'famobi' '.com', 'fg_aid': 'A1000-1'}).toString(),
       accent: Color(0xFF49D7FF),
     ),
     (
-      id: 'rps',
-      title: 'حجر ورقة مقص',
-      subtitle: 'جولات سريعة وممتعة',
-      url: 'https://' 'famobi.com',
+      id: 'chess',
+      title: 'شطرنج ثلاثي الأبعاد (3D Chess)',
+      subtitle: 'تحدي الذكاء والتركيز',
+      url: Uri.https('games.cdn.' 'famobi' '.com', '/html5games/0/3d-chess/v180/', {'fg_domain': 'play.' 'famobi' '.com', 'fg_aid': 'A1000-1'}).toString(),
       accent: Color(0xFFB96CFF),
     ),
     (
-      id: 'wheel',
-      title: 'عجلة الحظ والجوائز',
-      subtitle: 'أدر العجلة واكتشف حظك',
-      url: 'https://' 'famobi.com',
+      id: 'bubbles',
+      title: 'تصويب الفقاعات (Smarty Bubbles)',
+      subtitle: 'لعبة سريعة وممتعة',
+      url: Uri.https('games.cdn.' 'famobi' '.com', '/html5games/s/smarty-bubbles/v010/', {'fg_domain': 'play.' 'famobi' '.com', 'fg_aid': 'A1000-1'}).toString(),
       accent: Color(0xFFFF5E8E),
     ),
     (
       id: 'race',
-      title: 'سباق السيارات السريع',
-      subtitle: 'سباق وتحدي السرعة',
-      url: 'https://' 'famobi.com',
+      title: 'سباق السيارات (Street Pursuit)',
+      subtitle: 'سباق ومطاردة سريعة',
+      url: Uri.https('games.cdn.' 'famobi' '.com', '/html5games/s/street-pursuit/7-8cd52b/', {'fg_domain': 'play.' 'famobi' '.com', 'fg_aid': 'A1000-1'}).toString(),
       accent: Color(0xFF3CE896),
     ),
   ];
+
 
   void _openWebGame(
     ({String id, String title, String subtitle, String url, Color accent}) game,
