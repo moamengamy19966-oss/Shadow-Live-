@@ -101,11 +101,14 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
   ];
 
 
-  void _openWebGame(
+    void _openWebGame(
     ({String id, String title, String subtitle, String url, Color accent}) game,
   ) {
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setUserAgent(
+        'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+      )
       ..setBackgroundColor(const Color(0xFF080A12))
       ..setNavigationDelegate(
         NavigationDelegate(
@@ -117,7 +120,12 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
           },
         ),
       )
-      ..loadRequest(Uri.parse(game.url));
+      ..loadRequest(
+        Uri.parse(game.url),
+        headers: <String, String>{
+          'Referer': Uri.https('play.' 'famobi' '.com', '/').toString(),
+        },
+      );
 
     setState(() {
       _selected = null;
@@ -1119,14 +1127,10 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
               _ludoMultiplayerActive = true;
               _maximized = true;
             }),
-            leading: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFC84A).withValues(alpha: .18),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(Icons.grid_view_rounded, color: Color(0xFFFFC84A)),
+                        leading: _gameSquareCover(
+              colors: const <Color>[Color(0xFFE52521), Color(0xFF1982D8)],
+              icon: Icons.grid_view_rounded,
+              emoji: '🎲',
             ),
             title: const Text(
               'لودو الروم الجماعية (2 - 4 لاعبين)',
@@ -1171,15 +1175,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
               onTap: () => _openWebGame(wg),
-              leading: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: wg.accent.withValues(alpha: .15),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(Icons.sports_esports_rounded, color: wg.accent),
-              ),
+                            leading: _webGameSquareCover(wg.id, wg.accent),
               title: Text(
                 wg.title,
                 style: const TextStyle(
@@ -1201,7 +1197,72 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       ],
     );
   }
+  Widget _webGameSquareCover(String id, Color accent) {
+    return switch (id) {
+      'pool' => _gameSquareCover(
+          colors: const <Color>[Color(0xFF0B6E4F), Color(0xFF063B2B)],
+          icon: Icons.sports_baseball_rounded,
+          emoji: '🎱',
+        ),
+      'domino' => _gameSquareCover(
+          colors: const <Color>[Color(0xFF1565C0), Color(0xFF0A2E63)],
+          icon: Icons.view_module_rounded,
+          emoji: '🁣',
+        ),
+      'chess' => _gameSquareCover(
+          colors: const <Color>[Color(0xFF6A1B9A), Color(0xFF2A0845)],
+          icon: Icons.emoji_events_rounded,
+          emoji: '♟️',
+        ),
+      'bubbles' => _gameSquareCover(
+          colors: const <Color>[Color(0xFFD81B60), Color(0xFF6A0530)],
+          icon: Icons.bubble_chart_rounded,
+          emoji: '🫧',
+        ),
+      _ => _gameSquareCover(
+          colors: <Color>[accent, Color.lerp(accent, Colors.black, 0.55)!],
+          icon: Icons.directions_car_filled_rounded,
+          emoji: '🏎️',
+        ),
+    };
+  }
 
+  Widget _gameSquareCover({
+    required List<Color> colors,
+    required IconData icon,
+    required String emoji,
+  }) {
+    return Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
+        ),
+        border: Border.all(color: Colors.white30, width: 1.2),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: colors.first.withValues(alpha: .35),
+            blurRadius: 8,
+          ),
+        ],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          Icon(icon, color: Colors.white.withValues(alpha: .92), size: 26),
+          Positioned(
+            bottom: 2,
+            right: 4,
+            child: Text(emoji, style: const TextStyle(fontSize: 12)),
+          ),
+        ],
+      ),
+    );
+  }
   Widget _gamePickerCard({
     required String keyName,
     required String title,
