@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'room_ludo_board.dart';
 
 import '../../profile/widgets/profile_avatar_with_frame.dart';
 
@@ -53,6 +54,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     ({String id, String title, String subtitle, String url, Color accent})? _selectedWebGame;
   WebViewController? _webController;
   bool _webLoading = false;
+  bool _ludoMultiplayerActive = false;
 
   static const _webGames = <({
     String id,
@@ -897,11 +899,19 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
                       ? const Center(child: CircularProgressIndicator())
                       : _error != null && _catalog.isEmpty
                           ? _errorView()
-                                                    : _selectedWebGame != null
-                              ? _webGameView()
-                              : _selected == null
-                                  ? _picker()
-                                  : _gameView(),
+                           : _ludoMultiplayerActive
+                              ? RoomLudoBoard(
+                                  roomId: widget.roomId,
+                                  onBack: () => setState(() {
+                                    _ludoMultiplayerActive = false;
+                                    _maximized = false;
+                                  }),
+                                )
+                              : _selectedWebGame != null
+                                  ? _webGameView()
+                                  : _selected == null
+                                      ? _picker()
+                                      : _gameView(),
                 ),
             ],
           ),
@@ -1085,6 +1095,55 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
         return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+              const Text(
+          'ألعاب جماعية لأعضاء الروم (مباشر)',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          color: const Color(0xFF151B30),
+          margin: const EdgeInsets.only(bottom: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0x66FFC84A)),
+          ),
+          child: ListTile(
+            onTap: () => setState(() {
+              _selected = null;
+              _selectedWebGame = null;
+              _ludoMultiplayerActive = true;
+              _maximized = true;
+            }),
+            leading: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFC84A).withValues(alpha: .18),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(Icons.grid_view_rounded, color: Color(0xFFFFC84A)),
+            ),
+            title: const Text(
+              'لودو الروم الجماعية (2 - 4 لاعبين)',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            subtitle: const Text(
+              'العب ضد الموجودين في نفس الغرفة لحظياً',
+              style: TextStyle(color: Colors.white70),
+            ),
+            trailing: const Icon(
+              Icons.play_arrow_rounded,
+              color: Color(0xFFFFC84A),
+            ),
+          ),
+        ),
         const Text(
           'ألعاب العملات (Coins)',
           style: TextStyle(
