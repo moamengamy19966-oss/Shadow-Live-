@@ -123,7 +123,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       _selected = null;
       _selectedWebGame = game;
       _webController = null;
-      _webloading = false;
+            _webLoading = false;
       _maximized = true;
     });
   }
