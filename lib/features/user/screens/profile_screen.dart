@@ -548,18 +548,19 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ),
                   ),
                   ProfileGiftShowcase(userId: currentUid),
-                                    _ownBadges(profile),
-                ],
+                                                        _ownBadges(profile),
+                  ],
+                ),
               ),
-            ),
-          ],
-        );
-        ),
+            ],
+          );
+        },
       ),
     ),
   );
 }
 
+             
   Widget _ownBadges(Map<String, dynamic> profile) {
     final vip = _num(profile, ['effectiveVipLevel', 'vipLevel']);
     final wealthLvl = _num(profile, ['wealthLevel']);
