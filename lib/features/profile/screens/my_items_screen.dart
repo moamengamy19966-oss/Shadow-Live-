@@ -368,18 +368,12 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     return 'متبقي $shownMinutes دقيقة';
   }
 
-  Future<void> _saveEquippedFields(String uid, Map<String, dynamic> data) async {
+    Future<void> _saveEquippedFields(String uid, Map<String, dynamic> data) async {
     if (uid.isEmpty || data.isEmpty) return;
-    await Future.wait([
-      FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .set(data, SetOptions(merge: true)),
-      FirebaseFirestore.instance
-          .collection('public_profiles')
-          .doc(uid)
-          .set(data, SetOptions(merge: true)),
-    ]);
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .set(data, SetOptions(merge: true));
   }
 
   void _applyLocalActiveState(MyItemReward item, bool nextActive) {
