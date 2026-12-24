@@ -9,6 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/assets/shadow_asset_registry.dart';
 import '../../profile/widgets/registry_badge.dart';
+import '../../room/widgets/cosmetic_effect_widgets.dart';
 import '../../../services/navigation_service.dart';
 import '../../../shared/widgets/custom_button.dart';
 import '../../../shared/widgets/loading_indicator.dart';
@@ -653,32 +654,54 @@ class _ProfileScreenState extends State<ProfileScreen>
     final bio = _text(profile, 'bio', '');
     final membershipDays = verifiedMembershipDays(profile);
 
+        final equippedBgKey = _text(
+      profile,
+      'equippedProfileBackgroundKey',
+      _text(profile, 'equippedBgKey', ''),
+    );
+
     return VipProfileIdentitySurface(
       vipLevel: _num(profile, ['effectiveVipLevel']),
-      child: Container(
-      decoration: BoxDecoration(
-        gradient: cover.isEmpty
-            ? const RadialGradient(
-                center: Alignment(.65, -.65),
-                radius: 1.35,
-                colors: [
-                  Color(0xFF381267),
-                  Color(0xFF11152A),
-                  Color(0xFF020711),
-                ],
-              )
-            : null,
-        image: cover.isNotEmpty
-            ? DecorationImage(
-                image: NetworkImage(cover),
-                fit: BoxFit.cover,
-                colorFilter: ColorFilter.mode(
-                  Colors.black.withValues(alpha: .42),
-                  BlendMode.darken,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              gradient: cover.isEmpty
+                  ? const RadialGradient(
+                      center: Alignment(.65, -.65),
+                      radius: 1.35,
+                      colors: [
+                        Color(0xFF381267),
+                        Color(0xFF11152A),
+                        Color(0xFF020711),
+                      ],
+                    )
+                  : null,
+              image: cover.isNotEmpty
+                  ? DecorationImage(
+                      image: NetworkImage(cover),
+                      fit: BoxFit.cover,
+                      colorFilter: ColorFilter.mode(
+                        Colors.black.withValues(alpha: .42),
+                        BlendMode.darken,
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+          if (equippedBgKey.isNotEmpty)
+            Positioned.fill(
+              child: Opacity(
+                opacity: 0.92,
+                child: CosmeticAssetVisual(
+                  assetKey: equippedBgKey,
+                  fallbackAssetKey: equippedBgKey,
+                  fit: BoxFit.cover,
                 ),
-              )
-            : null,
-      ),
+              ),
+            ),
+        ],
       ),
       foreground: Stack(
         fit: StackFit.expand,
