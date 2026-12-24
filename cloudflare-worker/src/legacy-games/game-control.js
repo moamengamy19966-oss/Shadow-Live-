@@ -59,6 +59,49 @@ async function actor(req){
   return {uid:decoded.uid,db,isOwner:role==="owner",canManage};
 }
 
+const INSTANT_GAME_DEFAULTS=Object.freeze({
+  turbo_race:{
+    bets:[100,500,1000,5000,10000,50000],
+    outcomes:[
+      {id:"rank_1",weightBps:900},
+      {id:"rank_2",weightBps:1800},
+      {id:"rank_3",weightBps:2800},
+      {id:"rank_last",weightBps:4500},
+    ],
+  },
+  treasure_box:{
+    bets:[100,500,1000,5000,10000,50000],
+    outcomes:[
+      {id:"diamond",weightBps:400},
+      {id:"gold",weightBps:1200},
+      {id:"silver",weightBps:2200},
+      {id:"bronze",weightBps:3000},
+      {id:"empty",weightBps:3200},
+    ],
+  },
+  lucky_wheel:{
+    bets:[100,500,1000,5000,10000,50000],
+    outcomes:[
+      {id:"w_25",weightBps:200},
+      {id:"w_15",weightBps:400},
+      {id:"w_8",weightBps:800},
+      {id:"w_5",weightBps:1200},
+      {id:"w_3",weightBps:1800},
+      {id:"w_2",weightBps:2200},
+      {id:"w_1_5",weightBps:2000},
+      {id:"w_miss",weightBps:1400},
+    ],
+  },
+  rps_coins:{
+    bets:[100,500,1000,5000,10000,50000],
+    outcomes:[
+      {id:"win",weightBps:4200},
+      {id:"draw",weightBps:2200},
+      {id:"lose",weightBps:3600},
+    ],
+  },
+});
+
 const CATALOG=Object.freeze([
   Object.freeze({
     key:"greedy_cat",
@@ -92,6 +135,38 @@ const CATALOG=Object.freeze([
     defaultBets:BET_LADDERS.slot,
     outcomeIds:Object.freeze(Object.keys(SLOT_OUTCOMES)),
   }),
+  Object.freeze({
+    key:"turbo_race",
+    gameId:"turbo_race",
+    mode:"",
+    nameAr:"سباق السيارات الخارقة",
+    defaultBets:INSTANT_GAME_DEFAULTS.turbo_race.bets,
+    outcomeIds:Object.freeze(INSTANT_GAME_DEFAULTS.turbo_race.outcomes.map(o=>o.id)),
+  }),
+  Object.freeze({
+    key:"treasure_box",
+    gameId:"treasure_box",
+    mode:"",
+    nameAr:"صناديق الكنز الملكية",
+    defaultBets:INSTANT_GAME_DEFAULTS.treasure_box.bets,
+    outcomeIds:Object.freeze(INSTANT_GAME_DEFAULTS.treasure_box.outcomes.map(o=>o.id)),
+  }),
+  Object.freeze({
+    key:"lucky_wheel",
+    gameId:"lucky_wheel",
+    mode:"",
+    nameAr:"عجلة الحظ الملكية",
+    defaultBets:INSTANT_GAME_DEFAULTS.lucky_wheel.bets,
+    outcomeIds:Object.freeze(INSTANT_GAME_DEFAULTS.lucky_wheel.outcomes.map(o=>o.id)),
+  }),
+  Object.freeze({
+    key:"rps_coins",
+    gameId:"rps_coins",
+    mode:"",
+    nameAr:"حجر ورقة مقص بالعملات",
+    defaultBets:INSTANT_GAME_DEFAULTS.rps_coins.bets,
+    outcomeIds:Object.freeze(INSTANT_GAME_DEFAULTS.rps_coins.outcomes.map(o=>o.id)),
+  }),
 ]);
 
 function clampRtp(value){
@@ -102,15 +177,43 @@ function clampRtp(value){
 
 function validateOutcomesOrEmpty(gameId,mode,outcomes,enabled){
   if((outcomes==null||outcomes.length===0)&&!enabled)return [];
+  const custom=INSTANT_GAME_DEFAULTS[gameId];
+  if(custom){
+    if(!Array.isArray(outcomes)||outcomes.length!==custom.outcomes.length)throw Error("invalid_probabilities");
+    const allowed=new Set(custom.outcomes.map(o=>o.id));
+    let sum=0;
+    const seen=new Set();
+    const normalized=outcomes.map(o=>{
+      const id=clean(o?.id);
+      const weightBps=Number(o?.weightBps);
+      if(!allowed.has(id)||seen.has(id)||!Number.isSafeInteger(weightBps)||weightBps<=0)throw Error("invalid_probabilities");
+      seen.add(id);
+      sum+=weightBps;
+      return {id,weightBps};
+    });
+    if(sum!==10000)throw Error("invalid_probabilities");
+    return normalized;
+  }
   return [...validateOutcomeWeights(gameId,mode,outcomes)];
 }
 
+function validateCustomBets(gameId,mode,rawBets){
+  if(INSTANT_GAME_DEFAULTS[gameId]){
+    if(!Array.isArray(rawBets)||rawBets.length===0||rawBets.length>12)throw Error("invalid_bet_ladder");
+    const cleaned=rawBets.map(v=>Number(v));
+    if(cleaned.some(n=>!Number.isSafeInteger(n)||n<10||n>100000000))throw Error("invalid_bet_ladder");
+    return cleaned;
+  }
+  return [...validateBetLadder(gameId,mode,rawBets)];
+}
+
 function defaultVariant(item){
+  const custom=INSTANT_GAME_DEFAULTS[item.gameId];
   return {
     enabled:true,
     targetRtpBps:TARGET_RTP_BPS,
     bets:[...item.defaultBets],
-    outcomes:defaultOutcomeWeights(item.gameId,item.mode),
+    outcomes:custom?[...custom.outcomes]:defaultOutcomeWeights(item.gameId,item.mode),
   };
 }
 
@@ -163,7 +266,7 @@ function applyVariant(config,item,patch){
   next.games=next.games&&typeof next.games==="object"?next.games:{};
 
   const targetRtpBps=clampRtp(patch.targetRtpBps);
-  const bets=[...validateBetLadder(item.gameId,item.mode,patch.bets)];
+  const bets=validateCustomBets(item.gameId,item.mode,patch.bets);
   const enabled=patch.enabled===true;
   const outcomes=validateOutcomesOrEmpty(item.gameId,item.mode,patch.outcomes,enabled);
 
@@ -196,6 +299,7 @@ function applyVariant(config,item,patch){
   }
   return next;
 }
+
 
 function publicAudit(doc){
   const data=doc.data()||{};
