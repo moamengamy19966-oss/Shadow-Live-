@@ -623,12 +623,29 @@ export async function placeGameBet(
       roundId:round.roundId,
       secret:rngSecret,
     });
-    const payout=calculatePayout({
-      gameId,
-      mode,
-      selections,
-      outcomeId:resolved.outcomeId,
-    });
+        const instantMultipliers = {
+      turbo_race: { rank_1: 10, rank_2: 3, rank_3: 1.5 },
+      treasure_box: { diamond: 15, gold: 5, silver: 2.5, bronze: 1.5 },
+      lucky_wheel: {
+        w_25: 25,
+        w_15: 15,
+        w_8: 8,
+        w_5: 5,
+        w_3: 3,
+        w_2: 2,
+        w_1_5: 1.5,
+      },
+      rps_coins: { win: 2, draw: 1 },
+    };
+    const customMultMap = instantMultipliers[gameId];
+    const payout = customMultMap
+      ? Math.floor(stake * Number(customMultMap[resolved.outcomeId] || 0))
+      : calculatePayout({
+          gameId,
+          mode,
+          selections,
+          outcomeId: resolved.outcomeId,
+        });
     const reels=gameId==="slot"
       ? slotReelsForOutcome(resolved.outcomeId,resolved.entropyDigest)
       : [];
