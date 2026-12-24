@@ -621,7 +621,7 @@ class _GameConfigCardState extends State<_GameConfigCard> {
         .join('\n');
   }
 
-  String _outcomeLabel(String id) {
+    String _outcomeLabel(String id) {
     const labels = <String, String>{
       'pepper5': 'فلفل ×5',
       'tomato5': 'طماطم ×5',
@@ -642,6 +642,25 @@ class _GameConfigCardState extends State<_GameConfigCard> {
       'lose': 'خسارة',
       'pair': 'زوج',
       'jackpot': 'جاكبوت',
+      'rank_1': 'المركز الأول ×10',
+      'rank_2': 'المركز الثاني ×3',
+      'rank_3': 'المركز الثالث ×1.5',
+      'rank_last': 'خسارة ×0',
+      'diamond': 'صندوق ماسي ×15',
+      'gold': 'صندوق ذهبي ×5',
+      'silver': 'صندوق فضي ×2.5',
+      'bronze': 'صندوق برونزي ×1.5',
+      'empty': 'صندوق فارغ ×0',
+      'w_25': 'عجلة ×25',
+      'w_15': 'عجلة ×15',
+      'w_8': 'عجلة ×8',
+      'w_5': 'عجلة ×5',
+      'w_3': 'عجلة ×3',
+      'w_2': 'عجلة ×2',
+      'w_1_5': 'عجلة ×1.5',
+      'w_miss': 'عجلة ×0',
+      'win': 'فوز ×2',
+      'draw': 'تعادل ×1',
     };
     return labels[id] ?? id;
   }
