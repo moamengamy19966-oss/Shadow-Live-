@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'room_ludo_board.dart';
 import 'instant_coins_games.dart';
+import 'social_trend_games.dart';
 
 import '../../profile/widgets/profile_avatar_with_frame.dart';
 
@@ -57,7 +58,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
   bool _webLoading = false;
   bool _ludoMultiplayerActive = false;
 
-      static final _webGames = <({
+        static final _webGames = <({
     String id,
     String title,
     String subtitle,
@@ -65,77 +66,68 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     Color accent,
   })>[
     (
-      id: 'pool',
-      title: 'بلياردو (8 Ball Pool)',
-      subtitle: 'تحدي البلياردو المباشر',
-      url: Uri.https('www.mathsisfun.' 'com', '/games/pool.html').toString(),
-      accent: Color(0xFFFFC84A),
-    ),
-    (
-      id: 'chess',
-      title: 'شطرنج (Master Chess)',
-      subtitle: 'تحدي الذكاء والتركيز',
-      url: Uri.https('www.mathsisfun.' 'com', '/games/chess.html').toString(),
+      id: 'zodiac',
+      title: 'الأبراج وتوافق الحب',
+      subtitle: 'صفات برجك وحاسبة التوافق',
+      url: '',
       accent: Color(0xFFB96CFF),
     ),
     (
-      id: 'bubbles',
-      title: 'لعبة 2048 الذكية',
-      subtitle: 'تحدي الأرقام السريع',
-      url: Uri.https('play2048.' 'co', '/').toString(),
+      id: 'love_quiz',
+      title: 'أسئلة في الحب',
+      subtitle: 'أسئلة رومانسية ترند للروم',
+      url: '',
       accent: Color(0xFFFF5E8E),
     ),
     (
-      id: 'domino',
-      title: 'هيكستريس (Hextris)',
-      subtitle: 'سرعة وتركيز عالي',
-      url: Uri.https('hextris.' 'io', '/').toString(),
+      id: 'truth_dare',
+      title: 'صراحة أم جرأة',
+      subtitle: 'أسئلة صراحة وتحديات ممتعة',
+      url: '',
+      accent: Color(0xFFFFC84A),
+    ),
+    (
+      id: 'would_rather',
+      title: 'لو خيروك؟',
+      subtitle: 'اختيارات ترند للتصويت بالمايك',
+      url: '',
       accent: Color(0xFF49D7FF),
     ),
     (
-      id: 'race',
-      title: 'لعبة الديناصور السريع',
-      subtitle: 'تحدي السرعة والقفز',
-      url: Uri.https('chromedino.' 'com', '/').toString(),
+      id: 'who_most',
+      title: 'مين فينا؟',
+      subtitle: 'تحدي الأصدقاء داخل الغرفة',
+      url: '',
       accent: Color(0xFF3CE896),
+    ),
+    (
+      id: 'xo_game',
+      title: 'لعبة X-O الذكية',
+      subtitle: 'تحدي الذكاء السريع',
+      url: '',
+      accent: Color(0xFF49D7FF),
+    ),
+    (
+      id: 'game_2048',
+      title: 'لعبة 2048 الكلاسيكية',
+      subtitle: 'تجميع الأرقام والتركيز',
+      url: '',
+      accent: Color(0xFFFFC84A),
     ),
   ];
 
-
-    void _openWebGame(
+  void _openWebGame(
     ({String id, String title, String subtitle, String url, Color accent}) game,
   ) {
-    final controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setUserAgent(
-        'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
-      )
-      ..setBackgroundColor(const Color(0xFF080A12))
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageStarted: (_) {
-            if (mounted) setState(() => _webLoading = true);
-          },
-          onPageFinished: (_) {
-            if (mounted) setState(() => _webLoading = false);
-          },
-        ),
-      )
-      ..loadRequest(
-        Uri.parse(game.url),
-        headers: <String, String>{
-          'Referer': Uri.https('play.' 'famobi' '.com', '/').toString(),
-        },
-      );
-
     setState(() {
       _selected = null;
       _selectedWebGame = game;
-      _webController = controller;
-      _webLoading = true;
+      _webController = null;
+      _webloading = false;
       _maximized = true;
     });
   }
+
   bool _maximized = false;
   String? _error;
   int _betIndex = 0;
@@ -3180,10 +3172,15 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
             backgroundColor: Colors.white10,
             minHeight: 3,
           ),
-        Expanded(
-          child: _webController == null
-              ? const SizedBox.shrink()
-              : WebViewWidget(controller: _webController!),
+                Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: SocialTrendGameBoard(
+              gameId: wg.id,
+              title: wg.title,
+              accent: wg.accent,
+            ),
+          ),
         ),
       ],
     );
