@@ -275,9 +275,10 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
         final carIndex = entry.key;
         final res = await widget.onPlay(choiceId: 'car_$carIndex');
         if (res != null) {
-          lastRes = res;
-          if (res.payoutCoins > 0) {
-            totalWonCoins += res.payoutCoins;
+                    lastRes = res;
+          final wonCoins = res.payoutCoins ?? 0;
+          if (wonCoins > 0) {
+            totalWonCoins += wonCoins;
             if (res.outcomeId == 'rank_1') {
               winningCar = carIndex;
               bestMultLabel = '×10';
@@ -286,9 +287,10 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
                 'turbo_race',
                 res.outcomeId,
                 entry.value,
-                res.payoutCoins,
+                wonCoins,
               );
             }
+          }
           }
         }
       }
@@ -373,7 +375,7 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
     });
 
     if (res != null && mounted) {
-      final payout = res.payoutCoins;
+      final payout = res.payoutCoins ?? 0;
       final won = payout > 0;
       final mult = _multiplierText(
         widget.game.gameId,
