@@ -168,7 +168,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
             final bubbleKey = ShadowAssetKeys.vipChatBubble(v);
             final bgKey = ShadowAssetKeys.vipProfileBackground(v);
 
-            if (ShadowAssetRegistry.urlFor(frameKey).isNotEmpty || v == 1) {
+            if (ShadowAssetRegistry.cachedUrl(frameKey) != null || v == 1) {
               vipItems.add(
                 MyItemReward(
                   docId: 'vip_${v}_frame',
@@ -189,7 +189,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
                 ),
               );
             }
-            if (ShadowAssetRegistry.urlFor(entryKey).isNotEmpty || v == 1) {
+            if (ShadowAssetRegistry.cachedUrl(entryKey) != null || v == 1) {
               vipItems.add(
                 MyItemReward(
                   docId: 'vip_${v}_entry',
@@ -209,8 +209,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
                           )),
                 ),
               );
-            }
-            if (ShadowAssetRegistry.urlFor(bubbleKey).isNotEmpty || v == 1) {
+            }if (ShadowAssetRegistry.cachedUrl(bubbleKey) != null || v == 1) {
               vipItems.add(
                 MyItemReward(
                   docId: 'vip_${v}_bubble',
@@ -230,8 +229,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
                           )),
                 ),
               );
-            }
-            if (ShadowAssetRegistry.urlFor(bgKey).isNotEmpty || v == 1) {
+            }if (ShadowAssetRegistry.cachedUrl(bgKey) != null || v == 1) {
               vipItems.add(
                 MyItemReward(
                   docId: 'vip_${v}_bg',
