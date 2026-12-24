@@ -44,7 +44,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     'الإطارات',
     'الدخوليات',
     'الموجات الصوتية',
-    'خلفيات الروم',
+    'خلفيات البروفايل',
     'امتيازات المستوى',
   ];
 
@@ -60,6 +60,9 @@ class _MyItemsScreenState extends State<MyItemsScreen>
 
   static int _sectionIndexForType(String? type) {
     final normalized = type?.trim() ?? '';
+    if (normalized == 'profile_background') {
+      return _sections.indexOf('room_background');
+    }
     if (_levelPrivilegeTypes.contains(normalized)) {
       return _sections.indexOf('level_privileges');
     }
@@ -119,6 +122,11 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       try {
         int lvl = 0;
         int vipEndsAtMs = 0;
+        String savedFrame = '';
+        String savedEntry = '';
+        String savedBubble = '';
+        String savedBg = '';
+
         if (uid.isNotEmpty) {
           final uDoc = results[2] as DocumentSnapshot<Map<String, dynamic>>?;
           final pDoc = results[3] as DocumentSnapshot<Map<String, dynamic>>?;
@@ -128,67 +136,122 @@ class _MyItemsScreenState extends State<MyItemsScreen>
           vipEndsAtMs =
               ((uData['vipExpiresAtMs'] ?? pData['vipExpiresAtMs'] ?? 0) as num)
                   .toInt();
+          savedFrame = (uData['equippedFrameKey'] ??
+                  uData['activeProfileFrameAssetKey'] ??
+                  pData['equippedFrameKey'] ??
+                  pData['activeProfileFrameAssetKey'] ??
+                  '')
+              .toString()
+              .trim();
+          savedEntry =
+              (uData['equippedEntryKey'] ?? pData['equippedEntryKey'] ?? '')
+                  .toString()
+                  .trim();
+          savedBubble =
+              (uData['equippedBubbleKey'] ?? pData['equippedBubbleKey'] ?? '')
+                  .toString()
+                  .trim();
+          savedBg = (uData['equippedProfileBackgroundKey'] ??
+                  uData['equippedBgKey'] ??
+                  pData['equippedProfileBackgroundKey'] ??
+                  pData['equippedBgKey'] ??
+                  '')
+              .toString()
+              .trim();
         }
         if (lvl > 0) {
           final hasExpiry =
               vipEndsAtMs > DateTime.now().millisecondsSinceEpoch;
           for (int v = lvl; v >= 1; v--) {
-            vipItems.addAll(<MyItemReward>[
-              MyItemReward(
-                docId: 'vip_${v}_frame',
-                rewardId: 'vip_${v}_frame',
-                type: 'frame',
-                nameAr: 'إطار VIP $v',
-                assetKey: ShadowAssetKeys.vipProfileFrame(v),
-                imageUrl: '',
-                permanent: !hasExpiry,
-                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
-                expired: false,
-                active: v == lvl &&
-                    items.every((e) => !(e.type == 'frame' && e.active)),
-              ),
-              MyItemReward(
-                docId: 'vip_${v}_entry',
-                rewardId: 'vip_${v}_entry',
-                type: 'entry_bar',
-                nameAr: 'شريط دخول VIP $v',
-                assetKey: ShadowAssetKeys.vipEntryStrip(v),
-                imageUrl: '',
-                permanent: !hasExpiry,
-                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
-                expired: false,
-                active: v == lvl &&
-                    items.every((e) => !(e.type == 'entry_bar' && e.active)),
-              ),
-              MyItemReward(
-                docId: 'vip_${v}_bubble',
-                rewardId: 'vip_${v}_bubble',
-                type: 'chat_bubble',
-                nameAr: 'فقاعة دردشة VIP $v',
-                assetKey: ShadowAssetKeys.vipChatBubble(v),
-                imageUrl: '',
-                permanent: !hasExpiry,
-                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
-                expired: false,
-                active: v == lvl &&
-                    items.every((e) => !(e.type == 'chat_bubble' && e.active)),
-              ),
-              MyItemReward(
-                docId: 'vip_${v}_bg',
-                rewardId: 'vip_${v}_bg',
-                type: 'room_background',
-                nameAr: 'خلفية VIP $v',
-                assetKey: ShadowAssetKeys.vipProfileBackground(v),
-                imageUrl: '',
-                permanent: !hasExpiry,
-                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
-                expired: false,
-                active: v == lvl &&
-                    items.every(
-                      (e) => !(e.type == 'room_background' && e.active),
-                    ),
-              ),
-            ]);
+            final frameKey = ShadowAssetKeys.vipProfileFrame(v);
+            final entryKey = ShadowAssetKeys.vipEntryStrip(v);
+            final bubbleKey = ShadowAssetKeys.vipChatBubble(v);
+            final bgKey = ShadowAssetKeys.vipProfileBackground(v);
+
+            if (ShadowAssetRegistry.urlFor(frameKey).isNotEmpty || v == 1) {
+              vipItems.add(
+                MyItemReward(
+                  docId: 'vip_${v}_frame',
+                  rewardId: 'vip_${v}_frame',
+                  type: 'frame',
+                  nameAr: 'إطار VIP $v',
+                  assetKey: frameKey,
+                  imageUrl: '',
+                  permanent: !hasExpiry,
+                  expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
+                  expired: false,
+                  active: savedFrame.isNotEmpty
+                      ? savedFrame == frameKey
+                      : (v == lvl &&
+                          items.every(
+                            (e) => !(e.type == 'frame' && e.active),
+                          )),
+                ),
+              );
+            }
+            if (ShadowAssetRegistry.urlFor(entryKey).isNotEmpty || v == 1) {
+              vipItems.add(
+                MyItemReward(
+                  docId: 'vip_${v}_entry',
+                  rewardId: 'vip_${v}_entry',
+                  type: 'entrance',
+                  nameAr: 'شريط دخول VIP $v',
+                  assetKey: entryKey,
+                  imageUrl: '',
+                  permanent: !hasExpiry,
+                  expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
+                  expired: false,
+                  active: savedEntry.isNotEmpty
+                      ? savedEntry == entryKey
+                      : (v == lvl &&
+                          items.every(
+                            (e) => !(e.type == 'entrance' && e.active),
+                          )),
+                ),
+              );
+            }
+            if (ShadowAssetRegistry.urlFor(bubbleKey).isNotEmpty || v == 1) {
+              vipItems.add(
+                MyItemReward(
+                  docId: 'vip_${v}_bubble',
+                  rewardId: 'vip_${v}_bubble',
+                  type: 'chat_bubble',
+                  nameAr: 'فقاعة دردشة VIP $v',
+                  assetKey: bubbleKey,
+                  imageUrl: '',
+                  permanent: !hasExpiry,
+                  expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
+                  expired: false,
+                  active: savedBubble.isNotEmpty
+                      ? savedBubble == bubbleKey
+                      : (v == lvl &&
+                          items.every(
+                            (e) => !(e.type == 'chat_bubble' && e.active),
+                          )),
+                ),
+              );
+            }
+            if (ShadowAssetRegistry.urlFor(bgKey).isNotEmpty || v == 1) {
+              vipItems.add(
+                MyItemReward(
+                  docId: 'vip_${v}_bg',
+                  rewardId: 'vip_${v}_bg',
+                  type: 'room_background',
+                  nameAr: 'خلفية بروفايل VIP $v',
+                  assetKey: bgKey,
+                  imageUrl: '',
+                  permanent: !hasExpiry,
+                  expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
+                  expired: false,
+                  active: savedBg.isNotEmpty
+                      ? savedBg == bgKey
+                      : (v == lvl &&
+                          items.every(
+                            (e) => !(e.type == 'room_background' && e.active),
+                          )),
+                ),
+              );
+            }
           }
         }
       } catch (_) {}
@@ -228,7 +291,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       case 'voice_wave':
         return 'موجة صوتية';
       case 'room_background':
-        return 'خلفية روم';
+        return 'خلفية البروفايل';
       case 'wealth_badge':
         return 'شعار الثروة';
       case 'upgrade_announcement':
@@ -257,7 +320,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       case 'voice_wave':
         return Icons.graphic_eq_rounded;
       case 'room_background':
-        return Icons.wallpaper_rounded;
+        return Icons.portrait_rounded;
       case 'wealth_badge':
         return Icons.workspace_premium_rounded;
       case 'upgrade_announcement':
@@ -305,13 +368,11 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
-          .set(data, SetOptions(merge: true))
-          .catchError((_) {}),
+          .set(data, SetOptions(merge: true)),
       FirebaseFirestore.instance
           .collection('public_profiles')
           .doc(uid)
-          .set(data, SetOptions(merge: true))
-          .catchError((_) {}),
+          .set(data, SetOptions(merge: true)),
     ]);
   }
 
@@ -337,7 +398,6 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     _cachedItems = updated;
     setState(() => _items = updated);
   }
-
   Future<void> _toggle(MyItemReward item) async {
     if (_changingDocId != null || item.expired) return;
     final nextActive = !item.active;
@@ -351,7 +411,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
         final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
         final field = item.type == 'frame'
             ? 'equippedFrameKey'
-            : item.type == 'entry_bar'
+            : (item.type == 'entrance' || item.type == 'entry_bar')
                 ? 'equippedEntryKey'
                 : item.type == 'chat_bubble'
                     ? 'equippedBubbleKey'
@@ -360,6 +420,8 @@ class _MyItemsScreenState extends State<MyItemsScreen>
         await _saveEquippedFields(uid, {
           field: val,
           if (item.type == 'frame') 'activeProfileFrameAssetKey': val,
+          if (item.type == 'room_background')
+            'equippedProfileBackgroundKey': val,
         });
       } else {
         await _service.setActive(item, active: nextActive);
