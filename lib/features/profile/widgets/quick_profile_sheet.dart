@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../room/widgets/cosmetic_effect_widgets.dart';
 
 
 import '../screens/public_profile_screen.dart';
@@ -241,14 +242,37 @@ class _QuickProfileSheetState extends State<_QuickProfileSheet> {
                 ? (data['badges'] as List).map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
                 : <String>[];
             final isSelf = _isSelf;
+            final equippedBgKey = (data['equippedProfileBackgroundKey'] ??
+                    data['equippedBgKey'] ??
+                    '')
+                .toString()
+                .trim();
 
             return VipProfileIdentitySurface(
               vipLevel: vip,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
               child: StoreVerifiedProfileCardBackdrop(
-              userId: widget.userId,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-              child: SingleChildScrollView(
+                userId: widget.userId,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+                child: Stack(
+                  children: [
+                    if (equippedBgKey.isNotEmpty)
+                      Positioned.fill(
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(22),
+                          ),
+                          child: Opacity(
+                            opacity: 0.42,
+                            child: CosmeticAssetVisual(
+                              assetKey: equippedBgKey,
+                              fallbackAssetKey: equippedBgKey,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      ),
+                    SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -464,8 +488,10 @@ class _QuickProfileSheetState extends State<_QuickProfileSheet> {
                   ],
                   const SizedBox(height: 12),
                   TextButton.icon(onPressed: _openFull, icon: const Icon(Icons.open_in_new_rounded), label: const Text('عرض الملف الشخصي الكامل')),
+                   ],
+                  ),
+                ),
                 ],
-              ),
               ),
             ));
           },
