@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,16 +23,52 @@ import '../../vip/utils/vip_cosmetic_policy.dart';
 import '../../vip/widgets/vip_cosmetic_asset.dart';
 
 String verifiedStoreChatVisualKey(
-  String key, int expiresAtMs, {
+  String key,
+  int expiresAtMs, {
   required bool effectsEnabled,
   required bool mysteriousMode,
   int? nowMs,
 }) {
-  if (!effectsEnabled || mysteriousMode ||
-      !RegExp(r'^store[.]item[.][1-9][0-9]{5,8}[.]visual$')
-          .hasMatch(key)) return '';
+  if (!effectsEnabled ||
+      mysteriousMode ||
+      !RegExp(r'^store[.]item[.][1-9][0-9]{5,8}[.]visual$').hasMatch(key)) {
+    return '';
+  }
   final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
   return expiresAtMs == 0 || expiresAtMs > now ? key : '';
+}
+
+final Map<String, Map<String, String>> _equippedCosmeticsCache =
+    <String, Map<String, String>>{};
+final Map<String, Future<Map<String, String>>> _equippedCosmeticsInFlight =
+    <String, Future<Map<String, String>>>{};
+
+Future<Map<String, String>> _loadEquippedCosmetics(String uid) {
+  if (uid.isEmpty) return Future<Map<String, String>>.value(const {});
+  final cached = _equippedCosmeticsCache[uid];
+  if (cached != null) return Future<Map<String, String>>.value(cached);
+  return _equippedCosmeticsInFlight[uid] ??= () async {
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('public_profiles')
+          .doc(uid)
+          .get();
+      final d = doc.data() ?? const <String, dynamic>{};
+      final map = <String, String>{
+        'bubble': (d['equippedBubbleKey'] ?? '').toString().trim(),
+        'entry': (d['equippedEntryKey'] ?? '').toString().trim(),
+        'gift': (d['equippedGiftSendEffectKey'] ?? '').toString().trim(),
+        'crest': (d['equippedWealthCrestKey'] ?? '').toString().trim(),
+        'support': (d['equippedSupportStripKey'] ?? '').toString().trim(),
+      };
+      _equippedCosmeticsCache[uid] = map;
+      return map;
+    } catch (_) {
+      return const <String, String>{};
+    } finally {
+      _equippedCosmeticsInFlight.remove(uid);
+    }
+  }();
 }
 
 class RoomChatPanel extends StatefulWidget {
@@ -87,7 +124,7 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
     if (message.senderUid.isEmpty || message.senderUid == _uid) return;
     final name = message.displayName.trim();
     if (name.isEmpty) return;
-    final prefix = '@' + name.replaceAll(RegExp(r'\s+'), '_') + ' ';
+    final prefix = '@${name.replaceAll(RegExp(r'\s+'), '_')} ';
     final current = _controller.text;
     if (!current.contains(prefix)) {
       _controller.text = prefix + current;
@@ -137,15 +174,16 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
                           ? 'دردشة الغرفة متوقفة.'
                           : code == 'room_chat_restricted'
                               ? 'الإدارة قيّدت كتابتك في الغرف مؤقتًا. راجع إشعاراتك لمعرفة السبب والمدة.'
-                          : code == 'room_chat_moderation_unavailable'
-                              ? 'يتعذّر التحقق من صلاحية الكتابة حاليًا. حاول مجددًا.'
-                          : code == 'content_blocked'
-                              ? 'الرسالة تحتوي على كلمات غير مسموح بإرسالها.'
-                              : code == 'room_chat_filter_unavailable'
-                                  ? 'تعذر التحقق من الرسالة الآن. حاول مرة ثانية.'
-                          : RegExp(r'^[a-z][a-z0-9_]{1,39}$').hasMatch(code)
-                              ? 'تعذر الإرسال. رمز السبب: $code'
-                              : 'تعذر إرسال الرسالة حاليًا.';
+                              : code == 'room_chat_moderation_unavailable'
+                                  ? 'يتعذّر التحقق من صلاحية الكتابة حاليًا. حاول مجددًا.'
+                                  : code == 'content_blocked'
+                                      ? 'الرسالة تحتوي على كلمات غير مسموح بإرسالها.'
+                                      : code == 'room_chat_filter_unavailable'
+                                          ? 'تعذر التحقق من الرسالة الآن. حاول مرة ثانية.'
+                                          : RegExp(r'^[a-z][a-z0-9_]{1,39}$')
+                                                  .hasMatch(code)
+                                              ? 'تعذر الإرسال. رمز السبب: $code'
+                                              : 'تعذر إرسال الرسالة حاليًا.';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
@@ -159,7 +197,6 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
       if (mounted) setState(() => _sending = false);
     }
   }
-
 
   TextSpan _messageSpan(String text) {
     final parts = text.split(RegExp(r'(@[^\s]+)'));
@@ -228,11 +265,10 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
     }
     return fallback;
   }
-
   Widget _bubble(RoomChatMessage message) {
     if (message.type == 'gift') {
-      final vipGiftKey = widget.roomEffectsEnabled && message.vipLevel >= 4
-          ? ShadowAssetKeys.vipGiftVisual(message.vipLevel.clamp(4, 10))
+      final vipGiftKey = widget.roomEffectsEnabled && message.vipLevel >= 1
+          ? ShadowAssetKeys.vipGiftVisual(message.vipLevel.clamp(1, 10))
           : '';
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
@@ -292,7 +328,7 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
                             ),
                             if (message.giftTotalCost > 0)
                               Text(
-                                '🪙 ' + message.giftTotalCost.toString(),
+                                '🪙 ${message.giftTotalCost}',
                                 style: const TextStyle(
                                   color: Color(0xFFFFD54A),
                                   fontSize: 10,
@@ -313,89 +349,81 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
     }
 
     if (message.type == 'system') {
+      final cachedCosmetics = _equippedCosmeticsCache[message.senderUid];
+      final effectiveEntryKey = message.entryEffectKey.trim().isNotEmpty
+          ? message.entryEffectKey.trim()
+          : (cachedCosmetics?['entry'] ?? '');
       final roomEntry = widget.roomEffectsEnabled &&
           message.systemKind == 'room_join' &&
-          message.entryEffectKey.trim().isNotEmpty;
+          effectiveEntryKey.isNotEmpty;
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Center(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: .96, end: 1),
-            duration: const Duration(milliseconds: 320),
-            builder: (context, scale, child) => Transform.scale(
-              scale: scale,
-              child: child,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  if (roomEntry)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: CosmeticAssetVisual(
-                          assetKey: message.entryEffectKey,
-                          fit: BoxFit.fill,
-                        ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (roomEntry)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CosmeticAssetVisual(
+                        assetKey: effectiveEntryKey,
+                        fit: BoxFit.fill,
                       ),
                     ),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: roomEntry ? 14 : 10,
-                      vertical: roomEntry ? 7 : 5,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: roomEntry
-                          ? LinearGradient(
-                              colors: [
-                                Colors.black.withValues(alpha: .18),
-                                const Color(0xFF5D3114)
-                                    .withValues(alpha: .24),
-                              ],
-                            )
-                          : null,
-                      color: roomEntry
-                          ? null
-                          : Colors.white.withValues(alpha: .05),
-                      borderRadius: BorderRadius.circular(999),
-                      border: roomEntry
-                          ? Border.all(
-                              color: const Color(0xFFFFD54A)
-                                  .withValues(alpha: .55),
-                            )
-                          : null,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (roomEntry) ...[
-                          const Icon(
-                            Icons.workspace_premium_rounded,
-                            color: Color(0xFFFFE08A),
-                            size: 15,
-                          ),
-                          const SizedBox(width: 5),
-                        ],
-                        Flexible(
-                          child: Text(
-                            message.text,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color:
-                                  roomEntry ? Colors.white : Colors.white54,
-                              fontSize: roomEntry ? 11 : 10,
-                              fontWeight: roomEntry
-                                  ? FontWeight.w800
-                                  : FontWeight.w400,
-                            ),
+                  ),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: roomEntry ? 14 : 10,
+                    vertical: roomEntry ? 7 : 5,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: roomEntry
+                        ? LinearGradient(
+                            colors: [
+                              Colors.black.withValues(alpha: .18),
+                              const Color(0xFF5D3114).withValues(alpha: .24),
+                            ],
+                          )
+                        : null,
+                    color:
+                        roomEntry ? null : Colors.white.withValues(alpha: .05),
+                    borderRadius: BorderRadius.circular(999),
+                    border: roomEntry
+                        ? Border.all(
+                            color: const Color(0xFFFFD54A)
+                                .withValues(alpha: .55),
+                          )
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (roomEntry) ...[
+                        const Icon(
+                          Icons.workspace_premium_rounded,
+                          color: Color(0xFFFFE08A),
+                          size: 15,
+                        ),
+                        const SizedBox(width: 5),
+                      ],
+                      Flexible(
+                        child: Text(
+                          message.text,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: roomEntry ? Colors.white : Colors.white54,
+                            fontSize: roomEntry ? 11 : 10,
+                            fontWeight:
+                                roomEntry ? FontWeight.w800 : FontWeight.w400,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -405,18 +433,26 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
     final mine = message.senderUid == _uid;
     final mentionedMe = message.mentionUids.contains(_uid);
     final verifiedBubble = verifiedStoreChatVisualKey(
-      message.storeChatBubbleKey, message.storeChatBubbleExpiresAtMs,
+      message.storeChatBubbleKey,
+      message.storeChatBubbleExpiresAtMs,
       effectsEnabled: widget.roomEffectsEnabled,
-      mysteriousMode: message.mysteriousMode);
+      mysteriousMode: message.mysteriousMode,
+    );
     final verifiedName = verifiedStoreChatVisualKey(
-      message.storeNameEffectKey, message.storeNameEffectExpiresAtMs,
+      message.storeNameEffectKey,
+      message.storeNameEffectExpiresAtMs,
       effectsEnabled: widget.roomEffectsEnabled,
-      mysteriousMode: message.mysteriousMode);
+      mysteriousMode: message.mysteriousMode,
+    );
+    final eqBubble =
+        _equippedCosmeticsCache[message.senderUid]?['bubble'] ?? '';
     final vipBubbleKey = verifiedBubble.isNotEmpty
         ? verifiedBubble
-        : widget.roomEffectsEnabled && message.vipLevel >= 2
-            ? ShadowAssetKeys.vipChatBubble(message.vipLevel.clamp(2, 10))
-            : '';
+        : eqBubble.isNotEmpty
+            ? eqBubble
+            : widget.roomEffectsEnabled && message.vipLevel >= 1
+                ? ShadowAssetKeys.vipChatBubble(message.vipLevel.clamp(1, 10))
+                : '';
     final vipNameKey = verifiedName.isNotEmpty
         ? verifiedName
         : widget.roomEffectsEnabled && message.vipLevel >= 10
@@ -459,91 +495,90 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
                     ),
                   ),
                 ),
-                      Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 4,
-                runSpacing: 3,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  InkWell(
-                    onTap: () => _mention(message),
-                    child: Stack(
-                      alignment: AlignmentDirectional.centerStart,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 3,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        if (vipNameKey.isNotEmpty)
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: Opacity(
-                                opacity: .88,
-                                child: CosmeticAssetVisual(
-                                  assetKey: vipNameKey,
-                                  fit: BoxFit.fill,
+                        InkWell(
+                          onTap: () => _mention(message),
+                          child: Stack(
+                            alignment: AlignmentDirectional.centerStart,
+                            children: [
+                              if (vipNameKey.isNotEmpty)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: Opacity(
+                                      opacity: .88,
+                                      child: CosmeticAssetVisual(
+                                        assetKey: vipNameKey,
+                                        fit: BoxFit.fill,
+                                      ),
+                                    ),
+                                  ),
                                 ),
+                              Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: vipNameKey.isEmpty ? 0 : 7,
+                                  vertical: vipNameKey.isEmpty ? 0 : 2,
+                                ),
+                                child: Text(
+                                  message.displayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: mine
+                                        ? const Color(0xFFFFD54A)
+                                        : const Color(0xFF88A5FF),
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (message.vipLevel > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFFD54A), Color(0xFFFF8F00)],
+                              ),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'VIP ${message.vipLevel}',
+                              style: const TextStyle(
+                                color: Color(0xFF1A1200),
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w900,
                               ),
                             ),
                           ),
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: vipNameKey.isEmpty ? 0 : 7,
-                            vertical: vipNameKey.isEmpty ? 0 : 2,
-                          ),
-                          child: Text(
-                            message.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: mine
-                                  ? const Color(0xFFFFD54A)
-                                  : const Color(0xFF88A5FF),
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                            ),
+                        UserLevelBadges.fromLevels(
+                          wealthLevel: message.wealthLevel,
+                          attractionLevel: message.attractionLevel,
+                          gameLevel: message.gameLevel,
+                          onTap: (_) {},
+                          micro: true,
+                        ),
+                        ...message.badges.map(
+                          (badgeKey) => RegistryBadge(
+                            assetKey: normalizePublicBadgeKey(badgeKey),
+                            label: publicBadgeLabel(badgeKey),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  if (message.vipLevel > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFFD54A), Color(0xFFFF8F00)],
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        'VIP ${message.vipLevel}',
-                        style: const TextStyle(
-                          color: Color(0xFF1A1200),
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  UserLevelBadges.fromLevels(
-                    wealthLevel: message.wealthLevel,
-                    attractionLevel: message.attractionLevel,
-                    gameLevel: message.gameLevel,
-                    onTap: (_) {},
-                    micro: true,
-                  ),
-                  ...message.badges.map(
-                    (badgeKey) => RegistryBadge(
-                      assetKey: normalizePublicBadgeKey(badgeKey),
-                      label: publicBadgeLabel(badgeKey),
-                    ),
-                  ),
-                ],
-              ),
-
                     if ((message.replyPreview ?? '').isNotEmpty) ...[
                       const SizedBox(height: 5),
                       Container(
@@ -610,20 +645,21 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
                           ],
                         ),
                       )
-                                else
-                            RichText(
-                text: _messageSpan(message.text),
-                textDirection: TextDirection.rtl,
+                    else
+                      RichText(
+                        text: _messageSpan(message.text),
+                        textDirection: TextDirection.rtl,
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
         ),
-      ],
-    ),
-    ),
-    ),
-  );
-}
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.roomId.trim().isEmpty) return const SizedBox.shrink();
@@ -849,7 +885,6 @@ class _RoomChatPanelState extends State<RoomChatPanel> {
   }
 }
 
-
 class RoomChatFeed extends StatefulWidget {
   const RoomChatFeed({
     super.key,
@@ -987,14 +1022,19 @@ class _RoomChatFeedState extends State<RoomChatFeed> {
         reason: reason,
       );
       final attached = await _reportSnapshots.attach(
-        reportId: reportId, imageBase64: screenshot,
+        reportId: reportId,
+        imageBase64: screenshot,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(screenshot != null && !attached
-          ? 'تم إرسال البلاغ بالدليل الموثق، دون الصورة الاختيارية.'
-          : 'تم إرسال البلاغ للمراجعة.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            screenshot != null && !attached
+                ? 'تم إرسال البلاغ بالدليل الموثق، دون الصورة الاختيارية.'
+                : 'تم إرسال البلاغ للمراجعة.',
+          ),
+        ),
+      );
     } on StateError catch (error) {
       if (!mounted) return;
       final code = error.message.toString();
@@ -1015,14 +1055,10 @@ class _RoomChatFeedState extends State<RoomChatFeed> {
         'senderUid': message.senderUid,
         'displayName': message.displayName,
         'profileImageUrl': message.profileImageUrl,
-        'activeProfileFrameAssetKey':
-            message.activeProfileFrameAssetKey,
-        'activeProfileFrameImageUrl':
-            message.activeProfileFrameImageUrl,
-        'activeProfileFrameExpiresAtMs':
-            message.activeProfileFrameExpiresAtMs,
-        'activeProfileFramePermanent':
-            message.activeProfileFramePermanent,
+        'activeProfileFrameAssetKey': message.activeProfileFrameAssetKey,
+        'activeProfileFrameImageUrl': message.activeProfileFrameImageUrl,
+        'activeProfileFrameExpiresAtMs': message.activeProfileFrameExpiresAtMs,
+        'activeProfileFramePermanent': message.activeProfileFramePermanent,
         'publicId': message.publicId,
         'wealthLevel': message.wealthLevel,
         'attractionLevel': message.attractionLevel,
@@ -1128,20 +1164,32 @@ class _RoomChatFeedState extends State<RoomChatFeed> {
     final isSystem = message.type == 'system';
     final isGift =
         message.type == 'gift' || message.systemKind.contains('gift');
+    final cachedCosmetics = _equippedCosmeticsCache[message.senderUid];
+    if (!message.mysteriousMode &&
+        message.senderUid.isNotEmpty &&
+        cachedCosmetics == null) {
+      _loadEquippedCosmetics(message.senderUid).then((_) {
+        if (mounted) setState(() {});
+      });
+    }
     if (isSystem || isGift) {
+      final effectiveEntry = message.entryEffectKey.trim().isNotEmpty
+          ? message.entryEffectKey.trim()
+          : (cachedCosmetics?['entry'] ?? '');
+      final effectiveGift = (cachedCosmetics?['gift'] ?? '').isNotEmpty
+          ? cachedCosmetics!['gift']!
+          : VipCosmeticPolicy.giftVisualKey(message.vipLevel);
       final roomEntry = widget.roomEffectsEnabled &&
           message.systemKind == 'room_join' &&
-          message.entryEffectKey.trim().isNotEmpty;
+          effectiveEntry.isNotEmpty;
       final activity = Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: VipCosmeticSurface(
-            assetKey: isGift
-                ? VipCosmeticPolicy.giftVisualKey(message.vipLevel)
-                : (roomEntry ? message.entryEffectKey : ''),
+            assetKey: isGift ? effectiveGift : (roomEntry ? effectiveEntry : ''),
             borderRadius: BorderRadius.circular(12),
-            assetOpacity: .28,
+            assetOpacity: .32,
             fallbackDecoration: BoxDecoration(
               color: isGift
                   ? const Color(0xFFFFD54A).withValues(alpha: .12)
@@ -1159,28 +1207,28 @@ class _RoomChatFeedState extends State<RoomChatFeed> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                Icon(
-                  isGift
-                      ? Icons.card_giftcard_rounded
-                      : roomEntry
-                          ? Icons.auto_awesome_rounded
-                          : Icons.login_rounded,
-                  size: 14,
-                  color: isGift
-                      ? const Color(0xFFFFD54A)
-                      : const Color(0xFFBFA5FF),
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    message.text,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 11,
-                      height: 1.3,
+                  Icon(
+                    isGift
+                        ? Icons.card_giftcard_rounded
+                        : roomEntry
+                            ? Icons.auto_awesome_rounded
+                            : Icons.login_rounded,
+                    size: 14,
+                    color: isGift
+                        ? const Color(0xFFFFD54A)
+                        : const Color(0xFFBFA5FF),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      message.text,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                        height: 1.3,
+                      ),
                     ),
                   ),
-                ),
                 ],
               ),
             ),
@@ -1200,13 +1248,25 @@ class _RoomChatFeedState extends State<RoomChatFeed> {
     }
 
     final verifiedBubble = verifiedStoreChatVisualKey(
-      message.storeChatBubbleKey, message.storeChatBubbleExpiresAtMs,
+      message.storeChatBubbleKey,
+      message.storeChatBubbleExpiresAtMs,
       effectsEnabled: widget.roomEffectsEnabled,
-      mysteriousMode: message.mysteriousMode);
+      mysteriousMode: message.mysteriousMode,
+    );
     final verifiedName = verifiedStoreChatVisualKey(
-      message.storeNameEffectKey, message.storeNameEffectExpiresAtMs,
+      message.storeNameEffectKey,
+      message.storeNameEffectExpiresAtMs,
       effectsEnabled: widget.roomEffectsEnabled,
-      mysteriousMode: message.mysteriousMode);
+      mysteriousMode: message.mysteriousMode,
+    );
+    final eqBubble = cachedCosmetics?['bubble'] ?? '';
+    final fallbackVipBubble =
+        widget.roomEffectsEnabled && message.vipLevel >= 1
+            ? ShadowAssetKeys.vipChatBubble(message.vipLevel.clamp(1, 10))
+            : '';
+    final effectiveBubbleKey = verifiedBubble.isNotEmpty
+        ? verifiedBubble
+        : (eqBubble.isNotEmpty ? eqBubble : fallbackVipBubble);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onLongPress: () => _showMessageActions(message),
@@ -1270,9 +1330,9 @@ class _RoomChatFeedState extends State<RoomChatFeed> {
                         ),
                         if (!message.mysteriousMode &&
                             (verifiedName.isNotEmpty ||
-                             VipCosmeticPolicy.nameEffectKey(
-                               message.vipLevel,
-                             ).isNotEmpty)) ...[
+                                VipCosmeticPolicy.nameEffectKey(
+                                  message.vipLevel,
+                                ).isNotEmpty)) ...[
                           const SizedBox(width: 4),
                           SizedBox.square(
                             dimension: 17,
@@ -1313,11 +1373,9 @@ class _RoomChatFeedState extends State<RoomChatFeed> {
                     ],
                     const SizedBox(height: 3),
                     VipCosmeticSurface(
-                      assetKey: verifiedBubble.isNotEmpty
-                          ? verifiedBubble
-                          : VipCosmeticPolicy.chatBubbleKey(message.vipLevel),
+                      assetKey: effectiveBubbleKey,
                       borderRadius: BorderRadius.circular(12),
-                      assetOpacity: .32,
+                      assetOpacity: .38,
                       fallbackDecoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: .035),
                       ),
@@ -1491,7 +1549,7 @@ class _RoomChatComposerState extends State<RoomChatComposer> {
       _mentionUid = mention.senderUid.isEmpty ? null : mention.senderUid;
       final name = mention.displayName.trim().replaceAll(RegExp(r'\s+'), '_');
       if (name.isNotEmpty) {
-        final prefix = '@' + name + ' ';
+        final prefix = '@$name ';
         if (!_controller.text.contains(prefix)) {
           _controller.text = prefix + _controller.text;
           _controller.selection = TextSelection.collapsed(
@@ -1524,7 +1582,7 @@ class _RoomChatComposerState extends State<RoomChatComposer> {
     super.dispose();
   }
 
-    Future<void> _send() async {
+  Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty || !_canSend) return;
 
@@ -1544,8 +1602,7 @@ class _RoomChatComposerState extends State<RoomChatComposer> {
         replyTo: reply?.id,
         replyPreview: reply?.text,
         replySenderUid: reply?.senderUid,
-        mentionUids:
-            mentionUid == null ? const [] : <String>[mentionUid],
+        mentionUids: mentionUid == null ? const [] : <String>[mentionUid],
         animatedEmojiId: emojiId,
       );
     } on StateError catch (error) {
@@ -1565,23 +1622,23 @@ class _RoomChatComposerState extends State<RoomChatComposer> {
                           ? 'دردشة الغرفة متوقفة.'
                           : code == 'room_chat_restricted'
                               ? 'الإدارة قيّدت كتابتك في الغرف مؤقتًا. راجع إشعاراتك لمعرفة السبب والمدة.'
-                          : code == 'room_chat_moderation_unavailable'
-                              ? 'يتعذّر التحقق من صلاحية الكتابة حاليًا. حاول مجددًا.'
-                          : code == 'content_blocked'
-                              ? 'الرسالة تحتوي على كلمات غير مسموح بإرسالها.'
-                          : code == 'room_chat_filter_unavailable'
-                              ? 'تعذر التحقق من الرسالة الآن. حاول مرة ثانية.'
-                          : RegExp(r'^[a-z][a-z0-9_]{1,39}$').hasMatch(code)
-                              ? 'تعذر الإرسال. رمز السبب: $code'
-                              : 'تعذر إرسال الرسالة حاليًا.';
+                              : code == 'room_chat_moderation_unavailable'
+                                  ? 'يتعذّر التحقق من صلاحية الكتابة حاليًا. حاول مجددًا.'
+                                  : code == 'content_blocked'
+                                      ? 'الرسالة تحتوي على كلمات غير مسموح بإرسالها.'
+                                      : code == 'room_chat_filter_unavailable'
+                                          ? 'تعذر التحقق من الرسالة الآن. حاول مرة ثانية.'
+                                          : RegExp(r'^[a-z][a-z0-9_]{1,39}$')
+                                                  .hasMatch(code)
+                                              ? 'تعذر الإرسال. رمز السبب: $code'
+                                              : 'تعذر إرسال الرسالة حاليًا.';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message)),
       );
     }
   }
 
-
-    Future<void> _pickAnimatedEmoji() async {
+  Future<void> _pickAnimatedEmoji() async {
     if (!_canUseAnimatedEmoji || !_canSend) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -1646,10 +1703,7 @@ class _RoomChatComposerState extends State<RoomChatComposer> {
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
-                      'رد على ' +
-                          reply.displayName +
-                          ': ' +
-                          reply.text,
+                      'رد على ${reply.displayName}: ${reply.text}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
