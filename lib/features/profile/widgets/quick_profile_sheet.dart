@@ -242,7 +242,7 @@ class _QuickProfileSheetState extends State<_QuickProfileSheet> {
                 ? (data['badges'] as List).map((e) => e.toString()).where((e) => e.isNotEmpty).toList()
                 : <String>[];
             final isSelf = _isSelf;
-            final equippedBgKey = (data['equippedProfileBackgroundKey'] ??
+                        final initialBgKey = (data['equippedProfileBackgroundKey'] ??
                     data['equippedBgKey'] ??
                     '')
                 .toString()
@@ -256,22 +256,38 @@ class _QuickProfileSheetState extends State<_QuickProfileSheet> {
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
                 child: Stack(
                   children: [
-                    if (equippedBgKey.isNotEmpty)
-                      Positioned.fill(
-                        child: ClipRRect(
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(22),
-                          ),
-                          child: Opacity(
-                            opacity: 0.42,
-                            child: CosmeticAssetVisual(
-                              assetKey: equippedBgKey,
-                              fallbackAssetKey: equippedBgKey,
-                              fit: BoxFit.cover,
+                    Positioned.fill(
+                      child: FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                        future: FirebaseFirestore.instance
+                            .collection('users')
+                            .doc(widget.userId)
+                            .get(),
+                        builder: (context, uSnap) {
+                          final uData =
+                              uSnap.data?.data() ?? const <String, dynamic>{};
+                          final userBgKey =
+                              (uData['equippedProfileBackgroundKey'] ??
+                                      uData['equippedBgKey'] ??
+                                      initialBgKey)
+                                  .toString()
+                                  .trim();
+                          if (userBgKey.isEmpty) return const SizedBox.shrink();
+                          return ClipRRect(
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(22),
                             ),
-                          ),
-                        ),
+                            child: Opacity(
+                              opacity: 0.72,
+                              child: CosmeticAssetVisual(
+                                assetKey: userBgKey,
+                                fallbackAssetKey: userBgKey,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          );
+                        },
                       ),
+                    ),
                     SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
               child: Column(
