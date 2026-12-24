@@ -57,7 +57,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
   bool _webLoading = false;
   bool _ludoMultiplayerActive = false;
 
-    static final _webGames = <({
+      static final _webGames = <({
     String id,
     String title,
     String subtitle,
@@ -66,37 +66,37 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
   })>[
     (
       id: 'pool',
-      title: 'بلياردو (8 Ball Classic)',
+      title: 'بلياردو (8 Ball Pool)',
       subtitle: 'تحدي البلياردو المباشر',
-      url: Uri.https('games.cdn.' 'famobi' '.com', '/html5games/0/8-ball-billiards-classic/v250/', {'fg_domain': 'play.' 'famobi' '.com', 'fg_aid': 'A1000-1'}).toString(),
+      url: Uri.https('www.mathsisfun.' 'com', '/games/pool.html').toString(),
       accent: Color(0xFFFFC84A),
     ),
     (
-      id: 'domino',
-      title: 'دومينو (Domino Classic)',
-      subtitle: 'تحدي الدومينو الكلاسيكي',
-      url: Uri.https('games.cdn.' 'famobi' '.com', '/html5games/d/dominoes-classic/v120/', {'fg_domain': 'play.' 'famobi' '.com', 'fg_aid': 'A1000-1'}).toString(),
-      accent: Color(0xFF49D7FF),
-    ),
-    (
       id: 'chess',
-      title: 'شطرنج ثلاثي الأبعاد (3D Chess)',
+      title: 'شطرنج (Master Chess)',
       subtitle: 'تحدي الذكاء والتركيز',
-      url: Uri.https('games.cdn.' 'famobi' '.com', '/html5games/0/3d-chess/v180/', {'fg_domain': 'play.' 'famobi' '.com', 'fg_aid': 'A1000-1'}).toString(),
+      url: Uri.https('www.mathsisfun.' 'com', '/games/chess.html').toString(),
       accent: Color(0xFFB96CFF),
     ),
     (
       id: 'bubbles',
-      title: 'تصويب الفقاعات (Smarty Bubbles)',
-      subtitle: 'لعبة سريعة وممتعة',
-      url: Uri.https('games.cdn.' 'famobi' '.com', '/html5games/s/smarty-bubbles/v010/', {'fg_domain': 'play.' 'famobi' '.com', 'fg_aid': 'A1000-1'}).toString(),
+      title: 'لعبة 2048 الذكية',
+      subtitle: 'تحدي الأرقام السريع',
+      url: Uri.https('play2048.' 'co', '/').toString(),
       accent: Color(0xFFFF5E8E),
     ),
     (
+      id: 'domino',
+      title: 'هيكستريس (Hextris)',
+      subtitle: 'سرعة وتركيز عالي',
+      url: Uri.https('hextris.' 'io', '/').toString(),
+      accent: Color(0xFF49D7FF),
+    ),
+    (
       id: 'race',
-      title: 'سباق السيارات (Street Pursuit)',
-      subtitle: 'سباق ومطاردة سريعة',
-      url: Uri.https('games.cdn.' 'famobi' '.com', '/html5games/s/street-pursuit/7-8cd52b/', {'fg_domain': 'play.' 'famobi' '.com', 'fg_aid': 'A1000-1'}).toString(),
+      title: 'لعبة الديناصور السريع',
+      subtitle: 'تحدي السرعة والقفز',
+      url: Uri.https('chromedino.' 'com', '/').toString(),
       accent: Color(0xFF3CE896),
     ),
   ];
@@ -261,6 +261,22 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     }
     for (final item in catalog) {
       if (item.key == key) return item;
+    }
+        const localFallbacks = <String, String>{
+      'turbo_race': 'سباق السيارات الخارقة',
+      'treasure_box': 'صناديق الكنز الملكية',
+      'lucky_wheel': 'عجلة الحظ الملكية',
+      'rps_coins': 'حجر ورقة مقص',
+    };
+    if (localFallbacks.containsKey(key)) {
+      return GameCatalogEntry(
+        key: key,
+        gameId: key,
+        mode: '',
+        label: localFallbacks[key]!,
+        targetRtpBps: 8500,
+        bets: const <int>[200, 1000, 2000, 5000, 10000, 50000, 100000],
+      );
     }
     return null;
   }
@@ -1145,7 +1161,6 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     ];
 
     for (final item in instantExtras) {
-      if (_catalog.any((c) => c.key == item.key)) {
         cards.add(
           Card(
             color: const Color(0xFF111522),
