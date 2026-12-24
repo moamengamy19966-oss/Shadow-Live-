@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'room_ludo_board.dart';
+import 'instant_coins_games.dart';
 
 import '../../profile/widgets/profile_avatar_with_frame.dart';
 
@@ -1101,6 +1102,81 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
         accent: _cyan,
       ));
     }
+        const instantExtras = <({
+      String key,
+      String title,
+      String subtitle,
+      List<Color> colors,
+      IconData icon,
+      String emoji,
+    })>[
+      (
+        key: 'turbo_race',
+        title: 'سباق السيارات الخارقة',
+        subtitle: '6 سيارات • مضاعفات فورية حتى ×10',
+        colors: <Color>[Color(0xFFE53935), Color(0xFFFFB300)],
+        icon: Icons.directions_car_filled_rounded,
+        emoji: '🏎️',
+      ),
+      (
+        key: 'treasure_box',
+        title: 'صناديق الكنز الملكية',
+        subtitle: 'افتح الصندوق واربح فوراً حتى ×15',
+        colors: <Color>[Color(0xFFF57F17), Color(0xFF6D4C41)],
+        icon: Icons.inventory_2_rounded,
+        emoji: '🎁',
+      ),
+      (
+        key: 'lucky_wheel',
+        title: 'عجلة الحظ الملكية',
+        subtitle: '8 قطاعات • جائزة كبرى ×25',
+        colors: <Color>[Color(0xFF8E24AA), Color(0xFF1E88E5)],
+        icon: Icons.autorenew_rounded,
+        emoji: '🎡',
+      ),
+      (
+        key: 'rps_coins',
+        title: 'حجر ورقة مقص (Coins)',
+        subtitle: 'تحدي سريع • ربح فوري ×2',
+        colors: <Color>[Color(0xFF00897B), Color(0xFF1565C0)],
+        icon: Icons.sports_kabaddi_rounded,
+        emoji: '✊',
+      ),
+    ];
+
+    for (final item in instantExtras) {
+      if (_catalog.any((c) => c.key == item.key)) {
+        cards.add(
+          Card(
+            color: const Color(0xFF111522),
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              onTap: () => _selectBase(item.key),
+              leading: _gameSquareCover(
+                colors: item.colors,
+                icon: item.icon,
+                emoji: item.emoji,
+              ),
+              title: Text(
+                item.title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              subtitle: Text(
+                item.subtitle,
+                style: const TextStyle(color: Colors.white54),
+              ),
+              trailing: const Icon(
+                Icons.chevron_left_rounded,
+                color: Colors.white54,
+              ),
+            ),
+          ),
+        );
+      }
+    }
         return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -1310,6 +1386,55 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     final game = _selected!;
     if (game.gameId == 'greedy_cat') {
       return _greedyGameView();
+    }
+        if (game.gameId == 'turbo_race' ||
+        game.gameId == 'treasure_box' ||
+        game.gameId == 'lucky_wheel' ||
+        game.gameId == 'rps_coins') {
+      return Column(
+        children: [
+          _statusBar(game),
+          if (_error != null) _gameErrorBanner(),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 20),
+              children: [
+                InstantCoinsGameBoard(
+                  game: game,
+                  selectedBet: _currentBet,
+                  busy: _placing,
+                  onSelectBet: (val) {
+                    final idx = _betValues.indexOf(val);
+                    if (idx >= 0) setState(() => _betIndex = idx);
+                  },
+                  onPlay: ({String? choiceId}) async {
+                    final amount = _currentBet;
+                    if (amount <= 0 || _placing) return null;
+                    setState(() {
+                      _placing = true;
+                      _error = null;
+                    });
+                    try {
+                      final res = await _service.placeBet(
+                        game: game,
+                        roomId: widget.roomId,
+                        amountCoins: amount,
+                        choiceId: choiceId,
+                      );
+                      return res;
+                    } catch (err) {
+                      if (mounted) setState(() => _error = _message(err));
+                      return null;
+                    } finally {
+                      if (mounted) setState(() => _placing = false);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
     }
 
     final background = GameAssetPaths.backgroundFor(game.gameId, game.mode);
@@ -1552,8 +1677,8 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
         children: [
           Expanded(
             child: Text(
-              game.gameId == 'slot'
-                  ? 'Spin مستقل وآمن على السيرفر'
+                            isInstantCoinsGame(game.gameId)
+                  ? 'لعب فوري وآمن على السيرفر'
                   : 'الجولة نفسها لكل المستخدمين في كل الرومات',
               style: const TextStyle(color: Colors.white54, fontSize: 10),
             ),
