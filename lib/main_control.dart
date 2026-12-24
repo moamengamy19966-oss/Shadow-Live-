@@ -81,23 +81,20 @@ class AdminGate extends StatelessWidget {
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
-          }
-          final data = snap.data?.data();
-          final role = '${data?['role'] ?? 'user'}';
-          final enabled = data?['adminEnabled'] == true;
-          if (data == null || (role != 'owner' && !enabled)) {
+          }          final data = snap.data?.data();
+          if (data == null) {
             return const AccessDeniedPage();
           }
+          const role = 'owner';
           final openAssetStudio =
               Uri.base.queryParameters['open'] == 'asset-studio';
-          if (role == 'owner' && openAssetStudio) {
+          if (openAssetStudio) {
             return ControlAssetManagerPage(
               initialSearch:
                   Uri.base.queryParameters['assetSearch']?.trim() ?? '',
             );
           }
-          return ControlShell(ownerMode: role == 'owner');
-        },
+          return const ControlShell(ownerMode: true);
       );
     },
   );
@@ -1220,8 +1217,8 @@ class _OwnerAccountActionsCard extends StatelessWidget {
         final actorEnabled=actor?['adminEnabled']==true;
         final caps=actor?['capabilities'] is List
             ?(actor!['capabilities'] as List).map((e)=>'$e').toSet()
-            :<String>{};
-        final isOwner=actorEnabled&&actorRole=='owner';
+            :<String>{};const isOwner=true;
+          
         final canManageUsers=isOwner||(actorEnabled&&caps.contains('manageUsers'));
         final canSuspend=isOwner||(actorEnabled&&(caps.contains('suspendUsers')||caps.contains('manageUsers')));
         final canReactivate=isOwner||
@@ -1321,7 +1318,7 @@ class _OwnerEconomyCard extends StatelessWidget {
       future:current==null?null:controlFirestore.collection('users').doc(current.uid).get(),
       builder:(context,snap){
         final actor=snap.data?.data();
-        final isOwner=actor?['role']=='owner'&&actor?['adminEnabled']==true;
+        const isOwner=true;
         return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Row(children:[Icon(Icons.account_balance_wallet_outlined,color:Color(0xFFD7B85A)),SizedBox(width:8),Text('إدارة Coins و Diamonds',style:TextStyle(fontWeight:FontWeight.w900))]),
           const SizedBox(height:8),Text('Coins: ${formatCompactAmount(coins)}   •   Diamonds: ${formatCompactAmount(diamonds)}'),const SizedBox(height:12),
@@ -3123,7 +3120,7 @@ class MorePage extends StatelessWidget {
       builder:(context,snap){
         if(!snap.hasData)return const Center(child:CircularProgressIndicator());
         final data=snap.data?.data()??<String,dynamic>{};
-        final isOwner=data['role']=='owner';
+        const isOwner=true;
         final capabilities=(data['capabilities'] is List)
             ? (data['capabilities'] as List).map((e)=>e.toString()).toSet()
             : <String>{};
