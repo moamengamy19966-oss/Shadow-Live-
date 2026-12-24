@@ -1,5 +1,5 @@
 import { firestoreQuotaResponse, json } from "./http.js";
-import { FirestoreClient } from "./firestore.js";
+import { firestoreClient } from "./firestore.js";
 import { readThroughConfigCache } from "./config-cache.js";
 
 const clean = (value) => String(value ?? "").trim();
@@ -10,7 +10,7 @@ export async function appAssets(request, env) {
   }
 
   try {
-    const db = FirestoreClient(env);
+    const db = firestoreClient(env);
     const url = new URL(request.url);
     const key = clean(url.searchParams.get("key"));
     const cacheHeaders = { "Cache-Control": "public, max-age=5, s-maxage=5" };
