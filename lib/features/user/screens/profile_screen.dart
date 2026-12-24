@@ -454,7 +454,29 @@ class _ProfileScreenState extends State<ProfileScreen>
                       );
                     }
 
-                    return NestedScrollView(
+                        final equippedBgKey = _text(
+      profile,
+      'equippedProfileBackgroundKey',
+      _text(profile, 'equippedBgKey', ''),
+    );
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (equippedBgKey.isNotEmpty)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.55,
+                child: CosmeticAssetVisual(
+                  assetKey: equippedBgKey,
+                  fallbackAssetKey: equippedBgKey,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+        NestedScrollView(
                       headerSliverBuilder: (_, __) => [
                         SliverAppBar(
                           backgroundColor: const Color(0xFF07111F),
@@ -654,54 +676,32 @@ class _ProfileScreenState extends State<ProfileScreen>
     final bio = _text(profile, 'bio', '');
     final membershipDays = verifiedMembershipDays(profile);
 
-        final equippedBgKey = _text(
-      profile,
-      'equippedProfileBackgroundKey',
-      _text(profile, 'equippedBgKey', ''),
-    );
-
     return VipProfileIdentitySurface(
       vipLevel: _num(profile, ['effectiveVipLevel']),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              gradient: cover.isEmpty
-                  ? const RadialGradient(
-                      center: Alignment(.65, -.65),
-                      radius: 1.35,
-                      colors: [
-                        Color(0xFF381267),
-                        Color(0xFF11152A),
-                        Color(0xFF020711),
-                      ],
-                    )
-                  : null,
-              image: cover.isNotEmpty
-                  ? DecorationImage(
-                      image: NetworkImage(cover),
-                      fit: BoxFit.cover,
-                      colorFilter: ColorFilter.mode(
-                        Colors.black.withValues(alpha: .42),
-                        BlendMode.darken,
-                      ),
-                    )
-                  : null,
-            ),
-          ),
-          if (equippedBgKey.isNotEmpty)
-            Positioned.fill(
-              child: Opacity(
-                opacity: 0.92,
-                child: CosmeticAssetVisual(
-                  assetKey: equippedBgKey,
-                  fallbackAssetKey: equippedBgKey,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: cover.isEmpty
+              ? const RadialGradient(
+                  center: Alignment(.65, -.65),
+                  radius: 1.35,
+                  colors: [
+                    Color(0xFF381267),
+                    Color(0xFF11152A),
+                    Color(0xFF020711),
+                  ],
+                )
+              : null,
+          image: cover.isNotEmpty
+              ? DecorationImage(
+                  image: NetworkImage(cover),
                   fit: BoxFit.cover,
-                ),
-              ),
-            ),
-        ],
+                  colorFilter: ColorFilter.mode(
+                    Colors.black.withValues(alpha: .42),
+                    BlendMode.darken,
+                  ),
+                )
+              : null,
+        ),
       ),
       foreground: Stack(
         fit: StackFit.expand,
