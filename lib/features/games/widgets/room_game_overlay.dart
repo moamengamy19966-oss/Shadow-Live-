@@ -1191,7 +1191,6 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
           ),
         );
       }
-    }
         return ListView(
       padding: const EdgeInsets.all(16),
       children: [
