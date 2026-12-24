@@ -548,11 +548,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ),
                   ),
                   ProfileGiftShowcase(userId: currentUid),
-                  _ownBadges(profile),     
+                                    _ownBadges(profile),
                 ],
               ),
-            );
-          },
+            ),
+          ],
+        );
         ),
       ),
     ),
