@@ -288,9 +288,7 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
                 res.outcomeId,
                 entry.value,
                 wonCoins,
-              );
             }
-          }
           }
         }
       }
