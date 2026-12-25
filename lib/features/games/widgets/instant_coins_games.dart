@@ -674,7 +674,6 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
                       ),
                   ],
                 ),
-              ),
             );
           }),
           if (totalRoundStake > 0) ...[
