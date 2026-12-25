@@ -283,11 +283,12 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
               winningCar = carIndex;
               bestMultLabel = '×10';
             } else if (bestMultLabel == '×0') {
-              bestMultLabel = _multiplierText(
+                            bestMultLabel = _multiplierText(
                 'turbo_race',
                 res.outcomeId,
                 entry.value,
                 wonCoins,
+              );
             }
           }
         }
@@ -694,8 +695,7 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
                     onPressed: () => setState(() => _carBets.clear()),
                     child: const Text(
                       'مسح الاختيارات',
-                      style: TextStyle(color: Colors.redAccent, fontSize: 11),
-                 ),
+                      style: TextStyle(color: Colors.redAccent, fontSize: 11),                ),
               ),
             ],
           ),
@@ -703,6 +703,7 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
       ),
     );
   }
+
 
   // 2. صناديق الكنز الملكية (شكل مميز + إغلاق تلقائي)
   Widget _treasureBoxBody() {
