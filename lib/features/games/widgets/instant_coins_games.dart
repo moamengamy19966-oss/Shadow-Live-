@@ -695,12 +695,13 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
                     onPressed: () => setState(() => _carBets.clear()),
                     child: const Text(
                       'مسح الاختيارات',
-                              style: TextStyle(color: Colors.redAccent, fontSize: 11),
+                    style: TextStyle(color: Colors.redAccent, fontSize: 11),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
