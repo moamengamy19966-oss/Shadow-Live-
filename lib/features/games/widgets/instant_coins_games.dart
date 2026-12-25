@@ -670,12 +670,12 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
                       const Icon(
                         Icons.sports_score_rounded,
                         color: Colors.white38,
-                        size: 16,
-                      ),
-                  ],
-                ),
-            );
-          }),
+                        size: 16,        ),
+      ],
+    ),
+  ),
+);
+}),
           if (totalRoundStake > 0) ...[
             const SizedBox(height: 6),
             Row(
