@@ -664,7 +664,7 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
                             fontSize: 9.5,
                             fontWeight: FontWeight.w900,
                           ),
-                        ),
+                        )
                     else
                       const Icon(
                         Icons.sports_score_rounded,
