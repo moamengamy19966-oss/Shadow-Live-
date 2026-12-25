@@ -95,7 +95,6 @@ class AdminGate extends StatelessWidget {
             );
           }
           return const ControlShell(ownerMode: true);
-      );
     },
   );
 }
