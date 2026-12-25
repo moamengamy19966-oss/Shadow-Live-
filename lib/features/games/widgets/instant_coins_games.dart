@@ -693,17 +693,16 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
                   TextButton(
                     onPressed: () => setState(() => _carBets.clear()),
                     child: const Text(
-                      'مسح الاختيارات',
-                                        style: TextStyle(color: Colors.redAccent, fontSize: 11),
+                      'مسح الاختيارات',                      style: TextStyle(color: Colors.redAccent, fontSize: 11),
+                    ),
                   ),
-                ),
               ],
             ),
           ],
-        ),
-      );
-    }
-
+        ],
+      ),
+    );
+  }
   // 2. صناديق الكنز الملكية (شكل مميز + إغلاق تلقائي)
   Widget _treasureBoxBody() {
     return Container(
