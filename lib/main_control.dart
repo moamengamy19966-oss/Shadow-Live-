@@ -94,11 +94,12 @@ class AdminGate extends StatelessWidget {
                   Uri.base.queryParameters['assetSearch']?.trim() ?? '',
             );
           }
-          return const ControlShell(ownerMode: true);
-    },
-  );
+        return const ControlShell(ownerMode: true);
+      },
+    );
+  },
+);
 }
-
 class AdminSignInPage extends StatefulWidget {
   const AdminSignInPage({super.key});
   @override
