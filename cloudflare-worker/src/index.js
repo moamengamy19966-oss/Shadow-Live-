@@ -3,6 +3,7 @@ import { corsHeaders, json } from "./http.js";
 import { adjustBalance } from "./adjust-balance.js";
 import { appAssets } from "./app-assets.js";
 import { authConfig } from "./auth-config.js";
+import { whatsappOtp } from "./whatsapp-otp.js";
 import { runDueAccountDeletionReviews } from "./account-deletion-review.js";
 import { accountDeletion } from "./account-deletion.js";
 import { privateVoiceControl } from "./private-voice-control.js";
@@ -72,7 +73,6 @@ import {
   recordRequestTelemetry,
   writePressureDataPoint,
 } from "./pressure-telemetry.js";
-
 export { RoomRealtimeObject } from "./room-realtime-object.js";
 
 async function dispatchRequest(request, env, ctx) {
@@ -110,6 +110,9 @@ async function dispatchRequest(request, env, ctx) {
   }
   if (url.pathname === "/api/auth-config") {
     return authConfig(request, env);
+  }
+  if (url.pathname.startsWith("/api/auth/whatsapp/")) {
+    return whatsappOtp(request, env);
   }
   if (url.pathname === "/api/account-deletion") {
     annotatePressureRequest(request, { action: "accountDeletion" });
@@ -245,10 +248,10 @@ async function dispatchRequest(request, env, ctx) {
   }
   if (url.pathname === "/api/room-gift") {
     annotatePressureRequest(request, { action: "sendRoomGift" });
-          }
-      if (url.pathname === "/api/voice-session" || url.pathname.startsWith("/api/voice") || url.pathname.startsWith("/voice")) {
-        return voiceSession(request, env);
-      }
+  }
+  if (url.pathname === "/api/voice-session" || url.pathname.startsWith("/api/voice") || url.pathname.startsWith("/voice")) {
+    return voiceSession(request, env);
+  }
   if (url.pathname === "/api/room-realtime") {
     return roomRealtime(request, env);
   }
@@ -320,13 +323,13 @@ async function dispatchRequest(request, env, ctx) {
     "/api/economy-control": "economy-control",
     "/api/gift-catalog": "gift-catalog",
     "/api/gift-economy-config": "gift-economy-config",
-     "/api/gifts": "gift-catalog",
-  "/api/gifts/catalog": "gift-catalog",
-  "/gift-catalog": "gift-catalog",
-   "/api/gift/send": "room-gift",
-  "/api/gifts/send": "room-gift",
-  "/api/send-gift": "room-gift",
-"/api/recharge-config": "recharge-config",
+    "/api/gifts": "gift-catalog",
+    "/api/gifts/catalog": "gift-catalog",
+    "/gift-catalog": "gift-catalog",
+    "/api/gift/send": "room-gift",
+    "/api/gifts/send": "room-gift",
+    "/api/send-gift": "room-gift",
+    "/api/recharge-config": "recharge-config",
     "/api/room-rocket-config": "room-rocket-config",
     "/api/room-rocket": "room-rocket",
     "/api/reward-inventory": "reward-inventory",
@@ -337,27 +340,26 @@ async function dispatchRequest(request, env, ctx) {
     annotatePressureRequest(request, { action: economyAliases[url.pathname] });
     return economyRouter(request, env, economyAliases[url.pathname]);
   }
-      if (url.pathname.startsWith("/api/vip") || url.pathname.startsWith("/vip")) {
-        return vipActions(request, env);
-      }
-      if (url.pathname.startsWith("/api/agency")) {
-        return agencyPackages(request, env);
-      }
-      if (url.pathname.startsWith("/api/inventory") || url.pathname.startsWith("/api/my-items") || url.pathname.startsWith("/api/items")) {
-        return economyRouter(request, env, "reward-inventory");  
-      }
-        if (url.pathname.includes("gift") && !url.pathname.includes("catalog") && !url.pathname.includes("config")) {
-        return roomGift(request, env);
-      }
+  if (url.pathname.startsWith("/api/vip") || url.pathname.startsWith("/vip")) {
+    return vipActions(request, env);
+  }
+  if (url.pathname.startsWith("/api/agency")) {
+    return agencyPackages(request, env);
+  }
+  if (url.pathname.startsWith("/api/inventory") || url.pathname.startsWith("/api/my-items") || url.pathname.startsWith("/api/items")) {
+    return economyRouter(request, env, "reward-inventory");
+  }
+  if (url.pathname.includes("gift") && !url.pathname.includes("catalog") && !url.pathname.includes("config")) {
+    return roomGift(request, env);
+  }
   annotatePressureRequest(request, { action: "route_not_found" });
   return json(request, env, { ok: false, code: "route_not_found" }, 404);
 }
-
 export default {
   async fetch(request, env, ctx) {
     const startedAtMs = Date.now();
     try {
-            let response = await dispatchRequest(request, env, ctx);
+      let response = await dispatchRequest(request, env, ctx);
       const reqPath = new URL(request.url).pathname;
       if (
         response &&
@@ -491,7 +493,6 @@ export default {
       throw error;
     }
   },
-
   async scheduled(event, env, ctx) {
     configureLegacyEnv(env);
     const startedAtMs = Date.now();
@@ -531,8 +532,6 @@ export default {
       );
     }
 
-    // Bounded orphan prevention for never-sent private R2 voice drafts.
-    // Sent messages remove the queue item transactionally.
     try {
       const drafts = await runPrivateVoiceDraftCleanup(env, {
         nowMs: Date.now(), limit: 10,
@@ -544,8 +543,6 @@ export default {
       console.error("Private voice cleanup failed", String(error?.message || error));
     }
 
-    // Call routing remains disabled by default. Skip even the one bounded
-    // Firestore cron query until the private media rollout is ready.
     if (env.PRIVATE_CALL_MEDIA_READY === "true") {
       try {
         const calls = await runPrivateCallTimeoutCleanup(env, Date.now());
@@ -557,8 +554,6 @@ export default {
       }
     }
 
-    // U6: reuse existing 5-minute cron only at the hourly boundary.
-    // Each run makes three bounded index queries (max 20 each), never a scan.
     const schedule = new Date(Number(event?.scheduledTime || Date.now()));
     if (schedule.getUTCMinutes() === 0) {
       try {
@@ -575,9 +570,6 @@ export default {
       }
     }
 
-    // Manual rollout gate: no extra Firestore scan or user-data mutation in
-    // production before retention-policy review and composite-index readiness.
-    // Reuse the existing hourly cron; never create a new timer or listener.
     if (schedule.getUTCMinutes() === 0 &&
         env.ACCOUNT_DELETION_REVIEW_READY === "true") {
       try {
