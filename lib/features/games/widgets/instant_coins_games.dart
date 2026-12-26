@@ -582,12 +582,13 @@ class _InstantCoinsGameBoardState extends State<InstantCoinsGameBoard> {
             final progress = _carProgress[i].clamp(0.0, 1.0);
             return GestureDetector(
               onTap: (_raceRunning || widget.busy)
-                  ? null
-                  : () {
-                      setState(() {
-                        _carBets[i] = carStake + widget.selectedBet;
-                      });
-                    },
+                  ? null                    : () {
+                        setState(() {
+                          _carBets
+                            ..clear()
+                            ..[i] = widget.selectedBet;
+                        });
+                      },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 margin: const EdgeInsets.only(bottom: 7),
