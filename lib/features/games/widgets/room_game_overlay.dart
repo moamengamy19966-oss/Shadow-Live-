@@ -53,12 +53,13 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
   bool _autoPlaying = false;
   int? _autoBetAmount;
   bool _minimized = false;
-    ({String id, String title, String subtitle, String url, Color accent})? _selectedWebGame;
+  ({String id, String title, String subtitle, String url, Color accent})?
+      _selectedWebGame;
   WebViewController? _webController;
   bool _webLoading = false;
   bool _ludoMultiplayerActive = false;
 
-        static final _webGames = <({
+  static final _webGames = <({
     String id,
     String title,
     String subtitle,
@@ -123,7 +124,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       _selected = null;
       _selectedWebGame = game;
       _webController = null;
-            _webLoading = false;
+      _webLoading = false;
       _maximized = true;
     });
   }
@@ -144,6 +145,9 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
   String? _greedyOptimisticRoundId;
   final Map<String, int> _greedyOptimisticUserTargets = <String, int>{};
   final Map<String, int> _greedyOptimisticServerTargets = <String, int>{};
+  String? _witchOptimisticRoundId;
+  final Map<String, int> _witchOptimisticSelections = <String, int>{};
+  Future<void> _betQueue = Future<void>.value();
 
   static const _greedyChoiceOrder = <String>[
     'shell45',
@@ -254,7 +258,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     for (final item in catalog) {
       if (item.key == key) return item;
     }
-        const localFallbacks = <String, String>{
+    const localFallbacks = <String, String>{
       'turbo_race': 'سباق السيارات الخارقة',
       'treasure_box': 'صناديق الكنز الملكية',
       'lucky_wheel': 'عجلة الحظ الملكية',
@@ -277,8 +281,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       .where((item) => item.gameId == 'witch')
       .toList(growable: false);
 
-  bool get _hasGreedy =>
-      _catalog.any((item) => item.gameId == 'greedy_cat');
+  bool get _hasGreedy => _catalog.any((item) => item.gameId == 'greedy_cat');
   bool get _hasWitch => _catalog.any((item) => item.gameId == 'witch');
   bool get _hasSlot => _catalog.any((item) => item.gameId == 'slot');
 
@@ -315,10 +318,8 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
         game,
         roomId: widget.roomId,
       );
-      final currentRoundId =
-          (_state?.round?['roundId'] ?? '').toString();
-      final responseRoundId =
-          (state.round?['roundId'] ?? '').toString();
+      final currentRoundId = (_state?.round?['roundId'] ?? '').toString();
+      final responseRoundId = (state.round?['roundId'] ?? '').toString();
       final currentRoundOpensAtMs =
           (_state?.round?['opensAtMs'] as num?)?.toInt() ?? 0;
       final responseRoundOpensAtMs =
@@ -362,8 +363,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     return state.serverNowMs + elapsed.clamp(0, 60000);
   }
 
-  int _roundTime(String key) =>
-      (_state?.round?[key] as num?)?.toInt() ?? 0;
+  int _roundTime(String key) => (_state?.round?[key] as num?)?.toInt() ?? 0;
 
   String get _greedyRoundStatus {
     final round = _state?.round;
@@ -381,16 +381,14 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
   }
 
   bool get _greedyBettingOpen =>
-      _greedyRoundStatus == 'betting' &&
-      _state?.round?['locked'] != true;
+      _greedyRoundStatus == 'betting' && _state?.round?['locked'] != true;
 
   void _scheduleGreedyPhaseRefresh(GameRuntimeState next) {
     _greedyPhaseTimer?.cancel();
     if (_selected?.gameId != 'greedy_cat' || next.round == null) return;
 
     final round = next.round!;
-    final holdEnds =
-        (round['resultHoldEndsAtMs'] as num?)?.toInt() ?? 0;
+    final holdEnds = (round['resultHoldEndsAtMs'] as num?)?.toInt() ?? 0;
     if (holdEnds > 0 && _estimatedServerNowMs >= holdEnds) return;
 
     final status = _greedyRoundStatus;
@@ -441,12 +439,10 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     final game = _selected;
     if (current == null || game == null) return;
 
-    final incomingOpensAtMs =
-        (round['opensAtMs'] as num?)?.toInt() ?? 0;
+    final incomingOpensAtMs = (round['opensAtMs'] as num?)?.toInt() ?? 0;
     final currentOpensAtMs =
         (current.round?['opensAtMs'] as num?)?.toInt() ?? 0;
-    if (incomingOpensAtMs > 0 &&
-        currentOpensAtMs > incomingOpensAtMs) {
+    if (incomingOpensAtMs > 0 && currentOpensAtMs > incomingOpensAtMs) {
       return;
     }
 
@@ -471,6 +467,8 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       _greedyOptimisticRoundId = null;
       _greedyOptimisticUserTargets.clear();
       _greedyOptimisticServerTargets.clear();
+      _witchOptimisticRoundId = null;
+      _witchOptimisticSelections.clear();
       _clockTick++;
     });
     _syncGreedyRoundVisuals(next);
@@ -508,9 +506,6 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
           _clockTick++;
         });
       }
-      // One authoritative refresh is triggered by the pushed result event.
-      // This settles the current user's due operation and returns their
-      // personal payout/ranking. It is event-driven, never periodic polling.
       unawaited(_loadState(silent: true));
       return;
     }
@@ -548,7 +543,11 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       return;
     }
 
-    if (status == 'result_hold' && resultRoundId.isNotEmpty && outcomeId.isNotEmpty) {
+    if (resultRoundId.isNotEmpty &&
+        outcomeId.isNotEmpty &&
+        (status == 'result_hold' ||
+            (_seenGreedyResultId != null &&
+                _seenGreedyResultId != resultRoundId))) {
       _seenGreedyResultId = resultRoundId;
       _revealGreedyOutcome(outcomeId);
       return;
@@ -560,7 +559,8 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     if (status == 'betting') {
       _stopGreedySpinPreview(clear: true);
       _greedyResultTimer?.cancel();
-      if (mounted && (_greedyResultVisible || _greedyResolvedOutcomeId != null)) {
+      if (mounted &&
+          (_greedyResultVisible || _greedyResolvedOutcomeId != null)) {
         setState(() {
           _greedyResultVisible = false;
           _greedyResolvedOutcomeId = null;
@@ -625,6 +625,11 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     final optimistic = _greedyOptimisticUserTargets[choiceId] ?? 0;
     return authoritative > optimistic ? authoritative : optimistic;
   }
+
+  Iterable<String> _greedyOptimisticSelections() =>
+      _greedyOptimisticUserTargets.entries
+          .where((e) => e.value > 0)
+          .map((e) => e.key);
 
   int _greedyServerTotal(String choiceId) {
     final authoritative = _state?.serverRoundSelections[choiceId] ?? 0;
@@ -706,6 +711,12 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
         : game?.bets ?? const <int>[];
   }
 
+  int _witchUserTotal(String choiceId) {
+    final authoritative = _state?.currentRoundSelections[choiceId] ?? 0;
+    final optimistic = _witchOptimisticSelections[choiceId] ?? 0;
+    return authoritative > optimistic ? authoritative : optimistic;
+  }
+
   Future<bool> _placeChoice(
     String choiceId, {
     int? amountOverride,
@@ -714,16 +725,44 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     final game = _selected;
     final amount = amountOverride ?? _currentBet;
     final isGreedy = game?.gameId == 'greedy_cat';
+    final isWitch = game?.gameId == 'witch';
+    final isInstantOptimistic = isGreedy || isWitch;
     if (game == null ||
         amount <= 0 ||
-        (!isGreedy && _placing) ||
+        (!isInstantOptimistic && _placing) ||
         (isGreedy && !_greedyBettingOpen)) {
       return false;
     }
 
     if (isGreedy) {
+      final currentChoices = <String>{
+        ...?_state?.currentRoundSelections.entries
+            .where((e) => e.value > 0)
+            .map((e) => e.key),
+        ..._greedyOptimisticSelections(),
+      };
+      if (!currentChoices.contains(choiceId) && currentChoices.length >= 6) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('الحد الأقصى للرهان هو 6 أصناف في الجولة الواحدة'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+        return false;
+      }
       setState(() {
         _addGreedyOptimisticBet(choiceId, amount);
+        _error = null;
+      });
+    } else if (isWitch) {
+      final roundId = (_state?.round?['roundId'] ?? '').toString();
+      setState(() {
+        if (_witchOptimisticRoundId != roundId) {
+          _witchOptimisticRoundId = roundId;
+          _witchOptimisticSelections.clear();
+        }
+        _witchOptimisticSelections[choiceId] =
+            _witchUserTotal(choiceId) + amount;
         _error = null;
       });
     } else {
@@ -734,39 +773,45 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     }
 
     try {
-      final result = await _service.placeBet(
-        game: game,
-        roomId: widget.roomId,
-        amountCoins: amount,
-        choiceId: choiceId,
-      );
+      final completer = Completer<GameBetResult>();
+      _betQueue = _betQueue.then((_) async {
+        try {
+          final r = await _service.placeBet(
+            game: game,
+            roomId: widget.roomId,
+            amountCoins: amount,
+            choiceId: choiceId,
+          );
+          completer.complete(r);
+        } catch (e) {
+          completer.completeError(e);
+        }
+      });
+      final result = await completer.future;
       if (!mounted) return false;
       setState(() => _slotResult = result);
-      await _loadState(silent: true);
-      if (!mounted) return false;
-      if (!silent && !isGreedy) {
-        final text = game.gameId == 'slot'
-            ? 'تمت اللفة • الدفع: ${_coins(result.payoutCoins ?? 0)}'
-            : 'تمت إضافة ${_coins(amount)} على الخيار';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(text)),
-        );
-      }
+      unawaited(_loadState(silent: true));
       return true;
     } catch (error) {
       if (!mounted) return false;
       setState(() {
         if (isGreedy) {
           _rollbackGreedyOptimisticBet(choiceId, amount);
+        } else if (isWitch) {
+          final cur = _witchOptimisticSelections[choiceId] ?? 0;
+          if (cur <= amount) {
+            _witchOptimisticSelections.remove(choiceId);
+          } else {
+            _witchOptimisticSelections[choiceId] = cur - amount;
+          }
         }
         _error = _message(error);
       });
       return false;
     } finally {
-      if (mounted && !isGreedy) setState(() => _placing = false);
+      if (mounted && !isInstantOptimistic) setState(() => _placing = false);
     }
   }
-
   Future<void> _toggleAutoPlay() async {
     if (_selected?.gameId != 'slot') return;
     if (_autoPlaying) {
@@ -895,47 +940,47 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       container: true,
       label: 'Shadow Live game overlay',
       child: AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      height: screenHeight * factor,
-      decoration: const BoxDecoration(
-        color: Color(0xFF080A12),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-        boxShadow: [
-          BoxShadow(color: Colors.black54, blurRadius: 24),
-        ],
-      ),
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              _header(),
-              if (!_minimized)
-                Expanded(
-                  child: _loading
-                      ? const Center(child: CircularProgressIndicator())
-                      : _error != null && _catalog.isEmpty
-                          ? _errorView()
-                           : _ludoMultiplayerActive
-                              ? RoomLudoBoard(
-                                  roomId: widget.roomId,
-                                  onBack: () => setState(() {
-                                    _ludoMultiplayerActive = false;
-                                    _maximized = false;
-                                  }),
-                                )
-                              : _selectedWebGame != null
-                                  ? _webGameView()
-                                  : _selected == null
-                                      ? _picker()
-                                      : _gameView(),
-                ),
-            ],
+        duration: const Duration(milliseconds: 220),
+        height: screenHeight * factor,
+        decoration: const BoxDecoration(
+          color: Color(0xFF080A12),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+          boxShadow: [
+            BoxShadow(color: Colors.black54, blurRadius: 24),
+          ],
+        ),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                _header(),
+                if (!_minimized)
+                  Expanded(
+                    child: _loading
+                        ? const Center(child: CircularProgressIndicator())
+                        : _error != null && _catalog.isEmpty
+                            ? _errorView()
+                            : _ludoMultiplayerActive
+                                ? RoomLudoBoard(
+                                    roomId: widget.roomId,
+                                    onBack: () => setState(() {
+                                      _ludoMultiplayerActive = false;
+                                      _maximized = false;
+                                    }),
+                                  )
+                                : _selectedWebGame != null
+                                    ? _webGameView()
+                                    : _selected == null
+                                        ? _picker()
+                                        : _gameView(),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 
@@ -1110,7 +1155,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
         accent: _cyan,
       ));
     }
-        const instantExtras = <({
+    const instantExtras = <({
       String key,
       String title,
       String subtitle,
@@ -1153,40 +1198,40 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     ];
 
     for (final item in instantExtras) {
-        cards.add(
-          Card(
-            color: const Color(0xFF111522),
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              onTap: () => _selectBase(item.key),
-              leading: _gameSquareCover(
-                colors: item.colors,
-                icon: item.icon,
-                emoji: item.emoji,
-              ),
-              title: Text(
-                item.title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              subtitle: Text(
-                item.subtitle,
-                style: const TextStyle(color: Colors.white54),
-              ),
-              trailing: const Icon(
-                Icons.chevron_left_rounded,
-                color: Colors.white54,
+      cards.add(
+        Card(
+          color: const Color(0xFF111522),
+          margin: const EdgeInsets.only(bottom: 10),
+          child: ListTile(
+            onTap: () => _selectBase(item.key),
+            leading: _gameSquareCover(
+              colors: item.colors,
+              icon: item.icon,
+              emoji: item.emoji,
+            ),
+            title: Text(
+              item.title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
               ),
             ),
+            subtitle: Text(
+              item.subtitle,
+              style: const TextStyle(color: Colors.white54),
+            ),
+            trailing: const Icon(
+              Icons.chevron_left_rounded,
+              color: Colors.white54,
+            ),
           ),
-        );
-      }
-        return ListView(
+        ),
+      );
+    }
+    return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-              const Text(
+        const Text(
           'ألعاب جماعية لأعضاء الروم (مباشر)',
           style: TextStyle(
             color: Colors.white,
@@ -1209,7 +1254,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
               _ludoMultiplayerActive = true;
               _maximized = true;
             }),
-                        leading: _gameSquareCover(
+            leading: _gameSquareCover(
               colors: const <Color>[Color(0xFFE52521), Color(0xFF1982D8)],
               icon: Icons.grid_view_rounded,
               emoji: '🎲',
@@ -1257,7 +1302,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
               onTap: () => _openWebGame(wg),
-                            leading: _webGameSquareCover(wg.id, wg.accent),
+              leading: _webGameSquareCover(wg.id, wg.accent),
               title: Text(
                 wg.title,
                 style: const TextStyle(
@@ -1279,6 +1324,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       ],
     );
   }
+
   Widget _webGameSquareCover(String id, Color accent) {
     return switch (id) {
       'pool' => _gameSquareCover(
@@ -1345,6 +1391,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       ),
     );
   }
+
   Widget _gamePickerCard({
     required String keyName,
     required String title,
@@ -1387,13 +1434,12 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
           ),
         ),
       );
-
   Widget _gameView() {
     final game = _selected!;
     if (game.gameId == 'greedy_cat') {
       return _greedyGameView();
     }
-        if (game.gameId == 'turbo_race' ||
+    if (game.gameId == 'turbo_race' ||
         game.gameId == 'treasure_box' ||
         game.gameId == 'lucky_wheel' ||
         game.gameId == 'rps_coins') {
@@ -1556,8 +1602,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     } catch (_) {
       uid = null;
     }
-    final roundNumber =
-        (_state?.round?['roundNumber'] as num?)?.toInt() ?? 0;
+    final roundNumber = (_state?.round?['roundNumber'] as num?)?.toInt() ?? 0;
 
     return Row(
       children: [
@@ -1683,7 +1728,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
         children: [
           Expanded(
             child: Text(
-                            isInstantCoinsGame(game.gameId)
+              isInstantCoinsGame(game.gameId)
                   ? 'لعب فوري وآمن على السيرفر'
                   : 'الجولة نفسها لكل المستخدمين في كل الرومات',
               style: const TextStyle(color: Colors.white54, fontSize: 10),
@@ -1872,7 +1917,6 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       ),
     );
   }
-
   Widget _greedyBoard() {
     final choices = <({
       String id,
@@ -1962,7 +2006,8 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            final boardSize = constraints.maxWidth.clamp(276.0, 320.0).toDouble();
+            final boardSize =
+                constraints.maxWidth.clamp(276.0, 320.0).toDouble();
             final nodeSize = (boardSize * .22).clamp(60.0, 72.0).toDouble();
             final centerSize = (boardSize * .34).clamp(94.0, 112.0).toDouble();
             return Center(
@@ -1978,7 +2023,8 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
                       child: Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: const Color(0xFF1B3152).withValues(alpha: .30),
+                          color:
+                              const Color(0xFF1B3152).withValues(alpha: .30),
                           border: Border.all(
                             color: const Color(0xFF9B5B2D),
                             width: 10,
@@ -2211,28 +2257,28 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
             Positioned(
               top: 0,
               left: -4,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 2,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 5,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  color: const Color(0xFF101522).withValues(alpha: .94),
+                  border: Border.all(
+                    color: _cyan.withValues(alpha: .70),
                   ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    color: const Color(0xFF101522).withValues(alpha: .94),
-                    border: Border.all(
-                      color: _cyan.withValues(alpha: .70),
-                    ),
-                  ),
-                  child: Text(
-                    '🌐 ${_coins(serverAmount)}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 7.5,
-                      fontWeight: FontWeight.w900,
-                    ),
+                ),
+                child: Text(
+                  '🌐 ${_coins(serverAmount)}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 7.5,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
+            ),
             if (serverHeat > 0)
               Positioned(
                 top: -18,
@@ -2452,7 +2498,6 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
       ),
     );
   }
-
   Widget _greedyRecentResults() {
     final recent = _state?.recentResults ?? const <Map<String, dynamic>>[];
     final fallback = _state?.lastResult;
@@ -2492,8 +2537,9 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
             )
           : LayoutBuilder(
               builder: (context, constraints) {
-                final itemWidth =
-                    ((constraints.maxWidth - 8) / 8).clamp(38.0, 54.0).toDouble();
+                final itemWidth = ((constraints.maxWidth - 8) / 8)
+                    .clamp(38.0, 54.0)
+                    .toDouble();
                 return ListView.builder(
                   scrollDirection: Axis.horizontal,
                   itemCount: items.length,
@@ -2694,7 +2740,8 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
                 children: [
                   IconButton(
                     visualDensity: VisualDensity.compact,
-                    onPressed: () => setState(() => _greedyResultVisible = false),
+                    onPressed: () =>
+                        setState(() => _greedyResultVisible = false),
                     icon: const Icon(Icons.close_rounded, color: Colors.white70),
                   ),
                   const Spacer(),
@@ -2785,13 +2832,11 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
                             const SizedBox(height: 4),
                             ProfileAvatarWithFrame(
                               diameter: 36,
-                              userId:
-                                  (winner['userId'] ?? '').toString(),
+                              userId: (winner['userId'] ?? '').toString(),
                               backgroundColor: Colors.white10,
                               placeholderColor: Colors.white54,
                               fallbackProfile: <String, dynamic>{
-                                if (photo.isNotEmpty)
-                                  'profileImageUrl': photo,
+                                if (photo.isNotEmpty) 'profileImageUrl': photo,
                               },
                             ),
                             const SizedBox(height: 4),
@@ -2904,9 +2949,59 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
         : const ['×1.8', '×2.2', '×3', '×4', '×6', '×10'];
     const ids = ['moon', 'mirror', 'potion', 'orb', 'owl', 'book'];
     final assets = ids.map((id) => GameAssetPaths.witchSymbols[id]!).toList();
+    final last = _state?.lastResult;
+    final lastOutcome = (last?['outcomeId'] ?? '').toString();
+    final myRound = last?['myRound'] is Map
+        ? Map<String, dynamic>.from(last!['myRound'] as Map)
+        : null;
+    final lastPayout = (myRound?['payoutCoins'] as num?)?.toInt() ?? 0;
+    final lastStake = (myRound?['stakeCoins'] as num?)?.toInt() ?? 0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (last != null && lastOutcome.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: lastPayout > 0
+                  ? _gold.withValues(alpha: .16)
+                  : _purple.withValues(alpha: .12),
+              border: Border.all(
+                color: lastPayout > 0
+                    ? _gold
+                    : _purple.withValues(alpha: .40),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  lastPayout > 0
+                      ? Icons.emoji_events_rounded
+                      : Icons.auto_awesome_rounded,
+                  color: lastPayout > 0 ? _gold : _purple,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    lastPayout > 0
+                        ? 'فزت بـ +${_coins(lastPayout)} Coins • الفائز: ${_outcomeLabel(lastOutcome)}'
+                        : lastStake > 0
+                            ? 'النتيجة: ${_outcomeLabel(lastOutcome)} • حظ أوفر'
+                            : 'نتيجة الجولة #${last['roundNumber'] ?? ''}: ${_outcomeLabel(lastOutcome)}',
+                    style: TextStyle(
+                      color: lastPayout > 0 ? _gold : Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         const Text(
           'اضغط على الرمز لإضافة الرهان • الضغطات على نفس الرمز تتجمع',
           style: TextStyle(color: Colors.white54, fontSize: 10),
@@ -2930,62 +3025,83 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
   }
 
   Widget _choiceTile(String id, String label, String assetPath) {
-    final total = _state?.currentRoundSelections[id] ?? 0;
+    final roundId = (_state?.round?['roundId'] ?? '').toString();
+    final optimistic = _witchOptimisticRoundId == roundId
+        ? (_witchOptimisticSelections[id] ?? 0)
+        : 0;
+    final authoritative = _state?.currentRoundSelections[id] ?? 0;
+    final total = authoritative > optimistic ? authoritative : optimistic;
+    final selected = total > 0;
     return InkWell(
-      onTap: _placing ? null : () => _placeChoice(id),
+      onTap: () => _placeChoice(id),
       borderRadius: BorderRadius.circular(16),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
         padding: const EdgeInsets.all(7),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          color: total > 0
-              ? _accent.withValues(alpha: .16)
+          color: selected
+              ? _accent.withValues(alpha: .22)
               : const Color(0xFF111522),
           border: Border.all(
-            color: total > 0
-                ? _accent.withValues(alpha: .65)
-                : Colors.white.withValues(alpha: .07),
+            color: selected ? _gold : Colors.white.withValues(alpha: .07),
+            width: selected ? 2 : 1,
           ),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            SizedBox(
-              width: 44,
-              height: 44,
-              child: Image.asset(
-                assetPath,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.medium,
-                errorBuilder: (_, __, ___) => Icon(
-                  Icons.image_not_supported_outlined,
-                  color: _accent,
-                  size: 24,
+            if (selected)
+              const Positioned(
+                top: 0,
+                left: 0,
+                child: Icon(
+                  Icons.check_circle_rounded,
+                  color: _gold,
+                  size: 16,
                 ),
               ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
-                fontSize: 10,
-              ),
-            ),
-            if (total > 0) ...[
-              const SizedBox(height: 3),
-              Text(
-                'رهانك ${_coins(total)}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: _accent,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 8.5,
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Image.asset(
+                    assetPath,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (_, __, ___) => Icon(
+                      Icons.image_not_supported_outlined,
+                      color: _accent,
+                      size: 24,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 10,
+                  ),
+                ),
+                if (selected) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    'رهانك ${_coins(total)}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: _gold,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 9,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ],
         ),
       ),
@@ -3044,7 +3160,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
           ),
         ),
         if (result != null) ...[
-          const SizedBox(height: 9),
+          const SizedBox(height: 10),
           if (result.outcomeId == 'jackpot')
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -3057,19 +3173,35 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
                 ),
               ),
             ),
-          Text(
-            'النتيجة: ${_outcomeLabel(result.outcomeId ?? '')} • '
-            'الدفع ${_coins(result.payoutCoins ?? 0)}',
-            style: const TextStyle(
-              color: Colors.white70,
-              fontWeight: FontWeight.w800,
-              fontSize: 11,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: (result.payoutCoins ?? 0) > 0
+                  ? _gold.withValues(alpha: .16)
+                  : Colors.white.withValues(alpha: .05),
+              border: Border.all(
+                color: (result.payoutCoins ?? 0) > 0 ? _gold : Colors.white12,
+              ),
+            ),
+            child: Text(
+              (result.payoutCoins ?? 0) > 0
+                  ? '🎉 مبروك! ربحت +${_coins(result.payoutCoins ?? 0)} Coins (${_outcomeLabel(result.outcomeId ?? '')})'
+                  : 'النتيجة: ${_outcomeLabel(result.outcomeId ?? '')} • الدفع 0 Coins',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: (result.payoutCoins ?? 0) > 0 ? _gold : Colors.white70,
+                fontWeight: FontWeight.w900,
+                fontSize: 12,
+              ),
             ),
           ),
         ],
         const SizedBox(height: 12),
         FilledButton.icon(
-          onPressed: _placing || _autoPlaying ? null : () => _placeChoice('spin'),
+          onPressed:
+              _placing || _autoPlaying ? null : () => _placeChoice('spin'),
           style: FilledButton.styleFrom(
             backgroundColor: _cyan,
             foregroundColor: const Color(0xFF041018),
@@ -3136,6 +3268,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     };
     return labels[id] ?? id;
   }
+
   Widget _webGameView() {
     final wg = _selectedWebGame!;
     return Column(
@@ -3172,7 +3305,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
             backgroundColor: Colors.white10,
             minHeight: 3,
           ),
-                Expanded(
+        Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(12),
             child: SocialTrendGameBoard(
