@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "186717648805-su8n2n9rregdn2obsoacmjagmi9ld1fh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.memo.shadowlive",
+            "certificate_hash": "7f417bfdc80c6efdcdff36ca6250c2fdabc93992"
+          }
+        },
+        {
           "client_id": "186717648805-2cfehiot90t7u5090mn3bndjolput87t.apps.googleusercontent.com",
           "client_type": 3
         }
