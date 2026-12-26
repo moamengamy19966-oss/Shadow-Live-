@@ -1,8 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
-/// Human-readable recovery guidance for OAuth popup failures.
-/// Never alter Firebase authDomain or force a redirect from a GitHub Pages app
-/// solely to bypass a browser/session-storage error.
 String providerSignInErrorMessage(
   String providerName,
   FirebaseAuthException error,
@@ -12,7 +9,7 @@ String providerSignInErrorMessage(
       detail.contains('sessionstorage') ||
       detail.contains('storage-partitioned')) {
     return 'انقطعت جلسة تسجيل الدخول في المتصفح. ارجع إلى Shadow Live، '
-        'وافتح التطبيق مباشرة في Chrome ثم حاول تسجيل الدخول مجدداً.';
+        'ثم حاول تسجيل الدخول مجدداً أو افتح التطبيق مباشرة في Chrome.';
   }
 
   switch (error.code) {
@@ -22,7 +19,7 @@ String providerSignInErrorMessage(
     case 'operation-not-supported-in-this-environment':
     case 'web-context-cancelled':
       return 'تعذّر فتح تسجيل الدخول في هذا المتصفح. افتح Shadow Live '
-          'مباشرة في Chrome بدلاً من المتصفح داخل تطبيق آخر.';
+          'مباشرة في متصفح آخر مثل Chrome بدلاً من المتصفح داخل تطبيق.';
     case 'unauthorized-domain':
       return 'عنوان التطبيق غير مسموح لتسجيل الدخول. يرجى التواصل مع الإدارة.';
     case 'network-request-failed':
@@ -33,7 +30,10 @@ String providerSignInErrorMessage(
     case 'too-many-requests':
       return 'محاولات تسجيل دخول كثيرة. حاول مرة أخرى لاحقاً.';
     default:
-      return 'تعذّر تسجيل الدخول بواسطة $providerName. '
-          'ارجع إلى التطبيق وحاول مرة ثانية.';
+      final raw = [
+        error.code,
+        if ((error.message ?? '').trim().isNotEmpty) error.message!.trim(),
+      ].join(': ');
+      return 'تعذّر تسجيل الدخول بواسطة $providerName ($raw).';
   }
 }
