@@ -413,7 +413,9 @@ export function resolveOutcome({ gameId, mode, outcomes, roundId, secret }) {
 export function calculatePayout({ gameId, mode, selections, outcomeId }) {
   if (gameId === "greedy_cat") return greedyCatPayout(selections, outcomeId);
   if (gameId === "witch") return witchPayout(selections, mode, outcomeId);
-  const stake = Number(selections?.amountCoins || 0);
+    const stake = Array.isArray(selections)
+    ? selections.reduce((sum, item) => sum + Number(item?.amountCoins || 0), 0)
+    : Number(selections?.amountCoins || 0);
   if (gameId === "slot") return slotPayout(stake, outcomeId);
   if (gameId === "turbo_race") return instantTablePayout(TURBO_RACE_OUTCOMES, stake, outcomeId);
   if (gameId === "treasure_box") return instantTablePayout(TREASURE_BOX_OUTCOMES, stake, outcomeId);
