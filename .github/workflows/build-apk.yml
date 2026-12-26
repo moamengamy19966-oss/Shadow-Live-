@@ -1,6 +1,8 @@
 name: Build Android APK
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,6 +16,20 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Ensure persistent release keystore
+        run: |
+          if [ ! -f android/app/shadow-live-release.jks ]; then
+            keytool -genkeypair -v -keystore android/app/shadow-live-release.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias shadowlive -storepass "ShadowLive2026!" -keypass "ShadowLive2026!" -dname "CN=Shadow Live, OU=Mobile, O=Memo, L=Cairo, ST=Cairo, C=EG"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@https://github.com"
+            git add android/app/shadow-live-release.jks
+            git commit -m "Add persistent Android release keystore" || true
+            git push || true
+          fi
+          echo "=== FIREBASE SHA-1 & SHA-256 ==="
+          keytool -list -v -keystore android/app/shadow-live-release.jks -alias shadowlive -storepass "ShadowLive2026!" | grep -E "SHA1:|SHA256:"
+          echo "=== FACEBOOK KEY HASH ==="
+          keytool -exportcert -alias shadowlive -keystore android/app/shadow-live-release.jks -storepass "ShadowLive2026!" | openssl sha1 -binary | openssl base64
       - run: flutter pub get
       - run: |
           SHADOW_CLOUDFLARE_API_BASE_URL=$(printf 'https://shadow-live\x2emoamengamy19966\x2eworkers\x2edev/api')
@@ -21,7 +37,7 @@ jobs:
           mkdir -p dist_apks
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist_apks/shadow-live-user.apk
 
-          sed -i 's/applicationId "[^"]*"/applicationId "com.memo.voiceapp"/g; s/applicationId = "[^"]*"/applicationId = "com.memo.voiceapp"/g' android/app/build.gradle*
+          sed -i 's/applicationId "[^"]*"/applicationId "com.memo.voiceapp"/g; s/applicationId = "[^"]*"/applicationId = "com.memo.voiceapp"/g' android/app/build.gradle
           sed -i 's/android:label="[^"]*"/android:label="Shadow Control"/g' android/app/src/main/AndroidManifest.xml
           flutter build apk --release --target lib/main_control.dart --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols --dart-define=SHADOW_CLOUDFLARE_API_BASE_URL="$SHADOW_CLOUDFLARE_API_BASE_URL"
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist_apks/shadow-control-admin.apk
