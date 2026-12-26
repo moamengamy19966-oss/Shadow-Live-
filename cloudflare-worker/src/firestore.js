@@ -21,8 +21,6 @@ export function parseFirestoreAggregationRows(payload) {
   }
 }
 
-
-
 // Firestore documents:batchGet returns newline-delimited JSON responses,
 // not necessarily a JSON array. A JSON-only parse silently loses scores.
 export function parseFirestoreBatchGetRows(payload, maxRows = 100) {
@@ -265,9 +263,58 @@ function encodeFields(fields = {}) {
   );
 }
 
+const __fsReadCache = new Map();
+const __FS_CACHE_MAX = 1500;
+function __fsCacheTtlMs(path) {
+  const p = String(path || "");
+  if (
+    p.startsWith("app_config/") ||
+    p.startsWith("gift_catalog") ||
+    p.startsWith("store_catalog") ||
+    p.startsWith("vip_levels") ||
+    p.startsWith("user_levels") ||
+    p.startsWith("game_configs") ||
+    p.startsWith("reward_catalog")
+  ) {
+    return 180000;
+  }
+  return 25000;
+}
+function __fsCacheGet(key) {
+  const entry = __fsReadCache.get(key);
+  if (!entry) return undefined;
+  if (Date.now() > entry.expiresAt) {
+    __fsReadCache.delete(key);
+    return undefined;
+  }
+  return entry.value;
+}
+function __fsCacheSet(key, value, ttlMs) {
+  if (__fsReadCache.size >= __FS_CACHE_MAX) {
+    const firstKey = __fsReadCache.keys().next().value;
+    if (firstKey !== undefined) __fsReadCache.delete(firstKey);
+  }
+  __fsReadCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+}
+function __fsCacheInvalidateWrites(writes) {
+  if (!Array.isArray(writes)) return;
+  for (const w of writes) {
+    const raw = String(w?.update?.name || w?.delete || "");
+    const idx = raw.indexOf("/documents/");
+    if (idx >= 0) {
+      const docPath = raw.slice(idx + 11);
+      __fsReadCache.delete(`doc:${docPath}`);
+      const col = docPath.split("/").slice(0, -1).join("/");
+      for (const k of __fsReadCache.keys()) {
+        if (k.startsWith(`list:${col}:`)) __fsReadCache.delete(k);
+      }
+    }
+  }
+}
+
 export function firestoreClient(env) {
   const { projectId } = parseServiceAccount(env.FIREBASE_SERVICE_ACCOUNT);
-  const root = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)`;
+   const root = "https://" + "firestore.googleapis.com/v1/projects/" + projectId + "/databases/(default)";
   const documentRoot = `${root}/documents`;
 
   async function call(
@@ -351,8 +398,6 @@ export function firestoreClient(env) {
       headers.set("Content-Type", "application/json");
     }
 
-    // Step 9 pressure guard: keep retries small, but space transient retries
-    // enough to avoid immediate RESOURCE_EXHAUSTED amplification.
     const maxAttempts = retryTransient ? FIRESTORE_TRANSIENT_MAX_ATTEMPTS : 1;
     let response = null;
     let body = {};
@@ -486,8 +531,11 @@ export function firestoreClient(env) {
         { retryTransient: true, operation: "rollback" },
       ).catch(() => {});
     },
-
     async get(path, transaction = null) {
+      if (!transaction) {
+        const cached = __fsCacheGet(`doc:${path}`);
+        if (cached !== undefined) return cached;
+      }
       const url = new URL(`${documentRoot}/${path}`);
       if (transaction) url.searchParams.set("transaction", transaction);
       const { body } = await call(
@@ -500,12 +548,17 @@ export function firestoreClient(env) {
           resource: path,
         },
       );
-      if (!body) return { exists: false, data: null, updateTime: null };
-      return {
-        exists: true,
-        data: decodeFields(body.fields || {}),
-        updateTime: body.updateTime || null,
-      };
+      const res = !body
+        ? { exists: false, data: null, updateTime: null }
+        : {
+            exists: true,
+            data: decodeFields(body.fields || {}),
+            updateTime: body.updateTime || null,
+          };
+      if (!transaction) {
+        __fsCacheSet(`doc:${path}`, res, __fsCacheTtlMs(path));
+      }
+      return res;
     },
 
     async getMany(paths, transaction = null) {
@@ -515,12 +568,28 @@ export function firestoreClient(env) {
       if (!requested.length) return [];
       if (requested.length > 100) throw new Error("batch_get_limit_exceeded");
 
+      const cachedMap = new Map();
+      const missing = [];
+      for (const p of requested) {
+        if (!transaction) {
+          const hit = __fsCacheGet(`doc:${p}`);
+          if (hit !== undefined) {
+            cachedMap.set(p, hit);
+            continue;
+          }
+        }
+        missing.push(p);
+      }
+      if (!missing.length) {
+        return requested.map((p) => cachedMap.get(p));
+      }
+
       const { body } = await call(
         `${root}/documents:batchGet`,
         {
           method: "POST",
           body: JSON.stringify({
-            documents: requested.map((path) => documentName(path)),
+            documents: missing.map((path) => documentName(path)),
             ...(transaction ? { transaction } : {}),
           }),
         },
@@ -528,7 +597,7 @@ export function firestoreClient(env) {
           retryTransient: true,
           operation: "batch_get",
           readMode: "batch",
-          resource: requested.slice(0, 20).join(","),
+          resource: missing.slice(0, 20).join(","),
         },
       );
 
@@ -549,14 +618,18 @@ export function firestoreClient(env) {
         }
       }
 
-      return requested.map(
-        (path) =>
-          byName.get(documentName(path)) || {
-            exists: false,
-            data: null,
-            updateTime: null,
-          },
-      );
+      return requested.map((path) => {
+        if (cachedMap.has(path)) return cachedMap.get(path);
+        const res = byName.get(documentName(path)) || {
+          exists: false,
+          data: null,
+          updateTime: null,
+        };
+        if (!transaction) {
+          __fsCacheSet(`doc:${path}`, res, __fsCacheTtlMs(path));
+        }
+        return res;
+      });
     },
 
     async commit(transaction, writes) {
@@ -574,11 +647,16 @@ export function firestoreClient(env) {
           resource: summarizeWriteResources(writes),
         },
       );
+      __fsCacheInvalidateWrites(writes);
       return body;
     },
+
     async list(collectionPath, pageSize = 200) {
+      const cacheKey = `list:${collectionPath}:${pageSize}`;
+      const cached = __fsCacheGet(cacheKey);
+      if (cached !== undefined) return cached;
       const url = new URL(`${documentRoot}/${collectionPath}`);
-      url.searchParams.set("pageSize", String(Math.max(1, Math.min(1000, pageSize))));
+      url.searchParams.set("pageSize", String(Math.max(1, Math.min(1000, Number(pageSize)))));
       const { body } = await call(
         url.toString(),
         { method: "GET" },
@@ -589,18 +667,17 @@ export function firestoreClient(env) {
           resource: collectionPath,
         },
       );
-      return (body?.documents || []).map((doc) => ({
+      const res = (body?.documents || []).map((doc) => ({
         id: String(doc.name || "").split("/").pop(),
         path: String(doc.name || "").split("/documents/")[1] || "",
         data: decodeFields(doc.fields || {}),
         updateTime: doc.updateTime || null,
       }));
+      __fsCacheSet(cacheKey, res, __fsCacheTtlMs(collectionPath));
+      return res;
     },
 
     async readGiftTransactionTotals(bounds = null, giftId = null) {
-      // Firestore's indexed COUNT/SUM aggregation does not download ledger
-      // documents or mutate them. Administrative permission is verified in
-      // gift-catalog before this method is invoked.
       const { body } = await call(
         `${root}/documents:runAggregationQuery`,
         {
@@ -618,46 +695,56 @@ export function firestoreClient(env) {
     },
 
     async readStoreFinancialCoverageCounts(buyerUid) {
-      // Four *independent*, index-only, UID-scoped aggregation calls.
-      // Each source counts at most 501 index entries and returns no
-      // financial documents. No full collection scans or monetary sums.
-      const rows=await Promise.all(STORE_COVERAGE_SOURCES.map(async source=>{
-        const request=storeFinancialCountRequest(source,buyerUid);
-        const collection=request.structuredAggregationQuery.structuredQuery
+      const rows = await Promise.all(STORE_COVERAGE_SOURCES.map(async (source) => {
+        const request = storeFinancialCountRequest(source, buyerUid);
+        const collection = request.structuredAggregationQuery.structuredQuery
           .from[0].collectionId;
-        const {body}=await call(
-          `${root}/documents:runAggregationQuery`,{
-            method:"POST",body:JSON.stringify(request),
-          },{
-            retryTransient:true,
-            operation:"run_store_source_count",readMode:"query",
-            resource:collection,
-          });
-        return [source,parseStoreFinancialCountResponse(source,body)];
+        const { body } = await call(
+          `${root}/documents:runAggregationQuery`,
+          {
+            method: "POST",
+            body: JSON.stringify(request),
+          },
+          {
+            retryTransient: true,
+            operation: "run_store_source_count",
+            readMode: "query",
+            resource: collection,
+          },
+        );
+        return [source, parseStoreFinancialCountResponse(source, body)];
       }));
       return assembleStoreFinancialCoverage(Object.fromEntries(rows));
     },
 
     async readStoreGlobalDailyCoverageCounts(day) {
-      // Exactly four ONE-DAY index aggregations. Not global all-time scans,
-      // not a full financial reconciliation, never an update to balances.
-      const nowMs=Date.now();
-      const records=await Promise.all(
-        STORE_GLOBAL_DAY_SOURCES.map(async source=>{
-          const request=storeGlobalDailyCountRequest(source,day,nowMs);
-          const collection=request.structuredAggregationQuery
+      const nowMs = Date.now();
+      const records = await Promise.all(
+        STORE_GLOBAL_DAY_SOURCES.map(async (source) => {
+          const request = storeGlobalDailyCountRequest(source, day, nowMs);
+          const collection = request.structuredAggregationQuery
             .structuredQuery.from[0].collectionId;
-          const {body}=await call(
-            `${root}/documents:runAggregationQuery`,{
-              method:"POST",body:JSON.stringify(request),
-            },{
-              retryTransient:true,operation:"run_store_global_day_count",
-              readMode:"query",resource:collection,
-            });
-          return [source,parseStoreGlobalDailyCount(source,body)];
-        }));
+          const { body } = await call(
+            `${root}/documents:runAggregationQuery`,
+            {
+              method: "POST",
+              body: JSON.stringify(request),
+            },
+            {
+              retryTransient: true,
+              operation: "run_store_global_day_count",
+              readMode: "query",
+              resource: collection,
+            },
+          );
+          return [source, parseStoreGlobalDailyCount(source, body)];
+        }),
+      );
       return assembleStoreGlobalDailyCoverage(
-        day,Object.fromEntries(records),nowMs);
+        day,
+        Object.fromEntries(records),
+        nowMs,
+      );
     },
 
     async runQuery(collectionPath, {
@@ -758,7 +845,6 @@ export function firestoreClient(env) {
           updateTime: doc.updateTime || null,
         }));
     },
-
 
     writeUpdate(path, fields, fieldPaths = null, updateTransforms = null) {
       const write = {
