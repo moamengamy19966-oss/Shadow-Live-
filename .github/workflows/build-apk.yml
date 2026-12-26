@@ -33,13 +33,13 @@ jobs:
       - run: flutter pub get
       - run: |
           SHADOW_CLOUDFLARE_API_BASE_URL=$(printf 'https://shadow-live\x2emoamengamy19966\x2eworkers\x2edev/api')
-          flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols --dart-define=SHADOW_CLOUDFLARE_API_BASE_URL="$SHADOW_CLOUDFLARE_API_BASE_URL"
+          flutter build apk --release --split-per-abi --dart-define=SHADOW_CLOUDFLARE_API_BASE_URL="$SHADOW_CLOUDFLARE_API_BASE_URL"
           mkdir -p dist_apks
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist_apks/shadow-live-user.apk
 
           sed -i 's/applicationId "[^"]*"/applicationId "com.memo.voiceapp"/g; s/applicationId = "[^"]*"/applicationId = "com.memo.voiceapp"/g' android/app/build.gradle
           sed -i 's/android:label="[^"]*"/android:label="Shadow Control"/g' android/app/src/main/AndroidManifest.xml
-          flutter build apk --release --target lib/main_control.dart --split-per-abi --obfuscate --split-debug-info=build/app/outputs/symbols --dart-define=SHADOW_CLOUDFLARE_API_BASE_URL="$SHADOW_CLOUDFLARE_API_BASE_URL"
+          flutter build apk --release --target lib/main_control.dart --split-per-abi --dart-define=SHADOW_CLOUDFLARE_API_BASE_URL="$SHADOW_CLOUDFLARE_API_BASE_URL"
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist_apks/shadow-control-admin.apk
       - uses: actions/upload-artifact@v4
         with:
