@@ -179,10 +179,22 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
     } else {
       _loadCatalog();
     }
+        int lastPollMs = 0;
     _ticker = Timer.periodic(
       const Duration(milliseconds: 250),
       (_) {
-        if (mounted) setState(() => _clockTick++);
+        if (!mounted) return;
+        setState(() => _clockTick++);
+        final g = _selected;
+        if (g != null &&
+            (g.gameId == 'witch' || g.gameId == 'greedy_cat') &&
+            _remainingSeconds <= 0) {
+          final nowMs = DateTime.now().millisecondsSinceEpoch;
+          if (nowMs - lastPollMs >= 1200) {
+            lastPollMs = nowMs;
+            unawaited(_loadState(silent: true));
+          }
+        }
       },
     );
   }
@@ -787,9 +799,24 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
           completer.completeError(e);
         }
       });
-      final result = await completer.future;
+            final result = await completer.future;
       if (!mounted) return false;
       setState(() => _slotResult = result);
+      final wonCoins = result.payoutCoins ?? 0;
+      if (game.gameId == 'slot' && wonCoins > 0) {
+        final winSym = (result.reels?.isNotEmpty == true)
+            ? result.reels!.first
+            : 'jackpot';
+        final asset = result.outcomeId == 'jackpot'
+            ? GameAssetPaths.slotJackpot
+            : GameAssetPaths.slotSymbols[winSym];
+        _showWinPopup(
+          title: result.outcomeId == 'jackpot' ? '🎉 JACKPOT!' : '🎉 مبروك!',
+          subtitle: _outcomeLabel(result.outcomeId ?? ''),
+          payoutCoins: wonCoins,
+          assetPath: asset,
+        );
+      }
       unawaited(_loadState(silent: true));
       return true;
     } catch (error) {
@@ -3241,6 +3268,109 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
           ),
         ),
       ],
+    );
+  }
+  void _showWinPopup({
+    required String title,
+    required String subtitle,
+    required int payoutCoins,
+    String? assetPath,
+  }) {
+    if (!mounted || payoutCoins <= 0) return;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) {
+        Future.delayed(const Duration(milliseconds: 2400), () {
+          if (ctx.mounted && Navigator.of(ctx).canPop()) {
+            Navigator.of(ctx).pop();
+          }
+        });
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF3D2504), Color(0xFF1A1326)],
+                ),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: _gold, width: 2),
+                boxShadow: const [
+                  BoxShadow(color: Colors.black87, blurRadius: 24),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (assetPath != null)
+                    SizedBox(
+                      width: 72,
+                      height: 72,
+                      child: Image.asset(
+                        assetPath,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.emoji_events_rounded,
+                          color: _gold,
+                          size: 56,
+                        ),
+                      ),
+                    )
+                  else
+                    const Icon(
+                      Icons.emoji_events_rounded,
+                      color: _gold,
+                      size: 56,
+                    ),
+                  const SizedBox(height: 8),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: _gold,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: .35),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: _gold.withValues(alpha: .4)),
+                    ),
+                    child: Text(
+                      'العملات المكتسبة: +${_coins(payoutCoins)} Coins 🪙',
+                      style: const TextStyle(
+                        color: _gold,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
