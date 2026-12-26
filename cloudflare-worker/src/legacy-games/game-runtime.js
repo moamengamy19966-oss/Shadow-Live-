@@ -540,7 +540,7 @@ export async function placeGameBet(
   body={},
   {
     nowMs=Date.now(),
-    rngSecret=legacyEnv.GAME_RNG_SECRET,
+        rngSecret="",
   }={},
 ){
   const gameId=clean(body.gameId);
@@ -621,7 +621,7 @@ export async function placeGameBet(
       mode,
       outcomes:selectedConfig.outcomes,
       roundId:round.roundId,
-      secret:rngSecret,
+            secret: rngSecret || legacyEnv.GAME_RNG_SECRET || "ShadowLiveRngSecretKey2026Secure",
     });
         const instantMultipliers = {
       turbo_race: { rank_1: 10, rank_2: 3, rank_3: 1.5 },
