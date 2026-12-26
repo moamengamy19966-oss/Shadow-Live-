@@ -22,7 +22,7 @@ jobs:
             keytool -genkeypair -v -keystore android/app/shadow-live-release.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias shadowlive -storepass "ShadowLive2026!" -keypass "ShadowLive2026!" -dname "CN=Shadow Live, OU=Mobile, O=Memo, L=Cairo, ST=Cairo, C=EG"
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@https://github.com"
-            git add android/app/shadow-live-release.jks
+            git add -f android/app/shadow-live-release.jks
             git commit -m "Add persistent Android release keystore" || true
             git push || true
           fi
