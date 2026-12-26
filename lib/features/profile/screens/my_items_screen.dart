@@ -95,8 +95,22 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     super.dispose();
   }
 
+  Future<DocumentSnapshot<Map<String, dynamic>>?> _getCachedOrServerDoc(
+    DocumentReference<Map<String, dynamic>> ref,
+  ) async {
+    try {
+      final cached = await ref.get(const GetOptions(source: Source.cache));
+      if (cached.exists) return cached;
+    } catch (_) {}
+    try {
+      return await ref.get();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _load({bool silent = false}) async {
-    if (!silent) {
+    if (!silent && _items.isEmpty) {
       setState(() {
         _loading = true;
         _error = null;
@@ -104,20 +118,25 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     }
     try {
       final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      unawaited(ShadowAssetRegistry.preloadAll());
+
       final results = await Future.wait<dynamic>([
-        ShadowAssetRegistry.preloadAll(),
-        _service.load(),
+        _service.load().catchError((_) => _cachedItems),
         if (uid.isNotEmpty)
-          FirebaseFirestore.instance.collection('users').doc(uid).get()
+          _getCachedOrServerDoc(
+            FirebaseFirestore.instance.collection('users').doc(uid),
+          )
         else
           Future<DocumentSnapshot<Map<String, dynamic>>?>.value(null),
         if (uid.isNotEmpty)
-          FirebaseFirestore.instance.collection('public_profiles').doc(uid).get()
+          _getCachedOrServerDoc(
+            FirebaseFirestore.instance.collection('public_profiles').doc(uid),
+          )
         else
           Future<DocumentSnapshot<Map<String, dynamic>>?>.value(null),
       ]);
 
-      final items = results[1] as List<MyItemReward>;
+      final items = results[0] as List<MyItemReward>;
       final vipItems = <MyItemReward>[];
       try {
         int lvl = 0;
@@ -128,33 +147,39 @@ class _MyItemsScreenState extends State<MyItemsScreen>
         String savedBg = '';
 
         if (uid.isNotEmpty) {
-          final uDoc = results[2] as DocumentSnapshot<Map<String, dynamic>>?;
-          final pDoc = results[3] as DocumentSnapshot<Map<String, dynamic>>?;
+          final uDoc = results[1] as DocumentSnapshot<Map<String, dynamic>>?;
+          final pDoc = results[2] as DocumentSnapshot<Map<String, dynamic>>?;
           final uData = uDoc?.data() ?? const <String, dynamic>{};
           final pData = pDoc?.data() ?? const <String, dynamic>{};
           lvl = ((uData['vipLevel'] ?? pData['vipLevel'] ?? 0) as num).toInt();
           vipEndsAtMs =
               ((uData['vipExpiresAtMs'] ?? pData['vipExpiresAtMs'] ?? 0) as num)
                   .toInt();
-          savedFrame = (uData['equippedFrameKey'] ??
-                  uData['activeProfileFrameAssetKey'] ??
-                  pData['equippedFrameKey'] ??
+          savedFrame = (uData['activeProfileFrameAssetKey'] ??
+                  uData['equippedFrameKey'] ??
                   pData['activeProfileFrameAssetKey'] ??
+                  pData['equippedFrameKey'] ??
                   '')
               .toString()
               .trim();
-          savedEntry =
-              (uData['equippedEntryKey'] ?? pData['equippedEntryKey'] ?? '')
-                  .toString()
-                  .trim();
-          savedBubble =
-              (uData['equippedBubbleKey'] ?? pData['equippedBubbleKey'] ?? '')
-                  .toString()
-                  .trim();
-          savedBg = (uData['equippedProfileBackgroundKey'] ??
+          savedEntry = (uData['activeEntranceAssetKey'] ??
+                  uData['equippedEntryKey'] ??
+                  pData['activeEntranceAssetKey'] ??
+                  pData['equippedEntryKey'] ??
+                  '')
+              .toString()
+              .trim();
+          savedBubble = (uData['activeChatBubbleAssetKey'] ??
+                  uData['equippedBubbleKey'] ??
+                  pData['activeChatBubbleAssetKey'] ??
+                  pData['equippedBubbleKey'] ??
+                  '')
+              .toString()
+              .trim();
+          savedBg = (uData['activeRoomBackgroundAssetKey'] ??
+                  uData['equippedProfileBackgroundKey'] ??
                   uData['equippedBgKey'] ??
                   pData['equippedProfileBackgroundKey'] ??
-                  pData['equippedBgKey'] ??
                   '')
               .toString()
               .trim();
@@ -167,97 +192,75 @@ class _MyItemsScreenState extends State<MyItemsScreen>
             final entryKey = ShadowAssetKeys.vipEntryStrip(v);
             final bubbleKey = ShadowAssetKeys.vipChatBubble(v);
             final bgKey = ShadowAssetKeys.vipProfileBackground(v);
-            final uris = await Future.wait<Uri?>([
-              ShadowAssetRegistry.remoteUrl(frameKey),
-              ShadowAssetRegistry.remoteUrl(entryKey),
-              ShadowAssetRegistry.remoteUrl(bubbleKey),
-              ShadowAssetRegistry.remoteUrl(bgKey),
-            ]);
 
-            if (uris[0] != null || v == 1) {
-              vipItems.add(
-                MyItemReward(
-                  docId: 'vip_${v}_frame',
-                  rewardId: 'vip_${v}_frame',
-                  type: 'frame',
-                  nameAr: 'إطار VIP $v',
-                  assetKey: frameKey,
-                  imageUrl: '',
-                  permanent: !hasExpiry,
-                  expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
-                  expired: false,
-                  active: savedFrame.isNotEmpty
-                      ? savedFrame == frameKey
-                      : (v == lvl &&
-                          items.every(
-                            (e) => !(e.type == 'frame' && e.active),
-                          )),
-                ),
-              );
-            }
-            if (uris[1] != null || v == 1) {
-              vipItems.add(
-                MyItemReward(
-                  docId: 'vip_${v}_entry',
-                  rewardId: 'vip_${v}_entry',
-                  type: 'entrance',
-                  nameAr: 'شريط دخول VIP $v',
-                  assetKey: entryKey,
-                  imageUrl: '',
-                  permanent: !hasExpiry,
-                  expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
-                  expired: false,
-                  active: savedEntry.isNotEmpty
-                      ? savedEntry == entryKey
-                      : (v == lvl &&
-                          items.every(
-                            (e) => !(e.type == 'entrance' && e.active),
-                          )),
-                ),
-              );
-            }
-            if (uris[2] != null || v == 1) {
-              vipItems.add(
-                MyItemReward(
-                  docId: 'vip_${v}_bubble',
-                  rewardId: 'vip_${v}_bubble',
-                  type: 'chat_bubble',
-                  nameAr: 'فقاعة دردشة VIP $v',
-                  assetKey: bubbleKey,
-                  imageUrl: '',
-                  permanent: !hasExpiry,
-                  expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
-                  expired: false,
-                  active: savedBubble.isNotEmpty
-                      ? savedBubble == bubbleKey
-                      : (v == lvl &&
-                          items.every(
-                            (e) => !(e.type == 'chat_bubble' && e.active),
-                          )),
-                ),
-              );
-            }
-            if (uris[3] != null || v == 1) {
-              vipItems.add(
-                MyItemReward(
-                  docId: 'vip_${v}_bg',
-                  rewardId: 'vip_${v}_bg',
-                  type: 'room_background',
-                  nameAr: 'خلفية بروفايل VIP $v',
-                  assetKey: bgKey,
-                  imageUrl: '',
-                  permanent: !hasExpiry,
-                  expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
-                  expired: false,
-                  active: savedBg.isNotEmpty
-                      ? savedBg == bgKey
-                      : (v == lvl &&
-                          items.every(
-                            (e) => !(e.type == 'room_background' && e.active),
-                          )),
-                ),
-              );
-            }
+            vipItems.addAll([
+              MyItemReward(
+                docId: 'vip_${v}_frame',
+                rewardId: 'vip_${v}_frame',
+                type: 'frame',
+                nameAr: 'إطار VIP $v',
+                assetKey: frameKey,
+                imageUrl: '',
+                permanent: !hasExpiry,
+                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
+                expired: false,
+                active: savedFrame.isNotEmpty
+                    ? savedFrame == frameKey
+                    : (v == lvl &&
+                        items.every((e) => !(e.type == 'frame' && e.active))),
+              ),
+              MyItemReward(
+                docId: 'vip_${v}_entry',
+                rewardId: 'vip_${v}_entry',
+                type: 'entrance',
+                nameAr: 'شريط دخول VIP $v',
+                assetKey: entryKey,
+                imageUrl: '',
+                permanent: !hasExpiry,
+                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
+                expired: false,
+                active: savedEntry.isNotEmpty
+                    ? savedEntry == entryKey
+                    : (v == lvl &&
+                        items.every(
+                          (e) => !(e.type == 'entrance' && e.active),
+                        )),
+              ),
+              MyItemReward(
+                docId: 'vip_${v}_bubble',
+                rewardId: 'vip_${v}_bubble',
+                type: 'chat_bubble',
+                nameAr: 'فقاعة دردشة VIP $v',
+                assetKey: bubbleKey,
+                imageUrl: '',
+                permanent: !hasExpiry,
+                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
+                expired: false,
+                active: savedBubble.isNotEmpty
+                    ? savedBubble == bubbleKey
+                    : (v == lvl &&
+                        items.every(
+                          (e) => !(e.type == 'chat_bubble' && e.active),
+                        )),
+              ),
+              MyItemReward(
+                docId: 'vip_${v}_bg',
+                rewardId: 'vip_${v}_bg',
+                type: 'room_background',
+                nameAr: 'خلفية بروفايل VIP $v',
+                assetKey: bgKey,
+                imageUrl: '',
+                permanent: !hasExpiry,
+                expiresAtMs: hasExpiry ? vipEndsAtMs : 0,
+                expired: false,
+                active: savedBg.isNotEmpty
+                    ? savedBg == bgKey
+                    : (v == lvl &&
+                        items.every(
+                          (e) => !(e.type == 'room_background' && e.active),
+                        )),
+              ),
+            ]);
           }
         }
       } catch (_) {}
@@ -278,11 +281,13 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       });
     } catch (e) {
       if (!mounted) return;
-      if (!silent) {
+      if (_items.isEmpty && !silent) {
         setState(() {
           _error = e.toString();
           _loading = false;
         });
+      } else {
+        setState(() => _loading = false);
       }
     }
   }
@@ -368,12 +373,18 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     return 'متبقي $shownMinutes دقيقة';
   }
 
-    Future<void> _saveEquippedFields(String uid, Map<String, dynamic> data) async {
+  Future<void> _saveEquippedFields(String uid, Map<String, dynamic> data) async {
     if (uid.isEmpty || data.isEmpty) return;
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .set(data, SetOptions(merge: true));
+    await Future.wait<void>([
+      FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .set(data, SetOptions(merge: true)),
+      FirebaseFirestore.instance
+          .collection('public_profiles')
+          .doc(uid)
+          .set(data, SetOptions(merge: true)),
+    ]);
   }
 
   void _applyLocalActiveState(MyItemReward item, bool nextActive) {
@@ -398,6 +409,110 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     _cachedItems = updated;
     setState(() => _items = updated);
   }
+
+  Map<String, dynamic> _equippedPayloadFor(MyItemReward item, bool nextActive) {
+    final keyVal = nextActive ? item.assetKey : '';
+    final urlVal = nextActive ? item.imageUrl : '';
+    final permVal = nextActive && item.permanent;
+    final expVal = nextActive ? item.expiresAtMs : 0;
+    final t = item.type.toLowerCase();
+    final k = item.assetKey.toLowerCase();
+
+    if (t == 'frame' || k.contains('frame')) {
+      return <String, dynamic>{
+        'equippedFrameKey': keyVal,
+        'activeProfileFrameAssetKey': keyVal,
+        'activeProfileFrameImageUrl': urlVal,
+        'activeProfileFramePermanent': permVal,
+        'activeProfileFrameExpiresAtMs': expVal,
+      };
+    }
+    if (t == 'chat_bubble' || t.contains('bubble') || k.contains('bubble')) {
+      return <String, dynamic>{
+        'equippedBubbleKey': keyVal,
+        'activeChatBubbleAssetKey': keyVal,
+        'activeChatBubbleImageUrl': urlVal,
+        'activeChatBubblePermanent': permVal,
+        'activeChatBubbleExpiresAtMs': expVal,
+      };
+    }
+    if (t == 'support_bar' || t.contains('support') || k.contains('support')) {
+      return <String, dynamic>{
+        'equippedSupportStripKey': keyVal,
+        'activeGiftBannerAssetKey': keyVal,
+        'activeGiftBannerImageUrl': urlVal,
+        'activeGiftBannerPermanent': permVal,
+        'activeGiftBannerExpiresAtMs': expVal,
+      };
+    }
+    if (t == 'wealth_badge' ||
+        t.contains('crest') ||
+        t.contains('emblem') ||
+        k.contains('wealth_badge') ||
+        k.contains('crest')) {
+      return <String, dynamic>{
+        'equippedWealthCrestKey': keyVal,
+        'activeWealthBadgeAssetKey': keyVal,
+        'activeWealthBadgeImageUrl': urlVal,
+        'activeWealthBadgePermanent': permVal,
+        'activeWealthBadgeExpiresAtMs': expVal,
+      };
+    }
+    if (t == 'entrance' ||
+        t == 'entry_bar' ||
+        t == 'vehicle' ||
+        t.contains('entry') ||
+        t.contains('vehicle') ||
+        k.contains('entry') ||
+        k.contains('vehicle')) {
+      return <String, dynamic>{
+        'equippedEntryKey': keyVal,
+        'activeEntranceAssetKey': keyVal,
+        'activeEntranceImageUrl': urlVal,
+        'activeEntrancePermanent': permVal,
+        'activeEntranceExpiresAtMs': expVal,
+      };
+    }
+    if (t == 'voice_wave' || k.contains('voice_wave')) {
+      return <String, dynamic>{
+        'activeVoiceWaveAssetKey': keyVal,
+        'activeVoiceWaveImageUrl': urlVal,
+        'activeVoiceWavePermanent': permVal,
+        'activeVoiceWaveExpiresAtMs': expVal,
+      };
+    }
+    if (t == 'room_background' || t == 'profile_background') {
+      return <String, dynamic>{
+        'equippedBgKey': keyVal,
+        'equippedProfileBackgroundKey': keyVal,
+        'activeRoomBackgroundAssetKey': keyVal,
+        'activeRoomBackgroundImageUrl': urlVal,
+        'activeRoomBackgroundPermanent': permVal,
+        'activeRoomBackgroundExpiresAtMs': expVal,
+      };
+    }
+    if (t == 'gift_privilege' || t.contains('gift') || k.contains('gift')) {
+      return <String, dynamic>{
+        'equippedGiftSendEffectKey': keyVal,
+        'activeGiftPrivilegeAssetKey': keyVal,
+        'activeGiftPrivilegeImageUrl': urlVal,
+        'activeGiftPrivilegePermanent': permVal,
+        'activeGiftPrivilegeExpiresAtMs': expVal,
+      };
+    }
+    if (t == 'upgrade_announcement' ||
+        t.contains('upgrade') ||
+        t.contains('promo')) {
+      return <String, dynamic>{
+        'equippedPromotionBannerKey': keyVal,
+        'activeUpgradeAnnouncementAssetKey': keyVal,
+        'activeUpgradeAnnouncementImageUrl': urlVal,
+        'activeUpgradeAnnouncementPermanent': permVal,
+        'activeUpgradeAnnouncementExpiresAtMs': expVal,
+      };
+    }
+    return const <String, dynamic>{};
+  }
   Future<void> _toggle(MyItemReward item) async {
     if (_changingDocId != null || item.expired) return;
     final nextActive = !item.active;
@@ -407,57 +522,13 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     setState(() => _changingDocId = item.docId);
 
     try {
-      if (item.docId.startsWith('vip_')) {
-        final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-        final field = item.type == 'frame'
-            ? 'equippedFrameKey'
-            : (item.type == 'entrance' || item.type == 'entry_bar')
-                ? 'equippedEntryKey'
-                : item.type == 'chat_bubble'
-                    ? 'equippedBubbleKey'
-                    : 'equippedBgKey';
-        final val = nextActive ? item.assetKey : '';
-        await _saveEquippedFields(uid, {
-          field: val,
-          if (item.type == 'frame') 'activeProfileFrameAssetKey': val,
-          if (item.type == 'room_background')
-            'equippedProfileBackgroundKey': val,
-        });
-      } else {
+      final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      if (!item.docId.startsWith('vip_')) {
         await _service.setActive(item, active: nextActive);
-        final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-        final t = item.type.toLowerCase();
-        final k = item.assetKey.toLowerCase();
-        final field = (t.contains('gift') ||
-                t.contains('send') ||
-                k.contains('gift'))
-            ? 'equippedGiftSendEffectKey'
-            : (t.contains('crest') ||
-                    t.contains('emblem') ||
-                    k.contains('crest') ||
-                    k.contains('emblem'))
-                ? 'equippedWealthCrestKey'
-                : (t.contains('banner') ||
-                        t.contains('promo') ||
-                        t.contains('upgrade') ||
-                        k.contains('banner') ||
-                        k.contains('upgrade'))
-                    ? 'equippedPromotionBannerKey'
-                    : (t.contains('support') || k.contains('support'))
-                        ? 'equippedSupportStripKey'
-                        : (t.contains('bubble') || k.contains('bubble'))
-                            ? 'equippedBubbleKey'
-                            : (t.contains('entry') ||
-                                    t.contains('vehicle') ||
-                                    k.contains('entry') ||
-                                    k.contains('vehicle'))
-                                ? 'equippedEntryKey'
-                                : '';
-        if (field.isNotEmpty) {
-          final val = nextActive ? item.assetKey : '';
-          await _saveEquippedFields(uid, {field: val});
-        }
-        unawaited(_load(silent: true));
+      }
+      final payload = _equippedPayloadFor(item, nextActive);
+      if (payload.isNotEmpty) {
+        await _saveEquippedFields(uid, payload);
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
