@@ -32,7 +32,8 @@ class _RechargeAgencyPageState extends State<RechargeAgencyPage> {
   int _stockBalance = 0;
   double _bonusPercent = 0;
   List<Map<String, dynamic>> _history = [];
-
+  bool _isFrozen = false;
+  List<Map<String, dynamic>> _agents = [];
   @override
   void initState() {
     super.initState();
@@ -80,15 +81,24 @@ class _RechargeAgencyPageState extends State<RechargeAgencyPage> {
         final role = (u['role'] ?? '').toString().toLowerCase();
         _isOwner = role == 'owner' || u['isOwner'] == true || u['superAdmin'] == true;
       }
-      final res = await _postApi({'action': 'get_status'});
+            final res = await _postApi({'action': 'get_status'});
+      List<Map<String, dynamic>> agentsList = [];
+      if (_isOwner) {
+        final listRes = await _postApi({'action': 'admin_list_agents'});
+        agentsList = ((listRes['agents'] as List?) ?? [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+      }
       if (!mounted) return;
       setState(() {
         _isAgent = res['isRechargeAgent'] == true;
+        _isFrozen = res['rechargeAgentFrozen'] == true;
         _stockBalance = (res['agencyRechargeBalance'] as num?)?.toInt() ?? 0;
         _bonusPercent = (res['agencyBonusPercent'] as num?)?.toDouble() ?? 0;
         _history = ((res['history'] as List?) ?? [])
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList();
+        _agents = agentsList;
       });
     } catch (e) {
       _toast(e.toString().replaceFirst('Exception: ', ''));
@@ -168,7 +178,23 @@ class _RechargeAgencyPageState extends State<RechargeAgencyPage> {
       if (mounted) setState(() => _submitting = false);
     }
   }
-
+  Future<void> _controlAgent(String targetId, String mode, String label) async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await _postApi({
+        'action': 'admin_configure',
+        'targetId': targetId,
+        'mode': mode,
+      });
+      _toast('تم تنفيذ: $label بنجاح', ok: true);
+      await _loadStatus();
+    } catch (e) {
+      _toast(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
   InputDecoration _dec(String hint, IconData icon) => InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(color: Colors.white38, fontSize: 14),
@@ -265,6 +291,83 @@ class _RechargeAgencyPageState extends State<RechargeAgencyPage> {
                             ),
                             child: const Text('حفظ وتفعيل الوكيل', style: TextStyle(fontWeight: FontWeight.w900)),
                           ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                                        Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF111827),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: _gold.withValues(alpha: .35)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text('وكلاء الشحن المفعّلون (${_agents.length})',
+                              style: const TextStyle(color: _gold, fontSize: 16, fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 10),
+                          if (_agents.isEmpty)
+                            const Text('لا يوجد وكلاء شحن حالياً', style: TextStyle(color: Colors.white54))
+                          else
+                            ..._agents.map((ag) {
+                              final frozen = ag['rechargeAgentFrozen'] == true;
+                              final pid = (ag['publicId'] ?? '').toString();
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF1E293B),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: frozen ? Colors.orangeAccent : Colors.white12),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text('${ag['username']} (ID: $pid)',
+                                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: frozen ? Colors.orange.withValues(alpha: .2) : Colors.green.withValues(alpha: .2),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text(frozen ? 'موقوف مؤقتاً' : 'نشط',
+                                              style: TextStyle(color: frozen ? Colors.orangeAccent : Colors.greenAccent, fontSize: 11, fontWeight: FontWeight.bold)),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text('الرصيد: ${ag['agencyRechargeBalance']} 🪙  •  البونص: ${ag['agencyBonusPercent']}%',
+                                        style: const TextStyle(color: _gold, fontSize: 13, fontWeight: FontWeight.bold)),
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 6,
+                                      children: [
+                                        OutlinedButton(
+                                          onPressed: _submitting ? null : () => _controlAgent(pid, frozen ? 'unfreeze' : 'freeze', frozen ? 'إعادة تشغيل الوكيل' : 'إيقاف الوكيل مؤقتاً'),
+                                          child: Text(frozen ? 'إعادة تشغيل' : 'إيقاف مؤقت', style: const TextStyle(fontSize: 12)),
+                                        ),
+                                        OutlinedButton(
+                                          onPressed: _submitting ? null : () => _controlAgent(pid, 'zero', 'تصفير رصيد الوكيل'),
+                                          child: const Text('تصفير الرصيد', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+                                        ),
+                                        OutlinedButton(
+                                          onPressed: _submitting ? null : () => _controlAgent(pid, 'revoke', 'إلغاء الوكالة نهائياً'),
+                                          child: const Text('إلغاء الوكالة', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
                         ],
                       ),
                     ),
