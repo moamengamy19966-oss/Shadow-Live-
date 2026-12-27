@@ -7,6 +7,7 @@ import '../services/host_my_agency_service.dart';
 import 'agency_application_page.dart';
 import 'agency_search_page.dart';
 import 'host_my_agency_page.dart';
+import 'recharge_agency_page.dart';
 
 class MyAgencyEntryPage extends StatefulWidget {
   const MyAgencyEntryPage({super.key});
@@ -180,6 +181,15 @@ class _MyAgencyEntryPageState extends State<MyAgencyEntryPage> {
           backgroundColor: const Color(0xFF070914),
           appBar: AppBar(
             title: const Text('وكالتي'),
+                        actions: [
+              TextButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const RechargeAgencyPage()),
+                ),
+                icon: const Icon(Icons.bolt_rounded, color: Color(0xFFFFD54A)),
+                label: const Text('وكالة الشحن', style: TextStyle(color: Color(0xFFFFD54A), fontWeight: FontWeight.bold)),
+              ),
+            ],
             backgroundColor: const Color(0xFF0B1020),
           ),
           body: Center(
@@ -203,6 +213,13 @@ class _MyAgencyEntryPageState extends State<MyAgencyEntryPage> {
             backgroundColor: const Color(0xFF0B1020),
             title: const Text('وكالتي'),
             actions: [
+                            TextButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const RechargeAgencyPage()),
+                ),
+                icon: const Icon(Icons.bolt_rounded, color: Color(0xFFFFD54A)),
+                label: const Text('وكالة الشحن', style: TextStyle(color: Color(0xFFFFD54A), fontWeight: FontWeight.bold)),
+              ),
               IconButton(
                 tooltip: 'تحديث',
                 onPressed: _load,
