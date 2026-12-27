@@ -69,7 +69,27 @@ export async function rechargeAgency(request, env) {
         history,
       });
     }
-
+    if (action === "admin_list_agents") {
+      const adminSnap = await db.collection("users").doc(caller.uid).get();
+      if (!adminSnap.exists || !isOwnerUser(adminSnap.data())) {
+        return json(request, env, { ok: false, code: "forbidden", message: "صلاحية المالك مطلوبة" }, 403);
+      }
+      const snap = await db.collection("users").where("isRechargeAgent", "==", true).limit(200).get();
+      const agents = snap.docs.map((d) => {
+        const u = d.data() || {};
+        return {
+          uid: d.id,
+          publicId: String(u.publicId || d.id),
+          username: String(u.username || u.displayName || "مستخدم"),
+          isRechargeAgent: u.isRechargeAgent === true,
+          rechargeAgentFrozen: u.rechargeAgentFrozen === true,
+          agencyRechargeBalance: Number(u.agencyRechargeBalance || 0),
+          agencyBonusPercent: Number(u.agencyBonusPercent || 0),
+        };
+      });
+      agents.sort((a, b) => b.agencyRechargeBalance - a.agencyRechargeBalance);
+      return json(request, env, { ok: true, agents });
+    }
     if (action === "admin_configure") {
       const adminSnap = await db.collection("users").doc(caller.uid).get();
       if (!adminSnap.exists || !isOwnerUser(adminSnap.data())) {
@@ -79,8 +99,9 @@ export async function rechargeAgency(request, env) {
       if (!target) {
         return json(request, env, { ok: false, code: "user_not_found", message: "لم يتم العثور على المستخدم" }, 404);
       }
-      const enable = body?.enable !== false;
+            const mode = String(body?.mode || (body?.enable === false ? "revoke" : "activate")).trim();
       const addBalance = Math.max(0, Math.floor(Number(body?.addBalance || 0)));
+      const deductBalance = Math.max(0, Math.floor(Number(body?.deductBalance || 0)));
       const bonusPercent = Math.max(0, Math.min(50, Number(body?.bonusPercent || 0)));
       const reason = String(body?.reason || "تحديث وكالة الشحن").trim().slice(0, 200);
       const nowMs = Date.now();
@@ -89,23 +110,49 @@ export async function rechargeAgency(request, env) {
         const snap = await tx.get(ref);
         const cur = snap.exists ? snap.data() || {} : {};
         const prevStock = Number(cur.agencyRechargeBalance || 0);
-        const nextStock = prevStock + addBalance;
+        let nextStock = prevStock;
+        let enable = cur.isRechargeAgent === true;
+        let frozen = cur.rechargeAgentFrozen === true;
+        let nextBonus = body?.bonusPercent !== undefined ? bonusPercent : Number(cur.agencyBonusPercent || 0);
+
+        if (mode === "activate") {
+          enable = true;
+          frozen = false;
+          nextStock = prevStock + addBalance;
+        } else if (mode === "freeze") {
+          frozen = true;
+        } else if (mode === "unfreeze") {
+          enable = true;
+          frozen = false;
+        } else if (mode === "deduct") {
+          nextStock = Math.max(0, prevStock - deductBalance);
+        } else if (mode === "zero") {
+          nextStock = 0;
+        } else if (mode === "revoke") {
+          enable = false;
+          frozen = false;
+          nextStock = 0;
+          nextBonus = 0;
+        }
+
         tx.set(
           ref,
           {
             isRechargeAgent: enable,
+            rechargeAgentFrozen: frozen,
             agencyRechargeBalance: nextStock,
-            agencyBonusPercent: bonusPercent,
+            agencyBonusPercent: nextBonus,
             updatedAt: FieldValue.serverTimestamp(),
           },
           { merge: true }
         );
+
         const auditRef = db.collection("admin_audit_logs").doc();
         tx.set(auditRef, {
           action: "recharge_agency_configure",
           actorUid: caller.uid,
           targetUid: target.uid,
-          enable,
+          mode,
           addBalance,
           nextStock,
           bonusPercent,
@@ -151,6 +198,7 @@ export async function rechargeAgency(request, env) {
         if (!agentSnap.exists) throw new Error("agent_not_found");
         const agent = agentSnap.data() || {};
         if (agent.isRechargeAgent !== true) throw new Error("not_recharge_agent");
+        if (agent.rechargeAgentFrozen === true) throw new Error("agent_frozen");
         const stock = Number(agent.agencyRechargeBalance || 0);
         if (stock < amount) throw new Error("insufficient_agency_balance");
 
@@ -212,6 +260,7 @@ export async function rechargeAgency(request, env) {
     const map = {
       unauthorized: [401, "يرجى تسجيل الدخول أولاً"],
       not_recharge_agent: [403, "حسابك غير مفعّل كوكالة شحن"],
+      agent_frozen: [403, "تم إيقاف وكالة الشحن مؤقتاً من قبل الإدارة"],
       insufficient_agency_balance: [400, "رصيد وكالة الشحن غير كافٍ"],
     };
     const [status, friendly] = map[msg] || [500, "تعذر تنفيذ العملية"];
