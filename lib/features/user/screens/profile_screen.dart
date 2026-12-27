@@ -30,6 +30,7 @@ import '../../room/services/room_action_service.dart';
 import '../../profile/widgets/profile_avatar_with_frame.dart';
 import '../../profile/widgets/profile_identity_info_line.dart';
 import '../../agency/screens/agency_package_grant_page.dart';
+import '../../agency/screens/recharge_agency_page.dart';
 import '../../relationships/screens/relationships_page.dart';
 import '../../vip/screens/vip_screen.dart';
 import '../../mysterious/screens/mysterious_person_screen.dart';
@@ -1054,6 +1055,21 @@ Expanded(
                   ),
                 ),
               ),
+                                if (profile['isRechargeAgent'] == true ||
+                        profile['isOwner'] == true ||
+                        profile['superAdmin'] == true ||
+                        (profile['role'] ?? '').toString().toLowerCase() == 'owner')
+                      _action(
+                        Icons.bolt_rounded,
+                        'وكالتي للشحن',
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const RechargeAgencyPage(),
+                          ),
+                        ).then((_) {
+                          if (mounted) _load();
+                        }),
+                      ),
           ],
         ),
         const SizedBox(height: 16),
