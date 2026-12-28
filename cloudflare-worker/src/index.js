@@ -5,6 +5,7 @@ import { appAssets } from "./app-assets.js";
 import { authConfig } from "./auth-config.js";
 import { whatsappOtp } from "./whatsapp-otp.js";
 import { rechargeAgency } from "./recharge-agency.js";
+import { dailyCheckin } from "./daily-checkin.js";
 import { runDueAccountDeletionReviews } from "./account-deletion-review.js";
 import { accountDeletion } from "./account-deletion.js";
 import { privateVoiceControl } from "./private-voice-control.js";
@@ -117,6 +118,9 @@ async function dispatchRequest(request, env, ctx) {
   }
     if (url.pathname === "/api/recharge-agency") {
     return rechargeAgency(request, env);
+  }
+    if (url.pathname === "/api/daily-checkin") {
+    return dailyCheckin(request, env);
   }
   if (url.pathname === "/api/account-deletion") {
     annotatePressureRequest(request, { action: "accountDeletion" });
