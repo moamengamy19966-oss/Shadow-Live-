@@ -1017,13 +1017,15 @@ export async function sendRoomGift(db, senderUid, body = {}, options = {}) {
       const recipientShareBps = earningsEnabled
         ? revenue.hostShareBps
         : 0;
+            const isLuckyGift = clean(gift.category || "").toLowerCase() === "lucky" || gift.isLucky === true;
+      const effectiveRecipientCost = isLuckyGift ? Math.floor(paidRecipientCost * 0.1) : paidRecipientCost;
       const recipientShareCoins = earningsEnabled
-        ? Math.floor((paidRecipientCost * recipientShareBps) / 10000)
+        ? Math.floor((effectiveRecipientCost * recipientShareBps) / 10000)
         : 0;
       const agencyShareCoins =
         policyEnabled && agencyId
           ? Math.floor(
-              (paidRecipientCost * revenue.agencyShareBps) / 10000,
+              (effectiveRecipientCost * revenue.agencyShareBps) / 10000,
             )
           : 0;
       const platformShareCoins = policyEnabled
