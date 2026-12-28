@@ -8,17 +8,18 @@ export const VIP_CONFIG_CACHE_KEY = "config:vip";
 export const VIP_POLICY_VERSION = 1;
 
 const VIP_THRESHOLDS = Object.freeze([
-  32_308,
-  1_292_308,
-  3_876_923,
-  11_630_769,
-  34_807_692,
-  116_346_154,
-  288_461_538,
-  769_230_769,
-  1_153_846_154,
-  1_923_076_923,
+  323_080,
+  12_923_080,
+  38_769_230,
+  116_307_690,
+  348_076_920,
+  1_163_461_540,
+  2_884_615_380,
+  7_692_307_690,
+  11_538_461_540,
+  19_230_769_230,
 ]);
+
 
 const VIP_VALIDITY_DAYS = Object.freeze([
   30, 30, 30, 30, 30, 30, 60, 60, 60, 60,
@@ -29,7 +30,6 @@ const VIP_VALIDITY_DAYS = Object.freeze([
 const VIP_DOWNGRADE_RETENTION_BPS = Object.freeze([
   0, 0, 0, 8800, 8500, 7500, 5900, 5000, 5000, 4500,
 ]);
-
 export const DEFAULT_VIP_POLICY = Object.freeze({
   version: VIP_POLICY_VERSION,
   maxLevel: 10,
@@ -37,7 +37,7 @@ export const DEFAULT_VIP_POLICY = Object.freeze({
   maintenanceThresholds: VIP_THRESHOLDS,
   validityDays: VIP_VALIDITY_DAYS,
   downgradeRetentionBps: VIP_DOWNGRADE_RETENTION_BPS,
-  maxGrowthPoints: 2_788_461_538,
+    maxGrowthPoints: 27_884_615_380,
   paidRechargeGrowthPerCoin: 1,
   purchasedGrowthPerCoin: 3,
   quickPurchaseOffers: Object.freeze([]),
