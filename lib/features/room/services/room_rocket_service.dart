@@ -86,7 +86,7 @@ class GlobalAppEvent {
         endsAtMs: (data['endsAtMs'] as num?)?.toInt() ?? 0,
         uid: (data['uid'] ?? '').toString(),
         displayName:
-            (data['displayName'] ?? 'مستخدم Shadow Live').toString(),
+            (data['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
         profileImageUrl: (data['profileImageUrl'] ?? '').toString(),
         publicId: (data['publicId'] ?? '').toString(),
         vipLevel: (data['vipLevel'] as num?)?.toInt() ?? 0,
@@ -151,7 +151,7 @@ class RoomRocketEvent {
       endsAtMs: (data['endsAtMs'] as num?)?.toInt() ?? 0,
       triggerUid: (data['triggerUid'] ?? '').toString(),
       triggerDisplayName:
-          (data['triggerDisplayName'] ?? 'مستخدم Shadow Live').toString(),
+          (data['triggerDisplayName'] ?? 'مستخدم MEMO LIVE').toString(),
       triggerProfileImageUrl:
           (data['triggerProfileImageUrl'] ?? '').toString(),
       triggerMysteriousMode: data['triggerMysteriousMode'] == true,

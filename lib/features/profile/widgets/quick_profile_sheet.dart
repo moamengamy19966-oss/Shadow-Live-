@@ -223,7 +223,7 @@ class _QuickProfileSheetState extends State<_QuickProfileSheet> {
             if (data == null) {
               return const SizedBox(height: 240, child: Center(child: Text('هذا الملف غير متاح', style: TextStyle(color: Colors.white60))));
             }
-            final name = (data['displayName'] ?? 'مستخدم Shadow Live').toString();
+            final name = (data['displayName'] ?? 'مستخدم MEMO LIVE').toString();
             final photo = (data['profileImageUrl'] ?? '').toString();
             final publicId = (data['publicId'] ?? '—').toString();
             final fancyId = (data['activeFancyId'] ?? '').toString().trim();

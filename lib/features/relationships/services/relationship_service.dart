@@ -69,7 +69,7 @@ class RelationshipItem {
           (data['relationshipTypeLabel'] ?? '').toString().trim(),
       assetKey: (data['assetKey'] ?? '').toString().trim(),
       partnerUid: (data['partnerUid'] ?? '').toString().trim(),
-      partnerName: (data['partnerName'] ?? 'مستخدم Shadow Live').toString().trim(),
+      partnerName: (data['partnerName'] ?? 'مستخدم MEMO LIVE').toString().trim(),
       partnerPublicId: (data['partnerPublicId'] ?? '').toString().trim(),
       partnerProfileImageUrl:
           (data['partnerProfileImageUrl'] ?? '').toString().trim(),

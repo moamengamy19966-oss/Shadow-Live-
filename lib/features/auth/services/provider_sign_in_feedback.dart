@@ -8,7 +8,7 @@ String providerSignInErrorMessage(
   if (detail.contains('missing initial state') ||
       detail.contains('sessionstorage') ||
       detail.contains('storage-partitioned')) {
-    return 'انقطعت جلسة تسجيل الدخول في المتصفح. ارجع إلى Shadow Live، '
+    return 'انقطعت جلسة تسجيل الدخول في المتصفح. ارجع إلى MEMO LIVE، '
         'ثم حاول تسجيل الدخول مجدداً أو افتح التطبيق مباشرة في Chrome.';
   }
 
@@ -18,7 +18,7 @@ String providerSignInErrorMessage(
           'لهذا الموقع وحاول مرة ثانية.';
     case 'operation-not-supported-in-this-environment':
     case 'web-context-cancelled':
-      return 'تعذّر فتح تسجيل الدخول في هذا المتصفح. افتح Shadow Live '
+      return 'تعذّر فتح تسجيل الدخول في هذا المتصفح. افتح MEMO LIVE '
           'مباشرة في متصفح آخر مثل Chrome بدلاً من المتصفح داخل تطبيق.';
     case 'unauthorized-domain':
       return 'عنوان التطبيق غير مسموح لتسجيل الدخول. يرجى التواصل مع الإدارة.';

@@ -81,7 +81,7 @@ class RoomInviteService {
         final data = profile.data() ?? <String, dynamic>{};
         return RoomInviteFriend(
           uid: id,
-          name: (data['displayName'] ?? data['username'] ?? 'مستخدم Shadow Live')
+          name: (data['displayName'] ?? data['username'] ?? 'مستخدم MEMO LIVE')
               .toString(),
           photoUrl: (data['profileImageUrl'] ?? '').toString(),
           online: data['isOnline'] == true,

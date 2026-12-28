@@ -39,7 +39,7 @@ class RoomBanEntry {
     return RoomBanEntry(
       uid: (json['uid'] ?? '').toString(),
       displayName:
-          (json['displayName'] ?? 'مستخدم Shadow Live').toString(),
+          (json['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
       profileImageUrl: (json['profileImageUrl'] ?? '').toString(),
       profileAvatarAsset:
           (json['profileAvatarAsset'] ?? '').toString(),

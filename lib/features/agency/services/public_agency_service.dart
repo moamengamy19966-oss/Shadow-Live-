@@ -36,7 +36,7 @@ class PublicAgencyIdentity {
     return PublicAgencyIdentity(
       agencyId: (json['agencyId'] ?? '').toString().trim(),
       publicId: (json['publicId'] ?? json['agencyId'] ?? '').toString().trim(),
-      name: (json['name'] ?? 'Shadow Live Agency').toString().trim(),
+      name: (json['name'] ?? 'MEMO LIVE Agency').toString().trim(),
       country: _nullableString(json['country']),
       memberCount: _nonNegativeInt(json['memberCount']),
       hostCount: _nonNegativeInt(json['hostCount']),
@@ -69,7 +69,7 @@ class PublicAgencyPerson {
     return PublicAgencyPerson(
       uid: (json['uid'] ?? '').toString().trim(),
       publicId: _nullableString(json['publicId']),
-      displayName: (json['displayName'] ?? 'Shadow Live').toString().trim(),
+      displayName: (json['displayName'] ?? 'MEMO LIVE').toString().trim(),
       profileImageUrl: _nullableString(json['profileImageUrl']),
       profileAvatarAsset: _nullableString(json['profileAvatarAsset']),
     );

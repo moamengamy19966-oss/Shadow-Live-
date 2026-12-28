@@ -33,7 +33,7 @@ class HostAgencyIdentity {
     return HostAgencyIdentity(
       agencyId: (json['agencyId'] ?? '').toString().trim(),
       publicId: (json['publicId'] ?? json['agencyId'] ?? '').toString().trim(),
-      name: (json['name'] ?? 'Shadow Live Agency').toString().trim(),
+      name: (json['name'] ?? 'MEMO LIVE Agency').toString().trim(),
       country: _nullableString(json['country']),
       status: (json['status'] ?? 'active').toString().trim(),
       logoUrl: _nullableString(json['logoUrl']),
@@ -64,7 +64,7 @@ class HostAgencyOwner {
     return HostAgencyOwner(
       uid: (json['uid'] ?? '').toString().trim(),
       publicId: _nullableString(json['publicId']),
-      displayName: (json['displayName'] ?? 'Shadow Live').toString().trim(),
+      displayName: (json['displayName'] ?? 'MEMO LIVE').toString().trim(),
       profileImageUrl: _nullableString(json['profileImageUrl']),
       profileAvatarAsset: _nullableString(json['profileAvatarAsset']),
     );

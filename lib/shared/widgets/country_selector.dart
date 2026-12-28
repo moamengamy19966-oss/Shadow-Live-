@@ -15,7 +15,7 @@ class ShadowCountryOption {
   }
 }
 
-/// Shadow Live canonical country list.
+/// MEMO LIVE canonical country list.
 ///
 /// The custom country "الباشان" is intentionally pinned first everywhere this
 /// selector is used, per product policy.

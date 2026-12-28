@@ -50,7 +50,7 @@ class AuthBloc extends Bloc<AuthEvent,AuthState>{
  Future<bool> _providerEnabled(String provider,Emitter<AuthState> emit)async{
   final enabled=await AuthLoginConfigService.providerEnabled(provider);
   if(enabled)return true;
-  emit(AuthError('طريقة تسجيل الدخول هذه معطلة حالياً من إدارة Shadow Live.'));
+  emit(AuthError('طريقة تسجيل الدخول هذه معطلة حالياً من إدارة MEMO LIVE.'));
   return false;
  }
  Future<void> _sendVerification(User user)async{if(_needsEmailVerification(user)){await FirebaseAuth.instance.setLanguageCode('ar');await user.sendEmailVerification();}}

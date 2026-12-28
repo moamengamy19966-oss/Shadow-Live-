@@ -609,7 +609,7 @@ class _VipControlUser {
     int value(String key) => int.tryParse('${vip[key] ?? 0}') ?? 0;
     return _VipControlUser(
       uid: '${json['uid'] ?? ''}'.trim(),
-      displayName: '${json['displayName'] ?? 'مستخدم Shadow Live'}'.trim(),
+      displayName: '${json['displayName'] ?? 'مستخدم MEMO LIVE'}'.trim(),
       publicId: '${json['publicId'] ?? ''}'.trim(),
       profileImageUrl: '${json['profileImageUrl'] ?? ''}'.trim(),
       profileAvatarAsset:

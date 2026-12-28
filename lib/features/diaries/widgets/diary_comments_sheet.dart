@@ -327,7 +327,7 @@ class _DiaryCommentsSheetState extends State<DiaryCommentsSheet> {
                           onTap: () => _openProfile(item),
                           child: Text(
                             item.authorName.isEmpty
-                                ? 'مستخدم Shadow Live'
+                                ? 'مستخدم MEMO LIVE'
                                 : item.authorName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -445,7 +445,7 @@ class _DiaryCommentsSheetState extends State<DiaryCommentsSheet> {
                   children: [
                     Text(
                       gift.senderName.isEmpty
-                          ? 'مستخدم Shadow Live'
+                          ? 'مستخدم MEMO LIVE'
                           : gift.senderName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

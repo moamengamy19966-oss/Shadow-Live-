@@ -568,7 +568,7 @@ _heroPageCtrl.dispose();
                       const SizedBox(height: 16),
                       KeyedSubtree(
                         key: _eventsKey,
-                        child: _sectionHeader('الفعاليات', 'أبرز ما يحدث في Shadow Live'),
+                        child: _sectionHeader('الفعاليات', 'أبرز ما يحدث في MEMO LIVE'),
                       ),
                       const SizedBox(height: 8),
                       _eventRail(events),
@@ -583,7 +583,7 @@ _heroPageCtrl.dispose();
                       _rankingPreview(ranking),
                     ],
                     const SizedBox(height: 16),
-                    _sectionHeader('استكشف Shadow Live', 'كل شيء من مكان واحد'),
+                    _sectionHeader('استكشف MEMO LIVE', 'كل شيء من مكان واحد'),
                     const SizedBox(height: 8),
                     GridView.count(
                       crossAxisCount: 2,
@@ -750,7 +750,7 @@ _heroPageCtrl.dispose();
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: events.take(8).map((event) {
-          final title = (event['title'] ?? 'فعالية Shadow Live').toString();
+          final title = (event['title'] ?? 'فعالية MEMO LIVE').toString();
           final subtitle = (event['subtitle'] ?? event['description'] ?? '')
               .toString()
               .trim();

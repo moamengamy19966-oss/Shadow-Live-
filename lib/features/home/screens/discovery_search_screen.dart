@@ -471,7 +471,7 @@ class _DiscoverySearchScreenState extends State<DiscoverySearchScreen> {
           placeholderColor: Colors.white70,
         ),
         title: Text(
-          (person['displayName'] ?? 'مستخدم Shadow Live').toString(),
+          (person['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.bold,

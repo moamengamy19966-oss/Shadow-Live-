@@ -187,7 +187,7 @@ class _DiaryGiftsSheetState extends State<DiaryGiftsSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.senderName.isEmpty ? 'مستخدم Shadow Live' : item.senderName,
+                  item.senderName.isEmpty ? 'مستخدم MEMO LIVE' : item.senderName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

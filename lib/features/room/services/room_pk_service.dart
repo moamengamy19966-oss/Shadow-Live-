@@ -28,7 +28,7 @@ class RoomPkSpeaker {
   factory RoomPkSpeaker.fromMap(Map<String, dynamic> data) => RoomPkSpeaker(
         uid: (data['uid'] ?? '').toString(),
         displayName:
-            (data['displayName'] ?? 'مستخدم Shadow Live').toString(),
+            (data['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
         profileImageUrl: (data['profileImageUrl'] ?? '').toString(),
         activeProfileFrameAssetKey:
             (data['activeProfileFrameAssetKey'] ??
@@ -81,7 +81,7 @@ class RoomPkParticipant {
       RoomPkParticipant(
         uid: (data['uid'] ?? '').toString(),
         displayName:
-            (data['displayName'] ?? 'مستخدم Shadow Live').toString(),
+            (data['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
         profileImageUrl: (data['profileImageUrl'] ?? '').toString(),
         activeProfileFrameAssetKey:
             (data['activeProfileFrameAssetKey'] ??
@@ -133,7 +133,7 @@ class RoomPkSupporter {
       RoomPkSupporter(
         uid: (data['uid'] ?? '').toString(),
         displayName:
-            (data['displayName'] ?? 'مستخدم Shadow Live').toString(),
+            (data['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
         profileImageUrl: (data['profileImageUrl'] ?? '').toString(),
         activeProfileFrameAssetKey:
             (data['activeProfileFrameAssetKey'] ??

@@ -146,7 +146,7 @@ class RoomEffectCoordinator extends ChangeNotifier {
       ],
       displayName: mysterious
           ? 'الشخص الغامض'
-          : (raw['displayName'] ?? 'مستخدم Shadow Live').toString(),
+          : (raw['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
       profileImageUrl: mysterious
           ? ''
           : (raw['profileImageUrl'] ?? '').toString(),
@@ -164,7 +164,7 @@ class RoomEffectCoordinator extends ChangeNotifier {
       unawaited(_triggerUserJoinCosmetics(
         eventId: id,
         uid: senderUid,
-        displayName: (raw['displayName'] ?? 'مستخدم Shadow Live').toString(),
+        displayName: (raw['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
         profileImageUrl: (raw['profileImageUrl'] ?? '').toString(),
         vipLevel: vipLevel,
         rawPromo: (raw['promotionBannerAssetKey'] ??
@@ -274,7 +274,7 @@ class RoomEffectCoordinator extends ChangeNotifier {
             (raw['uid'] ?? '').toString().trim(),
         ],
         displayName:
-            (raw['displayName'] ?? 'مستخدم Shadow Live').toString(),
+            (raw['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
         profileImageUrl: (raw['profileImageUrl'] ?? '').toString(),
         badgeLabel: (raw['badgeLabel'] ?? '').toString().trim(),
         levelLabel: vipLevel > 0 ? 'VIP $vipLevel' : '',

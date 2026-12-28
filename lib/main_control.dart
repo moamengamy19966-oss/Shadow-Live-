@@ -423,7 +423,7 @@ class DashboardPage extends StatelessWidget {
   final ValueChanged<int> onOpen;
   @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(16),children:[
     const Text('لوحة التحكم',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900)),
-    const SizedBox(height:4),const Text('حالة Shadow Live الإدارية — قراءة مباشرة وآمنة',style:TextStyle(color:Color(0xFFAAA3B8))),const SizedBox(height:16),
+    const SizedBox(height:4),const Text('حالة MEMO LIVE الإدارية — قراءة مباشرة وآمنة',style:TextStyle(color:Color(0xFFAAA3B8))),const SizedBox(height:16),
     FutureBuilder<_DashboardSnapshot>(
       future:_loadDashboardSnapshot(),
       builder:(context,snap){
@@ -1795,7 +1795,7 @@ class _RoomsPageState extends State<RoomsPage> {
                 Expanded(child:Text('إنشاء غرفة رسمية',style:TextStyle(fontSize:21,fontWeight:FontWeight.w900))),
               ]),
               const SizedBox(height:4),
-              const Text('الغرفة ستكون ملك Shadow Live. الـHost يدير الجلسة فقط ولا يصبح Owner.',style:TextStyle(color:Color(0xFFAAA3B8),fontSize:12)),
+              const Text('الغرفة ستكون ملك MEMO LIVE. الـHost يدير الجلسة فقط ولا يصبح Owner.',style:TextStyle(color:Color(0xFFAAA3B8),fontSize:12)),
               const SizedBox(height:14),
               TextField(controller:nameController,decoration:const InputDecoration(labelText:'اسم الغرفة *',border:OutlineInputBorder())),
               const SizedBox(height:10),
@@ -2197,7 +2197,7 @@ class _RoomsPageState extends State<RoomsPage> {
         Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('غرفة رسمية / إدارية',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900)),
           const SizedBox(height:6),
-          const Text('الغرفة الرسمية ملك Shadow Live. يمكنك تعديل بياناتها والـHost والنوع والخصوصية من هنا.',style:TextStyle(color:Color(0xFFAAA3B8),fontSize:12)),
+          const Text('الغرفة الرسمية ملك MEMO LIVE. يمكنك تعديل بياناتها والـHost والنوع والخصوصية من هنا.',style:TextStyle(color:Color(0xFFAAA3B8),fontSize:12)),
           const SizedBox(height:12),
           if(official)...[
             TextField(controller:roomName,decoration:const InputDecoration(labelText:'اسم الغرفة',border:OutlineInputBorder())),

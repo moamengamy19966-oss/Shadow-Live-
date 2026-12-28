@@ -487,7 +487,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> with SingleTi
             }
 
 
-            final name = (data['displayName'] ?? 'مستخدم Shadow Live').toString();
+            final name = (data['displayName'] ?? 'مستخدم MEMO LIVE').toString();
             final photo = (data['profileImageUrl'] ?? '').toString();
             final cover = (data['coverImageUrl'] ?? '').toString();
             final publicId = (data['publicId'] ?? '—').toString();

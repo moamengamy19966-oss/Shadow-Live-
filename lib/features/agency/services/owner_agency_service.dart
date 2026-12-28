@@ -347,7 +347,7 @@ class ManagerHostPerformanceData {
     return ManagerHostPerformanceData(
       uid: (hostMap['uid'] ?? '').toString(),
       publicId: _nullable(hostMap['publicId']),
-      displayName: (hostMap['displayName'] ?? 'Shadow Live').toString(),
+      displayName: (hostMap['displayName'] ?? 'MEMO LIVE').toString(),
       profileImageUrl: _nullable(hostMap['profileImageUrl']),
       profileAvatarAsset: _nullable(hostMap['profileAvatarAsset']),
       role: (hostMap['role'] ?? '').toString(),
@@ -494,7 +494,7 @@ class OwnerHostPerformanceData {
       uid: (hostMap['uid'] ?? '').toString(),
       publicId: _nullable(hostMap['publicId']),
       displayName:
-          (hostMap['displayName'] ?? 'Shadow Live').toString(),
+          (hostMap['displayName'] ?? 'MEMO LIVE').toString(),
       profileImageUrl: _nullable(hostMap['profileImageUrl']),
       profileAvatarAsset: _nullable(hostMap['profileAvatarAsset']),
       role: (hostMap['role'] ?? '').toString(),

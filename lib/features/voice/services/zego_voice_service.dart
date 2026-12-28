@@ -11,7 +11,7 @@ import 'zego_login_identity.dart';
 /// ZEGOCLOUD implementation hidden behind the provider-neutral [VoiceService].
 ///
 /// The ServerSecret never reaches this class. A short-lived token is requested
-/// from Shadow Live's authenticated backend for every room join.
+/// from MEMO LIVE's authenticated backend for every room join.
 class ZegoVoiceService implements VoiceService {
   ZegoVoiceService({
     VoiceTokenClient? tokenClient,
@@ -694,13 +694,13 @@ class ZegoVoiceService implements VoiceService {
   @override
   Future<void> inviteToMic(String userId) async {
     _requireJoined();
-    // Seat invitations are Shadow Live business state, not a ZEGO primitive.
+    // Seat invitations are MEMO LIVE business state, not a ZEGO primitive.
   }
 
   @override
   Future<void> removeFromMic(String userId) async {
     _requireJoined();
-    // Remote seat removal is enforced by Shadow Live room state/token policy.
+    // Remote seat removal is enforced by MEMO LIVE room state/token policy.
   }
 
   @override

@@ -140,7 +140,7 @@ class _MyAgencyEntryPageState extends State<MyAgencyEntryPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تم إرسال طلب الاستثناء إلى Shadow Live.'),
+          content: Text('تم إرسال طلب الاستثناء إلى MEMO LIVE.'),
         ),
       );
     } catch (_) {
@@ -362,7 +362,7 @@ class _EligibilityBanner extends StatelessWidget {
             if (eligibility.cooldown!.exceptionStatus == 'pending') ...[
               const SizedBox(height: 8),
               const Text(
-                'طلب الاستثناء قيد مراجعة Shadow Live.',
+                'طلب الاستثناء قيد مراجعة MEMO LIVE.',
                 style: TextStyle(
                   color: Colors.amberAccent,
                   fontWeight: FontWeight.w700,

@@ -233,7 +233,7 @@ class UserLevelSupportItem {
   factory UserLevelSupportItem.fromJson(Map<String, dynamic> json) =>
       UserLevelSupportItem(
         uid: (json['uid'] ?? '').toString(),
-        displayName: (json['displayName'] ?? 'مستخدم Shadow Live').toString(),
+        displayName: (json['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
         profileImageUrl: (json['profileImageUrl'] ?? '').toString(),
         publicId: (json['publicId'] ?? '').toString(),
         rank: UserLevelSectionSummary._int(json['rank']),

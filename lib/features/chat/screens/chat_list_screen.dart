@@ -297,7 +297,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   Future<void> _openChat(BuildContext sheetContext, QueryDocumentSnapshot<Map<String, dynamic>> doc) async {
     final user = doc.data();
-    final name = '${user['displayName'] ?? 'مستخدم Shadow Live'}';
+    final name = '${user['displayName'] ?? 'مستخدم MEMO LIVE'}';
     final photo = '${user['profileImageUrl'] ?? ''}';
     final navigator = Navigator.of(context);
     if (sheetContext.mounted) Navigator.pop(sheetContext);
@@ -311,7 +311,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   Widget _userTile(BuildContext sheetContext, QueryDocumentSnapshot<Map<String, dynamic>> doc) {
     final user = doc.data();
-    final name = '${user['displayName'] ?? 'مستخدم Shadow Live'}';
+    final name = '${user['displayName'] ?? 'مستخدم MEMO LIVE'}';
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       leading: ProfileAvatarWithFrame(
@@ -487,7 +487,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                   children: [
                                     const Text('مقترح لك', style: TextStyle(color: Color(0xFFFFD54A), fontSize: 17, fontWeight: FontWeight.w900)),
                                     const SizedBox(height: 4),
-                                    const Text('أحدث الحسابات المنضمة إلى Shadow Live', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                                    const Text('أحدث الحسابات المنضمة إلى MEMO LIVE', style: TextStyle(color: Colors.white38, fontSize: 12)),
                                     const SizedBox(height: 8),
                                     Expanded(
                                       child: suggestionsLoading
@@ -828,7 +828,7 @@ class _ConversationTile extends StatelessWidget {
         final user = snapshot.data?.toProfileMap() ?? const <String, dynamic>{};
         final accountDeleted = user['accountDeleted'] == true;
         final name = accountDeleted ? 'حساب محذوف'
-            : (user['displayName'] ?? 'مستخدم Shadow Live').toString();
+            : (user['displayName'] ?? 'مستخدم MEMO LIVE').toString();
         final photo = accountDeleted ? ''
             : (user['profileImageUrl'] ?? '').toString();
         return Material(

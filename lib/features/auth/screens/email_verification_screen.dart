@@ -110,7 +110,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> with 
       if(refreshed==null)throw FirebaseAuthException(code:'user-not-found');
       if(_isPasswordUser(refreshed)&&!refreshed.emailVerified){
         if(!silent){
-          _message('البريد لم يتم تأكيده بعد. افتح رسالة Shadow Live واضغط رابط التحقق.');
+          _message('البريد لم يتم تأكيده بعد. افتح رسالة MEMO LIVE واضغط رابط التحقق.');
         }
         return;
       }
@@ -226,7 +226,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> with 
                     ),
                     const SizedBox(height:10),
                     const Text(
-                      'لن يتم تفعيل حساب البريد داخل Shadow Live قبل إثبات ملكية هذا البريد. بعد التأكيد سنكمل تلقائيًا.',
+                      'لن يتم تفعيل حساب البريد داخل MEMO LIVE قبل إثبات ملكية هذا البريد. بعد التأكيد سنكمل تلقائيًا.',
                       textAlign:TextAlign.center,
                       style:TextStyle(color:Colors.white54,fontSize:14,height:1.6),
                     ),

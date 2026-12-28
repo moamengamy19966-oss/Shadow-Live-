@@ -30,7 +30,7 @@ class AgencyMembershipInvitationAgency {
     return AgencyMembershipInvitationAgency(
       agencyId: (json['agencyId'] ?? '').toString().trim(),
       publicId: (json['publicId'] ?? json['agencyId'] ?? '').toString().trim(),
-      name: (json['name'] ?? 'Shadow Live Agency').toString().trim(),
+      name: (json['name'] ?? 'MEMO LIVE Agency').toString().trim(),
       country: _nullable(json['country']),
       logoUrl: _nullable(json['logoUrl']),
       memberCount: _nonNegativeInt(json['memberCount']),

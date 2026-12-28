@@ -50,7 +50,7 @@ class RoomSupporter {
         uid: (json['uid'] ?? '').toString(),
         rank: (json['rank'] as num?)?.toInt() ?? 0,
         displayName:
-            (json['displayName'] ?? 'مستخدم Shadow Live').toString(),
+            (json['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
         profileImageUrl: (json['profileImageUrl'] ?? '').toString(),
         profileAvatarAsset: (json['profileAvatarAsset'] ?? '').toString(),
         totalSupport: (json['totalSupport'] as num?) ?? 0,

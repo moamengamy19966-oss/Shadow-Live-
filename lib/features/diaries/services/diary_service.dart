@@ -23,7 +23,7 @@ class DiaryMentionCandidate {
     return DiaryMentionCandidate(
       uid: (data['uid'] ?? '').toString().trim(),
       displayName:
-          (data['displayName'] ?? 'مستخدم Shadow Live').toString().trim(),
+          (data['displayName'] ?? 'مستخدم MEMO LIVE').toString().trim(),
       publicId: (data['publicId'] ?? '').toString().trim(),
       profileImageUrl: (data['profileImageUrl'] ?? '').toString().trim(),
       profileAvatarAsset:
@@ -123,7 +123,7 @@ class DiaryItem {
       diaryId: (data['diaryId'] ?? '').toString().trim(),
       ownerUid: (data['ownerUid'] ?? '').toString().trim(),
       ownerName:
-          (data['ownerName'] ?? 'مستخدم Shadow Live').toString().trim(),
+          (data['ownerName'] ?? 'مستخدم MEMO LIVE').toString().trim(),
       ownerPublicId: (data['ownerPublicId'] ?? '').toString().trim(),
       ownerProfileImageUrl:
           (data['ownerProfileImageUrl'] ?? '').toString().trim(),
@@ -209,7 +209,7 @@ class DiaryCommentItem {
       diaryId: (data['diaryId'] ?? '').toString().trim(),
       authorUid: (data['authorUid'] ?? '').toString().trim(),
       authorName:
-          (data['authorName'] ?? 'مستخدم Shadow Live').toString().trim(),
+          (data['authorName'] ?? 'مستخدم MEMO LIVE').toString().trim(),
       authorPublicId: (data['authorPublicId'] ?? '').toString().trim(),
       authorProfileImageUrl:
           (data['authorProfileImageUrl'] ?? '').toString().trim(),
@@ -324,7 +324,7 @@ class DiaryGiftEventItem {
       giftOperationId: (data['giftOperationId'] ?? '').toString().trim(),
       diaryId: (data['diaryId'] ?? '').toString().trim(),
       senderId: (data['senderId'] ?? '').toString().trim(),
-      senderName: (data['senderName'] ?? 'مستخدم Shadow Live').toString().trim(),
+      senderName: (data['senderName'] ?? 'مستخدم MEMO LIVE').toString().trim(),
       senderPublicId: (data['senderPublicId'] ?? '').toString().trim(),
       senderProfileImageUrl:
           (data['senderProfileImageUrl'] ?? '').toString().trim(),

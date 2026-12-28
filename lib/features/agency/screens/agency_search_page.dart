@@ -349,7 +349,7 @@ class _AgencySearchPageState extends State<AgencySearchPage> {
                         ? 'لا توجد وكالات نشطة في هذه الدولة.'
                         : _normalizedQuery().isNotEmpty
                             ? 'لا توجد نتائج مطابقة.'
-                            : 'وكالات Shadow Live',
+                            : 'وكالات MEMO LIVE',
                   ),
                   subtitle: _normalizedQuery().isEmpty && _country == null
                       ? const Text('تظهر الوكالات النشطة حسب ترتيب Top Agencies.')

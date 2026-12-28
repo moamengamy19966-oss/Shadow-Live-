@@ -265,7 +265,7 @@ class _AgencyControlPageState extends State<AgencyControlPage> {
     required String title,
   }) {
     final uid = (person['uid'] ?? '').toString();
-    final name = (person['displayName'] ?? 'مستخدم Shadow Live').toString();
+    final name = (person['displayName'] ?? 'مستخدم MEMO LIVE').toString();
     final publicId = (person['publicId'] ?? '—').toString();
     final accountStatus = (person['accountStatus'] ?? 'active').toString();
     final availability = (person['availability'] ?? '').toString();
@@ -1388,7 +1388,7 @@ class _AgencyControlPageState extends State<AgencyControlPage> {
                         leading: const Icon(Icons.inventory_2_outlined),
                         title: const Text('Agency Package Builder'),
                         subtitle: const Text(
-                          'إنشاء، تعديل، نسخ، معاينة وأرشفة حتى 100 باكيج من أصول Shadow Live الحالية.',
+                          'إنشاء، تعديل، نسخ، معاينة وأرشفة حتى 100 باكيج من أصول MEMO LIVE الحالية.',
                         ),
                         trailing: const Icon(Icons.chevron_left_rounded),
                         onTap: () => Navigator.of(context).push(

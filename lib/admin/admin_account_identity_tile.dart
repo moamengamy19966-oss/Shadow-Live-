@@ -26,7 +26,7 @@ class AdminAccountIdentity {
     final name = (profile['displayName'] ?? '').toString().trim();
     return AdminAccountIdentity(
       uid: uid.trim(),
-      displayName: name.isEmpty || name == 'Shadow Live'
+      displayName: name.isEmpty || name == 'MEMO LIVE'
           ? 'الاسم غير متاح'
           : name,
       publicId: (profile['publicId'] ?? '').toString().trim(),

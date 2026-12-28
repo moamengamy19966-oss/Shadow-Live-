@@ -705,7 +705,7 @@ class _DiariesScreenState extends State<DiariesScreen> {
                           final v = viewers[idx];
                           final vUid = (v['uid'] ?? '').toString().trim();
                           final vName =
-                              (v['displayName'] ?? 'مستخدم Shadow Live')
+                              (v['displayName'] ?? 'مستخدم MEMO LIVE')
                                   .toString()
                                   .trim();
                           final vPid = (v['publicId'] ?? '').toString().trim();
@@ -722,7 +722,7 @@ class _DiariesScreenState extends State<DiariesScreen> {
                               fallbackProfile: v,
                             ),
                             title: Text(
-                              vName.isEmpty ? 'مستخدم Shadow Live' : vName,
+                              vName.isEmpty ? 'مستخدم MEMO LIVE' : vName,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w800,
@@ -1242,7 +1242,7 @@ class _DiariesScreenState extends State<DiariesScreen> {
                     children: [
                       Text(
                         item.ownerName.isEmpty
-                            ? 'مستخدم Shadow Live'
+                            ? 'مستخدم MEMO LIVE'
                             : item.ownerName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

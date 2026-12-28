@@ -381,7 +381,7 @@ class _EconomyControlPageState extends State<EconomyControlPage> {
                 color: Color(0xFFD7B85A),
               ),
               title: Text(
-                'مركز اقتصاد Shadow Live',
+                'مركز اقتصاد MEMO LIVE',
                 style: TextStyle(fontWeight: FontWeight.w900),
               ),
               subtitle: Text(
@@ -404,7 +404,7 @@ class _EconomyControlPageState extends State<EconomyControlPage> {
           tool(
             Icons.diamond_rounded,
             'نِسَب المضيف والوكالة',
-            'المستويات والـBonus وحصة Shadow Live',
+            'المستويات والـBonus وحصة MEMO LIVE',
             const GiftEconomyControlPage(),
           ),
           tool(

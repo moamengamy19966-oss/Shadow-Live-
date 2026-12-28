@@ -13,7 +13,7 @@ class ShadowDevicePermissions {
 
   static Future<ShadowMicrophoneAccess> ensureMicrophone() async {
     // Browsers request their own permission when microphone capture starts.
-    // iOS is not yet a shipped Shadow Live target.
+    // iOS is not yet a shipped MEMO LIVE target.
     if (!isAndroid) return ShadowMicrophoneAccess.granted;
 
     var status = await Permission.microphone.status;

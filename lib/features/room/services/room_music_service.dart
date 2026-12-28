@@ -28,7 +28,7 @@ class RoomMusicTrack {
         durationMs: (data['durationMs'] as num?)?.toInt() ?? 0,
         sourceOwnerUid: (data['sourceOwnerUid'] ?? '').toString(),
         sourceOwnerName:
-            (data['sourceOwnerName'] ?? 'مستخدم Shadow Live').toString(),
+            (data['sourceOwnerName'] ?? 'مستخدم MEMO LIVE').toString(),
       );
 }
 

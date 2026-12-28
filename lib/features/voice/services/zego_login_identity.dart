@@ -1,4 +1,4 @@
-/// SDK-only identity. Shadow Live names remain unchanged in profiles, room
+/// SDK-only identity. MEMO LIVE names remain unchanged in profiles, room
 /// presence, gifts and messages; do not forward decorative Unicode to ZEGO.
 /// ZEGO room login rejects unsupported username characters (1002009).
 String zegoSdkLoginName(String displayName, String authorizedUserId) {

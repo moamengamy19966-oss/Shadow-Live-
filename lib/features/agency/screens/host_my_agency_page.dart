@@ -707,7 +707,7 @@ class _HostMyAgencyPageState extends State<HostMyAgencyPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'تبقى بيانات الوكالة الحالية فعالة حتى موافقة Shadow Live.',
+                    'تبقى بيانات الوكالة الحالية فعالة حتى موافقة MEMO LIVE.',
                     style: TextStyle(color: Colors.white70, height: 1.4),
                   ),
                   const SizedBox(height: 12),
@@ -761,7 +761,7 @@ class _HostMyAgencyPageState extends State<HostMyAgencyPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'تم إرسال طلب تغيير الاسم/الدولة إلى Shadow Live. تبقى البيانات الحالية فعالة حتى الموافقة.',
+            'تم إرسال طلب تغيير الاسم/الدولة إلى MEMO LIVE. تبقى البيانات الحالية فعالة حتى الموافقة.',
           ),
         ),
       );
@@ -801,7 +801,7 @@ class _HostMyAgencyPageState extends State<HostMyAgencyPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
-                'أدخل Public ID لعضو نشط داخل نفس الوكالة. الطلب يذهب إلى Shadow Live للموافقة أو الرفض، ولا تتغير الملكية قبل الموافقة.',
+                'أدخل Public ID لعضو نشط داخل نفس الوكالة. الطلب يذهب إلى MEMO LIVE للموافقة أو الرفض، ولا تتغير الملكية قبل الموافقة.',
                 style: TextStyle(color: Colors.white70, height: 1.45),
               ),
               const SizedBox(height: 12),
@@ -851,7 +851,7 @@ class _HostMyAgencyPageState extends State<HostMyAgencyPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'تم إرسال طلب نقل الملكية إلى Shadow Live — المالك المقترح: $name.',
+            'تم إرسال طلب نقل الملكية إلى MEMO LIVE — المالك المقترح: $name.',
           ),
         ),
       );
@@ -1408,7 +1408,7 @@ class _AgencyIdentityChangeRequestEntry extends StatelessWidget {
           ),
         ),
         subtitle: const Text(
-          'تُطبق البيانات الجديدة فقط بعد موافقة Shadow Live.',
+          'تُطبق البيانات الجديدة فقط بعد موافقة MEMO LIVE.',
           style: TextStyle(color: Colors.white60),
         ),
         trailing: busy
@@ -1504,7 +1504,7 @@ class _OwnershipTransferRequestEntry extends StatelessWidget {
           ),
         ),
         subtitle: const Text(
-          'اختيار عضو نشط ثم إرسال الطلب إلى Shadow Live للمراجعة.',
+          'اختيار عضو نشط ثم إرسال الطلب إلى MEMO LIVE للمراجعة.',
           style: TextStyle(color: Colors.white60),
         ),
         trailing: busy

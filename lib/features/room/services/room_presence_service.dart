@@ -43,7 +43,7 @@ class RoomPresenceUser {
       RoomPresenceUser(
         uid: (data['uid'] ?? '').toString(),
         displayName:
-            (data['displayName'] ?? 'مستخدم Shadow Live').toString(),
+            (data['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
         profileImageUrl: (data['profileImageUrl'] ?? '').toString(),
         profileAvatarAsset: (data['profileAvatarAsset'] ?? '').toString(),
         activeProfileFrameAssetKey:

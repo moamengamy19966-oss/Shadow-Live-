@@ -486,7 +486,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           expandedHeight: 386,
                           pinned: true,
                           title: const Text(
-                            'Shadow Live',
+                            'MEMO LIVE',
                             style: TextStyle(
                               color: Color(0xFFFFD54A),
                               fontWeight: FontWeight.w900,
@@ -669,7 +669,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     final name = _text(
       profile,
       'displayName',
-      _text(profile, 'username', 'مستخدم Shadow Live'),
+      _text(profile, 'username', 'مستخدم MEMO LIVE'),
     );
     final id = _text(profile, 'publicId');
     final location = _text(

@@ -337,7 +337,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
             ],
           ),
           content: const Text(
-            'يمكنك كضيف تصفح Shadow Live والغرف والإعدادات، لكن المراسلة والألعاب والتفاعل مع المستخدمين تتطلب حساباً حقيقياً.',
+            'يمكنك كضيف تصفح MEMO LIVE والغرف والإعدادات، لكن المراسلة والألعاب والتفاعل مع المستخدمين تتطلب حساباً حقيقياً.',
             style: TextStyle(
               color: Colors.white70,
               height: 1.6,

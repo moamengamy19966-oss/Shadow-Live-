@@ -86,7 +86,7 @@ final List<String> badges;
       type: (data['type'] ?? 'text').toString(),
       senderUid: (data['senderUid'] ?? '').toString(),
       displayName:
-          (data['displayName'] ?? 'مستخدم Shadow Live').toString(),
+          (data['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
       profileImageUrl: (data['profileImageUrl'] ?? '').toString(),
       activeProfileFrameAssetKey:
           (data['activeProfileFrameAssetKey'] ?? '').toString(),

@@ -185,7 +185,7 @@ class _GiftEconomyControlPageState extends State<GiftEconomyControlPage> {
       if (!mounted) return;
       setState(() => saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حفظ سياسة المضيف والوكالة وShadow Live.')),
+        const SnackBar(content: Text('تم حفظ سياسة المضيف والوكالة وMEMO LIVE.')),
       );
       await load();
     } catch (e) {
@@ -243,7 +243,7 @@ class _GiftEconomyControlPageState extends State<GiftEconomyControlPage> {
                     leading: Icon(Icons.account_balance_wallet_rounded,
                         color: Color(0xFFD7B85A)),
                     title: Text(
-                      'اقتصاد Shadow Live المعتمد',
+                      'اقتصاد MEMO LIVE المعتمد',
                       style: TextStyle(fontWeight: FontWeight.w900),
                     ),
                     subtitle: Text(
@@ -317,7 +317,7 @@ class _GiftEconomyControlPageState extends State<GiftEconomyControlPage> {
                                 avatar: const Icon(Icons.shield_outlined,
                                     size: 18),
                                 label: Text(
-                                  'Shadow Live: ${platform.toStringAsFixed(1)}%',
+                                  'MEMO LIVE: ${platform.toStringAsFixed(1)}%',
                                 ),
                               ),
                             ],

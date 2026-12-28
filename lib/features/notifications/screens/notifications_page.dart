@@ -658,7 +658,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                             Text(
                               detail.displayName ??
                                   (publicId.isEmpty
-                                      ? 'Shadow Live'
+                                      ? 'MEMO LIVE'
                                       : publicId),
                               style: const TextStyle(
                                 fontSize: 18,

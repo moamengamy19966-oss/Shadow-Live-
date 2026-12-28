@@ -26,7 +26,7 @@ class ProfileVisitItem {
       uid: (json['uid'] ?? '').toString().trim(),
       publicId: (json['publicId'] ?? '').toString().trim(),
       displayName:
-          (json['displayName'] ?? 'مستخدم Shadow Live').toString().trim(),
+          (json['displayName'] ?? 'مستخدم MEMO LIVE').toString().trim(),
       profileImageUrl: (json['profileImageUrl'] ?? '').toString().trim(),
       effectiveVipLevel: ((json['effectiveVipLevel'] as num?)?.toInt() ?? 0)
           .clamp(0, 10)

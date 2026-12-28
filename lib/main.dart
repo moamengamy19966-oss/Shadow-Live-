@@ -157,7 +157,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Shadow Live',
+      title: 'MEMO LIVE',
       navigatorKey: NavigationService.navigatorKey,
       builder: (context, child) => ShadowGlobalWallpaper(
         child: AccountEnforcementHost(
@@ -528,7 +528,7 @@ String? _localUploadedBackgroundUrl;
         ? authDisplayName
         : emailName.contains('@')
             ? emailName.split('@').first
-            : 'مستخدم Shadow Live';
+            : 'مستخدم MEMO LIVE';
 
     // Wait for backend admission (including password/ban checks) before
     // prefetching. This overlaps the existing bootstrap request with ZEGO
@@ -557,7 +557,7 @@ String? _localUploadedBackgroundUrl;
       await _voiceSession.join({
         ...args,
         'roomId': roomId,
-        'displayName': displayName.isEmpty ? 'Shadow Live' : displayName,
+        'displayName': displayName.isEmpty ? 'MEMO LIVE' : displayName,
       }, onRoomAuthorized: beginAuthorizedBootstrap);
       // Android back can close the room screen while the voice connection
       // is still joining. Keep that successfully joined session minimized.
@@ -5972,7 +5972,7 @@ if (mounted && uploadedUrl.isNotEmpty) {
   String get _officialRoomBadgeLabel {
     if (!_isOfficialRoom) return '';
     if (_roomType == 'customer_service') return 'خدمة العملاء';
-    return 'Shadow Live';
+    return 'MEMO LIVE';
   }
 
   String get _roomHeaderImageUrl =>
@@ -6731,7 +6731,7 @@ if (mounted && uploadedUrl.isNotEmpty) {
                         ...top.asMap().entries.map((entry) {
                           final item = entry.value;
                           final name =
-                              (item['displayName'] ?? 'مستخدم Shadow Live')
+                              (item['displayName'] ?? 'مستخدم MEMO LIVE')
                                   .toString();
                           final userId =
                               (item['uid'] ?? item['userId'] ?? '')

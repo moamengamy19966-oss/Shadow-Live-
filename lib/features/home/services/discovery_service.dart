@@ -142,7 +142,7 @@ class DiscoveryPerson {
   final Map<String, dynamic> data;
 
   String get displayName =>
-      (data['displayName'] ?? data['username'] ?? 'مستخدم Shadow Live')
+      (data['displayName'] ?? data['username'] ?? 'مستخدم MEMO LIVE')
           .toString();
 
   String get publicId => (data['publicId'] ?? '').toString();

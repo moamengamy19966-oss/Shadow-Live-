@@ -965,7 +965,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
             : (_selected?.gameId == 'greedy_cat' ? .82 : .70));
     return Semantics(
       container: true,
-      label: 'Shadow Live game overlay',
+      label: 'MEMO LIVE game overlay',
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         height: screenHeight * factor,
@@ -1059,7 +1059,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    game?.label ?? 'ألعاب Shadow Live',
+                    game?.label ?? 'ألعاب MEMO LIVE',
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,

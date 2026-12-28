@@ -747,7 +747,7 @@ class VoiceRoomSessionController extends ChangeNotifier {
     } else if (event.type == 'room.presence_joined') {
       final uid = (event.payload['uid'] ?? '').toString().trim();
       final displayName =
-          (event.payload['displayName'] ?? 'مستخدم Shadow Live')
+          (event.payload['displayName'] ?? 'مستخدم MEMO LIVE')
               .toString()
               .trim();
       if (uid.isNotEmpty) {
@@ -1082,7 +1082,7 @@ class VoiceRoomSessionController extends ChangeNotifier {
     final email = (user.email ?? '').trim();
     if (email.contains('@')) return email.split('@').first;
 
-    return user.isAnonymous ? 'ضيف' : 'مستخدم Shadow Live';
+    return user.isAnonymous ? 'ضيف' : 'مستخدم MEMO LIVE';
   }
 
   Future<void> join(
@@ -1148,7 +1148,7 @@ class VoiceRoomSessionController extends ChangeNotifier {
       await _voiceService.joinRoom(
         roomId: targetRoomId,
         userId: user.uid,
-        displayName: displayName.isEmpty ? 'Shadow Live' : displayName,
+        displayName: displayName.isEmpty ? 'MEMO LIVE' : displayName,
         accessCode: (arguments['roomPassword'] ?? '').toString(),
         onRoomAuthorized: onRoomAuthorized,
       );

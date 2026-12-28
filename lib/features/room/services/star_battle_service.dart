@@ -26,7 +26,7 @@ class StarBattleLeader {
 
   factory StarBattleLeader.fromMap(Map<String, dynamic> map) => StarBattleLeader(
         uid: (map['uid'] ?? '').toString(),
-        displayName: (map['displayName'] ?? 'مستخدم Shadow Live').toString(),
+        displayName: (map['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
         profileImageUrl: (map['profileImageUrl'] ?? '').toString(),
         activeProfileFrameAssetKey:
             (map['activeProfileFrameAssetKey'] ??

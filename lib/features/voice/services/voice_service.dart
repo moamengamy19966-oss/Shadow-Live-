@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
-/// Provider-neutral contract for Shadow Live real-time voice.
+/// Provider-neutral contract for MEMO LIVE real-time voice.
 ///
 /// UI and product logic must depend on this interface instead of importing a
 /// vendor SDK. ZEGOCLOUD is the first provider, but it can be replaced later
-/// without rewriting room screens or Shadow Live business rules.
+/// without rewriting room screens or MEMO LIVE business rules.
 abstract interface class VoiceService {
   Future<void> initialize();
 
@@ -68,7 +68,7 @@ enum VoiceMicState {
   unmuted,
 }
 
-/// Normalized error type exposed to Shadow Live.
+/// Normalized error type exposed to MEMO LIVE.
 ///
 /// Provider-specific error codes must be translated before leaving the
 /// provider adapter.

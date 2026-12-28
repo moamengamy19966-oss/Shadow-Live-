@@ -592,7 +592,7 @@ class _LevelUser {
         : <String, dynamic>{};
     return _LevelUser(
       uid: (json['uid'] ?? '').toString(),
-      displayName: (json['displayName'] ?? 'مستخدم Shadow Live').toString(),
+      displayName: (json['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
       publicId: (json['publicId'] ?? '').toString(),
       profileImageUrl: (json['profileImageUrl'] ?? '').toString(),
       profileAvatarAsset:

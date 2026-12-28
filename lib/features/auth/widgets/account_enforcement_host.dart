@@ -70,7 +70,7 @@ class _AccountEnforcementHostState extends State<AccountEnforcementHost> {
         const _AccountNotice(
           title: 'تم إيقاف الجلسة لحماية الحساب',
           message:
-              'تم اكتشاف تبديل مفاجئ في هوية الحساب. لن يسمح Shadow Live '
+              'تم اكتشاف تبديل مفاجئ في هوية الحساب. لن يسمح MEMO LIVE '
               'بالانتقال تلقائيًا إلى حساب آخر. اضغط موافق ثم سجّل الدخول '
               'بالحساب الذي تريد استخدامه.',
           icon: Icons.security_rounded,
@@ -157,7 +157,7 @@ class _AccountEnforcementHostState extends State<AccountEnforcementHost> {
         _AccountNotice(
           title: 'تم تعليق حسابك مؤقتًا',
           message:
-              'تم تعليق حسابك مؤقتًا بواسطة إدارة Shadow Live.' +
+              'تم تعليق حسابك مؤقتًا بواسطة إدارة MEMO LIVE.' +
               untilText +
               (reason.isEmpty ? '' : '\nالسبب: ' + reason),
           icon: Icons.timer_off_outlined,
@@ -172,7 +172,7 @@ class _AccountEnforcementHostState extends State<AccountEnforcementHost> {
         _AccountNotice(
           title: 'تم حظر حسابك بشكل دائم',
           message:
-              'تم حظر هذا الحساب بشكل دائم بواسطة إدارة Shadow Live.' +
+              'تم حظر هذا الحساب بشكل دائم بواسطة إدارة MEMO LIVE.' +
               (reason.isEmpty ? '' : '\nالسبب: ' + reason),
           icon: Icons.block,
           operationId: appealOperationId,
@@ -186,7 +186,7 @@ class _AccountEnforcementHostState extends State<AccountEnforcementHost> {
         _AccountNotice(
           title: 'تم تعطيل حسابك',
           message:
-              'تم تعطيل هذا الحساب بواسطة إدارة Shadow Live.' +
+              'تم تعطيل هذا الحساب بواسطة إدارة MEMO LIVE.' +
               (reason.isEmpty ? '' : '\nالسبب: ' + reason),
           icon: Icons.pause_circle_outline,
         ),
@@ -199,7 +199,7 @@ class _AccountEnforcementHostState extends State<AccountEnforcementHost> {
         _AccountNotice(
           title: 'تم حذف الحساب',
           message:
-              'تم حذف هذا الحساب من Shadow Live.' +
+              'تم حذف هذا الحساب من MEMO LIVE.' +
               (reason.isEmpty ? '' : '\nالسبب: ' + reason),
           icon: Icons.delete_forever_outlined,
         ),
@@ -218,7 +218,7 @@ class _AccountEnforcementHostState extends State<AccountEnforcementHost> {
           _AccountNotice(
             title: 'تم إنهاء الجلسة',
             message:
-                'تم إنهاء جلسة تسجيل الدخول بواسطة إدارة Shadow Live. '
+                'تم إنهاء جلسة تسجيل الدخول بواسطة إدارة MEMO LIVE. '
                 'يمكنك تسجيل الدخول مرة أخرى.' +
                 (reason.isEmpty ? '' : '\nالسبب: ' + reason),
             icon: Icons.phonelink_erase_outlined,

@@ -832,7 +832,7 @@ class _MysteriousControlUser {
         : <String, dynamic>{};
     return _MysteriousControlUser(
       uid: (json['uid'] ?? '').toString(),
-      displayName: (json['displayName'] ?? 'مستخدم Shadow Live').toString(),
+      displayName: (json['displayName'] ?? 'مستخدم MEMO LIVE').toString(),
       publicId: (json['publicId'] ?? '').toString(),
       profileImageUrl: (json['profileImageUrl'] ?? '').toString(),
       mysterious: _MysteriousState.fromJson(mysterious),
