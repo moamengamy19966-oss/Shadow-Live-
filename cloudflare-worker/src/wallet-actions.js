@@ -4,7 +4,7 @@ import { verifyFirebaseIdToken } from "./firebase-auth.js";
 import { firestoreClient } from "./firestore.js";
 import { annotatePressureRequest } from "./pressure-telemetry.js";
 
-const COINS_PER_DIAMOND = 10000;
+const COINS_PER_DIAMOND = 105000;
 const clean = (value) => String(value ?? "").trim();
 
 class ApiError extends Error {
@@ -168,6 +168,9 @@ export async function exchangeDiamonds(db, uid, body) {
       }
 
       const user = userSnap.data || {};
+          if (clean(user.agencyId)) {
+      throw new ApiError("host_diamond_exchange_forbidden", 403);
+    }
       const openingDiamonds = Math.max(0, asInt(user.diamonds));
       const openingCoins = Math.max(0, asInt(user.coins ?? user.balance));
       if (openingDiamonds < diamonds) {
