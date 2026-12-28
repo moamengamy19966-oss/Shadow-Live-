@@ -113,7 +113,7 @@ export async function handler(req, res) {
       const auditRef = db.collection("admin_audit_logs").doc();
       const previous = await ref.get();
       const next = {
-        coinsPerUsd: 10000,
+        coinsPerUsd: 105000,
         packages,
         updatedBy: uid,
         updatedAt: FieldValue.serverTimestamp(),
@@ -127,7 +127,7 @@ export async function handler(req, res) {
           targetId: "recharge",
           before: previous.exists ? previous.data() : null,
           after: {
-            coinsPerUsd: 10000,
+            coinsPerUsd: 105000,
             packageCount: packages.length,
             enabledCount: packages.filter((p) => p.enabled).length,
           },
