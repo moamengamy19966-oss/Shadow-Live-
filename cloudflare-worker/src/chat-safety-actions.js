@@ -935,16 +935,16 @@ export async function sendGift(db, uid, body, options = {}) {
           targets: agencyTargetPolicy,
         })
       : [];
-    const diamondsEarned = agencyTarget
-      ? agencyTarget.salaryDeltaDiamonds
-      : earningsEnabled
-        ? Math.floor(accumulated / 10000)
-        : 0;
-    const pendingGiftEarningCoins = agencyTarget
-      ? previousPending
-      : earningsEnabled
-        ? accumulated % 10000
-        : previousPending;
+          const diamondsEarned = agencyId
+        ? 0
+        : earningsEnabled
+          ? Math.floor(accumulated / 105000)
+          : 0;
+      const pendingGiftEarningCoins = agencyTarget
+        ? previousPending
+        : earningsEnabled
+          ? accumulated % 105000
+          : previousPending;
     const openingDiamonds = Math.max(0, Number(receiverData.diamonds || 0));
     const hostSalaryClosingDiamonds = openingDiamonds + diamondsEarned;
     const agencyTargetSharePlan = agencyTarget
