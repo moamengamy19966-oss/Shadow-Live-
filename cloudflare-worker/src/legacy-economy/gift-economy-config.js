@@ -47,8 +47,8 @@ export function defaultPolicy(){
   return {
     enabled:true,
     policyMode:"tiered_host_agency",
-    coinsPerUsd:10000,
-    coinsPerDiamond:10000,
+    coinsPerUsd:105000,
+    coinsPerDiamond:105000,
     tierPeriod:"monthly",
     settlementMode:"target_immediate_monthly_statement",
     agencySupportTracking:true,
@@ -66,10 +66,10 @@ export function defaultPolicy(){
     },
     tiers:[
       {id:"starter",nameAr:"Starter",minGiftCoins:0,hostShareBps:5000,agencyShareBps:500},
-      {id:"bronze",nameAr:"Bronze",minGiftCoins:1000000,hostShareBps:5700,agencyShareBps:600},
-      {id:"silver",nameAr:"Silver",minGiftCoins:5000000,hostShareBps:6000,agencyShareBps:800},
-      {id:"gold",nameAr:"Gold",minGiftCoins:20000000,hostShareBps:6200,agencyShareBps:900},
-      {id:"diamond",nameAr:"Diamond",minGiftCoins:50000000,hostShareBps:6300,agencyShareBps:1000}
+      {id:"bronze",nameAr:"Bronze",minGiftCoins:10500000,hostShareBps:5700,agencyShareBps:600},
+      {id:"silver",nameAr:"Silver",minGiftCoins:52500000,hostShareBps:6000,agencyShareBps:800},
+      {id:"gold",nameAr:"Gold",minGiftCoins:210000000,hostShareBps:6200,agencyShareBps:900},
+      {id:"diamond",nameAr:"Diamond",minGiftCoins:525000000,hostShareBps:6300,agencyShareBps:1000}
     ]
   };
 }
@@ -147,8 +147,8 @@ export function normalizePolicy(raw={}){
   return {
     enabled,
     policyMode:"tiered_host_agency",
-    coinsPerUsd:10000,
-    coinsPerDiamond:10000,
+    coinsPerUsd:105000,
+    coinsPerDiamond:105000,
     tierPeriod:"monthly",
     settlementMode:"target_immediate_monthly_statement",
     agencySupportTracking:true,
