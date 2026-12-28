@@ -1059,17 +1059,16 @@ export async function sendRoomGift(db, senderUid, body = {}, options = {}) {
             targets: agencyTargetPolicy,
           })
         : [];
-      const diamondsEarned = agencyTarget
-        ? agencyTarget.salaryDeltaDiamonds
+            const diamondsEarned = agencyId
+        ? 0
         : earningsEnabled
-          ? Math.floor(accumulatedGiftCoins / 10000)
+          ? Math.floor(accumulatedGiftCoins / 105000)
           : 0;
       const pendingGiftEarningCoins = agencyTarget
         ? previousPendingGiftCoins
         : earningsEnabled
-          ? accumulatedGiftCoins % 10000
+          ? accumulatedGiftCoins % 105000
           : previousPendingGiftCoins;
-
       const openingDiamonds = Math.max(
         0,
         Number(
