@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'control_firebase.dart';
 
-const String _kWorkerBaseUrl = 'https://memo-live.moamengamy19966.workers.dev';
-
+const String _kWorkerBaseUrl = 'https://shadow-live.moamengamy19966.workers.dev';
 
 class DailyCheckinControlPage extends StatefulWidget {
   const DailyCheckinControlPage({super.key});
