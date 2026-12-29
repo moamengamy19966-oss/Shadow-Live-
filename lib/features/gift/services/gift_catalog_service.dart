@@ -157,10 +157,9 @@ class GiftCatalogService {
 
   static const String _apiBase = String.fromEnvironment(
     'SHADOW_CLOUDFLARE_API_BASE_URL',
-    defaultValue: 'https://shadow-live.ashraf-business-440.workers.dev/api',
-  );
-  static const Duration _freshFor = Duration(seconds: 30);
-  static const Duration _staleFor = Duration(minutes: 5);
+    defaultValue: 'https://shadow-live.moamengamy19966.workers.dev/api',
+  );  static const Duration _freshFor = Duration(minutes: 10);
+  static const Duration _staleFor = Duration(minutes: 30);
   static List<GiftCatalogItem>? _cachedCatalog;
   static String? _cachedOwnerUid;
   static Map<String, String> _categoryNames = <String, String>{};
