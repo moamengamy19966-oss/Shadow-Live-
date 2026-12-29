@@ -34,6 +34,7 @@ import 'admin/control_user_level.dart';
 import 'admin/control_vip_level.dart';
 import 'admin/control_vip_information.dart';
 import 'admin/mysterious_person_control_page.dart';
+import 'admin/daily_checkin_control_page.dart';
 
 
 Future<void> main() async {
@@ -3187,6 +3188,8 @@ class MorePage extends StatelessWidget {
             const ControlItem('IDs الخاصة','إدارة المعرّفات الخاصة',Icons.badge_outlined),
           if(canOpenStore)
             const ControlItem('إدارة المتجر','المنتجات والأسعار والفئات والصور والتحكم بالظهور',Icons.storefront_outlined),
+                     if(isOwner)
+            const ControlItem('المكافآت اليومية','تعديل مكافآت الدخول اليومي (7 أيام): كوينز، إطارات، دخوليات، خلفيات أو VIP',Icons.card_giftcard_rounded), 
           if(isOwner)
             const ControlItem('استوديو الأصول','Shadow Asset Studio • Templates + Validation + Preview + Draft/Publish',Icons.auto_awesome_mosaic_outlined),
           if(canManageSystem)
@@ -3225,6 +3228,7 @@ class ControlList extends StatelessWidget {
     );
     if (item.title == 'سجل الإدارة') return const AuditLogPage();
     if (item.title == 'إدارة المتجر') return const StoreCatalogControlPage();
+    if (item.title == 'المكافآت اليومية') return const DailyCheckinControlPage();
     if (item.title == 'إعدادات النظام') return const SystemConfigPage();
     if (item.title == 'استوديو الأصول' || item.title == 'إدارة أصول التطبيق') return const ControlAssetManagerPage();
     if (item.title == 'العلاقات / CP') return const ControlRelationshipTypesPage();
