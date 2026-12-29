@@ -798,6 +798,8 @@ _heroPageCtrl.dispose();
                   CachedNetworkImage(
                     imageUrl: imageUrl,
                     fit: BoxFit.cover,
+                    memCacheWidth: 500,
+                    memCacheHeight: 240,
                     errorWidget: (_, __, ___) => const SizedBox.shrink(),
                   ),
                 DecoratedBox(
@@ -1096,6 +1098,8 @@ _heroPageCtrl.dispose();
                       CachedNetworkImage(
                         imageUrl: imageUrl,
                         fit: BoxFit.cover,
+                        memCacheWidth: 800,
+                        memCacheHeight: 320,
                         fadeInDuration: const Duration(milliseconds: 180),
                         errorWidget: (_, __, ___) => const SizedBox.shrink(),
                       ),
@@ -1876,6 +1880,8 @@ class _RoomPreviewAvatar extends StatelessWidget {
               : CachedNetworkImage(
                   imageUrl: imageUrl,
                   fit: BoxFit.cover,
+               memCacheWidth: 140,
+               memCacheHeight: 140,
                   placeholder: (_, __) => fallback,
                   errorWidget: (_, __, ___) => fallback,
                 ),
@@ -1942,6 +1948,8 @@ class HomeCompactRoomCard extends StatelessWidget {
               CachedNetworkImage(
                 imageUrl: imageUrl,
                 fit: BoxFit.cover,
+             memCacheWidth: 420,
+             memCacheHeight: 420,
                 errorWidget: (_, __, ___) => const Center(
                   child: Icon(Icons.mic_rounded,
                       color: Color(0xFFFFD54A), size: 36),
