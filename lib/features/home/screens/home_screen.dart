@@ -1690,30 +1690,50 @@ class HomeAccountHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-                        Stack(
-              clipBehavior: Clip.none,
-              children: [
-                IconButton(
-                  onPressed: onOpenDailyRewards,
-                  tooltip: '🎁 مكافآت الدخول اليومي',
-                  icon: const Icon(Icons.card_giftcard_rounded, color: _gold, size: 26),
-                ),
-                if (hasDailyReward)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: const BoxDecoration(
-                        color: Colors.redAccent,
-                        shape: BoxShape.circle,
+                                    InkWell(
+              onTap: onOpenDailyRewards,
+              borderRadius: BorderRadius.circular(14),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        const Icon(
+                          Icons.card_giftcard_rounded,
+                          color: _gold,
+                          size: 26,
+                        ),
+                        if (hasDailyReward)
+                          Positioned(
+                            top: -2,
+                            right: -2,
+                            child: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: const BoxDecoration(
+                                color: Colors.redAccent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'مكافآت التسجيل اليومي',
+                      style: TextStyle(
+                        color: _gold,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
-          ],
         ),
         const SizedBox(height: 8),
         Row(
