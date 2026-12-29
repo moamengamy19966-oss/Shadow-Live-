@@ -20,6 +20,7 @@ import 'leaderboard_screen.dart';
 import 'home_more_rooms_screen.dart';
 import '../../../shared/widgets/loading_indicator.dart';
 import '../../../shared/widgets/country_selector.dart';
+import '../widgets/daily_checkin_dialog.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -66,7 +67,30 @@ Timer? _heroAutoTimer;
   int _homeLoadRevision = 0;
   bool _loading = true;
   String? _error;
+  Map<String, dynamic>? _dailyCheckinData;
+  bool _dailyPopupShown = false;
 
+  Future<void> _checkDailyRewards({bool openManual = false}) async {
+    try {
+      final data = await DailyCheckInService.fetchStatus();
+      if (!mounted || data['ok'] != true) return;
+      setState(() => _dailyCheckinData = data);
+      final canClaim = data['canClaim'] == true;
+      if ((openManual || (canClaim && !_dailyPopupShown)) && mounted) {
+        _dailyPopupShown = true;
+        await showDialog<void>(
+          context: context,
+          builder: (_) => DailyCheckInDialog(
+            initialData: data,
+            onClaimed: () {
+              unawaited(_load(forceRefresh: true));
+              unawaited(_checkDailyRewards());
+            },
+          ),
+        );
+      }
+    } catch (_) {}
+  }
   static const _bg = Color(0xFF05060D);
   static const _card = Color(0xFF111321);
   static const _gold = Color(0xFFFFD54A);
@@ -93,7 +117,7 @@ Timer? _heroAutoTimer;
       unawaited(_load());
     });
     _load();
-  
+  unawaited(_checkDailyRewards());
 _heroAutoTimer = Timer.periodic(const Duration(seconds: 4), (_) {
   if (!mounted || !_heroPageCtrl.hasClients) return;
   final next = (_heroPage + 1) % 2;
@@ -521,6 +545,8 @@ _heroPageCtrl.dispose();
                         () => NavigationService.navigateTo(AppRoutes.profile),
                     onOpenCoins: () => _recharge(0),
                     onOpenDiamonds: () => _recharge(1),
+                                     hasDailyReward: _dailyCheckinData?['canClaim'] == true,
+                 onOpenDailyRewards: () => _checkDailyRewards(openManual: true),
                   ),
                   if (_loading) ...[
                     const SizedBox(height: 10),
@@ -1582,6 +1608,8 @@ class HomeAccountHeader extends StatelessWidget {
     required this.onOpenProfile,
     required this.onOpenCoins,
     required this.onOpenDiamonds,
+        this.hasDailyReward = false,
+    this.onOpenDailyRewards,
   });
 
   final String name;
@@ -1593,6 +1621,8 @@ class HomeAccountHeader extends StatelessWidget {
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenCoins;
   final VoidCallback onOpenDiamonds;
+  final bool hasDailyReward;
+  final VoidCallback? onOpenDailyRewards;
 
   static const _gold = Color(0xFFFFD54A);
   static const _cyan = Color(0xFF64D8FF);
@@ -1660,11 +1690,28 @@ class HomeAccountHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            // The task system is not ready: never navigate to a fake page.
-            const IconButton(
-              onPressed: null,
-              tooltip: 'المهام اليومية والأسبوعية غير متاحة حالياً',
-              icon: Icon(Icons.task_alt_rounded, color: Colors.white38),
+                        Stack(
+              clipBehavior: Clip.none,
+              children: [
+                IconButton(
+                  onPressed: onOpenDailyRewards,
+                  tooltip: '🎁 مكافآت الدخول اليومي',
+                  icon: const Icon(Icons.card_giftcard_rounded, color: _gold, size: 26),
+                ),
+                if (hasDailyReward)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        color: Colors.redAccent,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ],
         ),
