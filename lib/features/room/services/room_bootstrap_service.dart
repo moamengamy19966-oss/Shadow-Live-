@@ -108,7 +108,8 @@ class RoomBootstrapService {
     http.Client? client,
     FirebaseAuth? auth,
     String? baseUrl,
-  })  : _client = client ?? http.Client(),
+  })  : _ownsClient = client != null,
+        _client = client ?? _sharedClient,
         _auth = auth ?? FirebaseAuth.instance,
         _baseUrl = baseUrl ??
             const String.fromEnvironment(
@@ -117,27 +118,63 @@ class RoomBootstrapService {
                   'https://shadow-live.ashraf-business-440.workers.dev/api',
             );
 
+  static final http.Client _sharedClient = http.Client();
+  static const Duration _requestTimeout = Duration(seconds: 10);
+  static const Duration _tokenTtl = Duration(minutes: 45);
+
+  static String? _cachedToken;
+  static String? _cachedTokenUid;
+  static int _cachedTokenAtMs = 0;
+
+  final bool _ownsClient;
   final http.Client _client;
   final FirebaseAuth _auth;
   final String _baseUrl;
+  final Map<String, Future<RoomBootstrapSnapshot>> _inFlightLoads =
+      <String, Future<RoomBootstrapSnapshot>>{};
 
-  Future<RoomBootstrapSnapshot> load(String roomId) async {
-    final cleanRoomId = roomId.trim();
-    if (cleanRoomId.isEmpty) throw StateError('room_id_missing');
-    final token = await _auth.currentUser?.getIdToken();
+  Future<String> _getToken({bool forceRefresh = false}) async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('not_signed_in');
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final cacheValid = !forceRefresh &&
+        _cachedToken != null &&
+        _cachedToken!.isNotEmpty &&
+        _cachedTokenUid == user.uid &&
+        (nowMs - _cachedTokenAtMs) < _tokenTtl.inMilliseconds;
+    if (cacheValid) return _cachedToken!;
+
+    final token = await user.getIdToken(forceRefresh);
     if (token == null || token.isEmpty) throw StateError('not_signed_in');
+    _cachedToken = token;
+    _cachedTokenUid = user.uid;
+    _cachedTokenAtMs = nowMs;
+    return token;
+  }
 
-    final response = await _client.post(
-      Uri.parse('$_baseUrl/voice-session'),
-      headers: {
-        'authorization': 'Bearer $token',
-        'content-type': 'application/json',
-      },
-      body: jsonEncode({
-        'action': 'roomBootstrap',
-        'roomId': cleanRoomId,
-      }),
-    );
+  Future<RoomBootstrapSnapshot> _fetch(
+    String cleanRoomId, {
+    bool forceRefreshToken = false,
+  }) async {
+    final token = await _getToken(forceRefresh: forceRefreshToken);
+    final response = await _client
+        .post(
+          Uri.parse('$_baseUrl/voice-session'),
+          headers: {
+            'authorization': 'Bearer $token',
+            'content-type': 'application/json',
+          },
+          body: jsonEncode({
+            'action': 'roomBootstrap',
+            'roomId': cleanRoomId,
+          }),
+        )
+        .timeout(_requestTimeout);
+
+    if (response.statusCode == 401 && !forceRefreshToken) {
+      return _fetch(cleanRoomId, forceRefreshToken: true);
+    }
 
     Map<String, dynamic> decoded = <String, dynamic>{};
     try {
@@ -153,5 +190,26 @@ class RoomBootstrapService {
     return RoomBootstrapSnapshot.fromJson(decoded);
   }
 
-  void close() => _client.close();
+  Future<RoomBootstrapSnapshot> load(String roomId) {
+    final cleanRoomId = roomId.trim();
+    if (cleanRoomId.isEmpty) throw StateError('room_id_missing');
+
+    final existing = _inFlightLoads[cleanRoomId];
+    if (existing != null) return existing;
+
+    final future = _fetch(cleanRoomId);
+    _inFlightLoads[cleanRoomId] = future;
+    future.whenComplete(() {
+      if (identical(_inFlightLoads[cleanRoomId], future)) {
+        _inFlightLoads.remove(cleanRoomId);
+      }
+    });
+    return future;
+  }
+
+  void close() {
+    if (_ownsClient) {
+      _client.close();
+    }
+  }
 }
