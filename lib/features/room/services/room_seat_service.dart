@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -53,18 +54,59 @@ class VoiceSeat {
       !muted &&
       voiceWaveExpiresAtMs > DateTime.now().millisecondsSinceEpoch;
 
+  VoiceSeat copyWith({
+    int? index,
+    String? uid,
+    String? displayName,
+    String? profileImageUrl,
+    bool? muted,
+    bool? locked,
+    bool? muteLocked,
+    int? starBattleCoins,
+    String? frameRewardId,
+    String? frameAssetKey,
+    String? frameImageUrl,
+    int? frameExpiresAtMs,
+    String? voiceWaveRewardId,
+    String? voiceWaveAssetKey,
+    String? voiceWaveImageUrl,
+    int? voiceWaveExpiresAtMs,
+    bool? mysteriousMode,
+    String? mysteriousId,
+  }) {
+    return VoiceSeat(
+      index: index ?? this.index,
+      uid: uid ?? this.uid,
+      displayName: displayName ?? this.displayName,
+      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
+      muted: muted ?? this.muted,
+      locked: locked ?? this.locked,
+      muteLocked: muteLocked ?? this.muteLocked,
+      starBattleCoins: starBattleCoins ?? this.starBattleCoins,
+      frameRewardId: frameRewardId ?? this.frameRewardId,
+      frameAssetKey: frameAssetKey ?? this.frameAssetKey,
+      frameImageUrl: frameImageUrl ?? this.frameImageUrl,
+      frameExpiresAtMs: frameExpiresAtMs ?? this.frameExpiresAtMs,
+      voiceWaveRewardId: voiceWaveRewardId ?? this.voiceWaveRewardId,
+      voiceWaveAssetKey: voiceWaveAssetKey ?? this.voiceWaveAssetKey,
+      voiceWaveImageUrl: voiceWaveImageUrl ?? this.voiceWaveImageUrl,
+      voiceWaveExpiresAtMs: voiceWaveExpiresAtMs ?? this.voiceWaveExpiresAtMs,
+      mysteriousMode: mysteriousMode ?? this.mysteriousMode,
+      mysteriousId: mysteriousId ?? this.mysteriousId,
+    );
+  }
+
   factory VoiceSeat.fromJson(Map<String, dynamic> json) => VoiceSeat(
         index: (json['index'] as num?)?.toInt() ?? 0,
         uid: (json['uid'] ?? '').toString(),
         displayName: (json['displayName'] ?? '').toString(),
-                profileImageUrl: (json['profileImageUrl'] ??
+        profileImageUrl: (json['profileImageUrl'] ??
                 json['avatarUrl'] ??
                 json['photoUrl'] ??
                 json['imageUrl'] ??
                 json['userImageUrl'] ??
                 '')
             .toString(),
-
         muted: json['muted'] != false,
         locked: json['locked'] == true,
         muteLocked: json['muteLocked'] == true,
@@ -82,7 +124,6 @@ class VoiceSeat {
         mysteriousId: (json['mysteriousId'] ?? '').toString(),
       );
 }
-
 class RoomSeatState {
   const RoomSeatState({
     required this.roomId,
@@ -113,6 +154,58 @@ class RoomSeatState {
   bool invited(String uid) => micInvites.contains(uid);
   bool requested(String uid) => micRequests.contains(uid);
 
+  RoomSeatState applyOptimisticSeatMove({
+    required String uid,
+    required int targetSeatIndex,
+    String displayName = '',
+    String profileImageUrl = '',
+  }) {
+    VoiceSeat? existingSeat;
+    for (final seat in seats) {
+      if (seat.uid == uid) {
+        existingSeat = seat;
+        break;
+      }
+    }
+    final nextSeats = seats.map((seat) {
+      if (seat.index == targetSeatIndex && !seat.occupied && !seat.locked) {
+        return seat.copyWith(
+          uid: uid,
+          displayName: existingSeat?.displayName.isNotEmpty == true
+              ? existingSeat!.displayName
+              : displayName,
+          profileImageUrl: existingSeat?.profileImageUrl.isNotEmpty == true
+              ? existingSeat!.profileImageUrl
+              : profileImageUrl,
+          muted: existingSeat?.muted ?? true,
+        );
+      }
+      if (seat.uid == uid && seat.index != targetSeatIndex) {
+        return seat.copyWith(
+          uid: '',
+          displayName: '',
+          profileImageUrl: '',
+          muted: true,
+        );
+      }
+      return seat;
+    }).toList(growable: false);
+
+    return RoomSeatState(
+      roomId: roomId,
+      seats: nextSeats,
+      micInvites: micInvites,
+      micRequests: micRequests,
+      micInviteOnly: micInviteOnly,
+      starBattleActive: starBattleActive,
+      isOwner: isOwner,
+      isHost: isHost,
+      canManageMic: canManageMic,
+      isActive: isActive,
+      onlineCount: onlineCount,
+    );
+  }
+
   factory RoomSeatState.fromJson(Map<String, dynamic> json) {
     final rawSeats = json['seats'];
     final rawInvites = json['micInvites'];
@@ -127,13 +220,13 @@ class RoomSeatState {
                   Map<String, dynamic>.from(item),
                 ),
               )
-              .toList()
+              .toList(growable: false)
           : const [],
       micInvites: rawInvites is List
-          ? rawInvites.map((item) => item.toString()).toList()
+          ? rawInvites.map((item) => item.toString()).toList(growable: false)
           : const [],
       micRequests: rawRequests is List
-          ? rawRequests.map((item) => item.toString()).toList()
+          ? rawRequests.map((item) => item.toString()).toList(growable: false)
           : const [],
       micInviteOnly: json['micInviteOnly'] == true,
       starBattleActive: json['starBattleActive'] == true,
@@ -145,39 +238,78 @@ class RoomSeatState {
     );
   }
 }
-
 class RoomSeatService {
   RoomSeatService({
     http.Client? client,
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
     String? baseUrl,
-  })  : _client = client ?? http.Client(),
+  })  : _ownsClient = client != null,
+        _client = client ?? _sharedClient,
         _auth = auth ?? FirebaseAuth.instance,
         _firestore = firestore ?? FirebaseFirestore.instance,
         _baseUrl = baseUrl ??
             const String.fromEnvironment(
               'SHADOW_CLOUDFLARE_API_BASE_URL',
-              defaultValue: 'https://shadow-live.ashraf-business-440.workers.dev/api',
+              defaultValue:
+                  'https://shadow-live.ashraf-business-440.workers.dev/api',
             );
 
+  static final http.Client _sharedClient = http.Client();
+  static const Duration _requestTimeout = Duration(seconds: 10);
+  static const Duration _tokenTtl = Duration(minutes: 45);
+
+  static String? _cachedToken;
+  static String? _cachedTokenUid;
+  static int _cachedTokenAtMs = 0;
+
+  final bool _ownsClient;
   final http.Client _client;
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
   final String _baseUrl;
+  final Map<String, Future<Map<String, dynamic>>> _inFlightPosts =
+      <String, Future<Map<String, dynamic>>>{};
 
-  Future<Map<String, dynamic>> _post(Map<String, dynamic> body) async {
-    final token = await _auth.currentUser?.getIdToken();
+  Future<String> _getToken({bool forceRefresh = false}) async {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('not_signed_in');
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final cacheValid = !forceRefresh &&
+        _cachedToken != null &&
+        _cachedToken!.isNotEmpty &&
+        _cachedTokenUid == user.uid &&
+        (nowMs - _cachedTokenAtMs) < _tokenTtl.inMilliseconds;
+    if (cacheValid) return _cachedToken!;
+
+    final token = await user.getIdToken(forceRefresh);
     if (token == null || token.isEmpty) throw StateError('not_signed_in');
+    _cachedToken = token;
+    _cachedTokenUid = user.uid;
+    _cachedTokenAtMs = nowMs;
+    return token;
+  }
 
-    final response = await _client.post(
-      Uri.parse('$_baseUrl/voice-session'),
-      headers: {
-        'authorization': 'Bearer ' + token,
-        'content-type': 'application/json',
-      },
-      body: jsonEncode(body),
-    );
+  Future<Map<String, dynamic>> _sendPost(
+    String encodedBody, {
+    bool forceRefreshToken = false,
+  }) async {
+    final token = await _getToken(forceRefresh: forceRefreshToken);
+    final response = await _client
+        .post(
+          Uri.parse('$_baseUrl/voice-session'),
+          headers: {
+            'authorization': 'Bearer $token',
+            'content-type': 'application/json',
+          },
+          body: encodedBody,
+        )
+        .timeout(_requestTimeout);
+
+    if (response.statusCode == 401 && !forceRefreshToken) {
+      return _sendPost(encodedBody, forceRefreshToken: true);
+    }
 
     Map<String, dynamic> decoded = <String, dynamic>{};
     try {
@@ -189,6 +321,21 @@ class RoomSeatService {
       throw StateError((decoded['code'] ?? 'room_seat_failed').toString());
     }
     return decoded;
+  }
+
+  Future<Map<String, dynamic>> _post(Map<String, dynamic> body) {
+    final encoded = jsonEncode(body);
+    final existing = _inFlightPosts[encoded];
+    if (existing != null) return existing;
+
+    final future = _sendPost(encoded);
+    _inFlightPosts[encoded] = future;
+    future.whenComplete(() {
+      if (identical(_inFlightPosts[encoded], future)) {
+        _inFlightPosts.remove(encoded);
+      }
+    });
+    return future;
   }
 
   RoomSeatState fromRoomData(
@@ -294,8 +441,7 @@ class RoomSeatService {
       'canManageMic':
           isOwner || isHost || moderatorCanManageMic || globalManageMic,
       'isActive': exists && data['isActive'] != false,
-      if (onlineCountOverride != null)
-        'onlineCount': onlineCountOverride,
+      if (onlineCountOverride != null) 'onlineCount': onlineCountOverride,
     });
   }
 
@@ -506,5 +652,9 @@ class RoomSeatService {
         targetUid: targetUid,
       );
 
-  void close() => _client.close();
+  void close() {
+    if (_ownsClient) {
+      _client.close();
+    }
+  }
 }
