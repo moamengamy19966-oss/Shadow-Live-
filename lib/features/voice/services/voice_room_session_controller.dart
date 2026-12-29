@@ -1304,18 +1304,25 @@ class VoiceRoomSessionController extends ChangeNotifier {
     return operation;
   }
 
-  Future<void> _leaveRoomSession() async {
+    Future<void> _leaveRoomSession() async {
     _roomSessionGeneration += 1;
     final activeRoomId = roomId;
-    await _stopPresence(activeRoomId);
-    await _stopRoomMusicWatch();
-    await stopRoomEffectSounds();
-    await _roomLifecycleSubscription?.cancel();
+    final lifecycleSub = _roomLifecycleSubscription;
+    final banSub = _roomBanSubscription;
+    final moderationSub = _roomModerationSubscription;
     _roomLifecycleSubscription = null;
-    await _roomBanSubscription?.cancel();
     _roomBanSubscription = null;
-    await _roomModerationSubscription?.cancel();
     _roomModerationSubscription = null;
+
+    await Future.wait<void>([
+      _stopPresence(activeRoomId)
+          .timeout(const Duration(milliseconds: 1500), onTimeout: () {}),
+      _stopRoomMusicWatch(),
+      stopRoomEffectSounds(),
+      if (lifecycleSub != null) lifecycleSub.cancel().catchError((_) {}),
+      if (banSub != null) banSub.cancel().catchError((_) {}),
+      if (moderationSub != null) moderationSub.cancel().catchError((_) {}),
+    ]);
     _micRestrictedUntilMs = 0;
     _roomMicSeatMuteInFlight = false;
     Object? voiceLogoutFailure;
@@ -1324,8 +1331,6 @@ class VoiceRoomSessionController extends ChangeNotifier {
       try {
         await _voiceService.leaveRoom();
       } catch (error, trace) {
-        // Preserve a failed ZEGO logout: callers MUST NOT start another
-        // public room or private call as if the old SDK room were closed.
         voiceLogoutFailure = error;
         voiceLogoutTrace = trace;
       }
