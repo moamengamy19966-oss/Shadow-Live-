@@ -258,3 +258,182 @@ class _DailyCheckInDialogState extends State<DailyCheckInDialog> {
                             Icon(
                               _rewardIcon((item['type'] ?? 'coins').toString(), day),
                               color: _gold,
+                                  size: 28,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              _rewardLabel(item),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            if (isPast) ...[
+                              const SizedBox(height: 3),
+                              const Text(
+                                '✓ تم الاستلام',
+                                style: TextStyle(
+                                  color: Colors.greenAccent,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ] else if (isToday) ...[
+                              const SizedBox(height: 3),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: _gold,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Text(
+                                  'اليوم',
+                                  style: TextStyle(
+                                    color: Color(0xFF1A1033),
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  if (_rewards.length >= 7) ...[
+                    const SizedBox(height: 10),
+                    Builder(
+                      builder: (_) {
+                        final day7 = _rewards[6];
+                        final isPast7 = _currentDay == 7 && _claimedToday;
+                        final isToday7 = _currentDay == 7 && !_claimedToday;
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF472916), Color(0xFF28163B)],
+                            ),
+                            border: Border.all(
+                              color: isToday7 ? _gold : _gold.withValues(alpha: .55),
+                              width: isToday7 ? 2.2 : 1.3,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: _gold.withValues(alpha: .15),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: const Icon(Icons.card_giftcard_rounded, color: _gold, size: 30),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      '👑 اليوم 7 — الجائزة الكبرى',
+                                      style: TextStyle(
+                                        color: _gold,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '${_rewardLabel(day7)} + مكافأة كبرى',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (isPast7)
+                                const Icon(Icons.check_circle_rounded, color: Colors.greenAccent, size: 24),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: _claimedToday
+                            ? const LinearGradient(colors: [Color(0xFF2D2645), Color(0xFF231D36)])
+                            : const LinearGradient(colors: [_gold, _goldDeep]),
+                      ),
+                      child: ElevatedButton(
+                        onPressed: (_claimedToday || _claiming) ? null : _handleClaim,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                          disabledBackgroundColor: Colors.transparent,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        child: _claiming
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF1A1033)),
+                              )
+                            : Text(
+                                _claimedToday
+                                    ? '✓ تم استلام مكافأة اليوم — عد غداً'
+                                    : 'استلام مكافأة اليوم (+$activeLabel)',
+                                style: TextStyle(
+                                  color: _claimedToday ? Colors.white60 : const Color(0xFF1A1033),
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text(
+                      '✕ إغلاق',
+                      style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(colors: [_gold, _goldDeep]),
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: [
+                  BoxShadow(color: _gold.withValues(alpha: .5), blurRadius: 16),
+                ],
+              ),
+              child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFF1A1033), size: 38),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
