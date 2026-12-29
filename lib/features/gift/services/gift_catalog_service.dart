@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
+import 'dart:async';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import '../../../core/assets/shadow_asset_registry.dart';
 
 class GiftCatalogItem {
   const GiftCatalogItem({
@@ -175,7 +178,54 @@ class GiftCatalogService {
   static int? get cachedSenderVipLevel => _cachedSenderVipLevel;
   static int? get cachedSenderWealthLevel => _cachedSenderWealthLevel;
   static Map<String, int> _cachedBagQuantities = <String, int>{};
+  static bool _prewarmRunning = false;
+  static final Set<String> _prewarmedKeys = <String>{};
 
+  static Future<void> prewarmAllGiftsInBackground(
+    List<GiftCatalogItem> items,
+  ) async {
+    if (_prewarmRunning || items.isEmpty) return;
+    _prewarmRunning = true;
+    final startUid = FirebaseAuth.instance.currentUser?.uid;
+    try {
+      final keys = <String>[];
+      for (final item in items) {
+        final iconKey = item.assetKey.trim();
+        if (iconKey.isNotEmpty &&
+            iconKey != 'gifts.placeholder.default' &&
+            !_prewarmedKeys.contains(iconKey)) {
+          keys.add(iconKey);
+        }
+      }
+      for (final item in items) {
+        final effectKey = item.effectiveEffectAssetKey.trim();
+        if (effectKey.isNotEmpty &&
+            effectKey != 'gifts.placeholder.default' &&
+            !_prewarmedKeys.contains(effectKey)) {
+          keys.add(effectKey);
+        }
+      }
+
+      for (var i = 0; i < keys.length; i += 2) {
+        if (FirebaseAuth.instance.currentUser?.uid != startUid) break;
+        final batch = keys.skip(i).take(2).toList(growable: false);
+        await Future.wait(batch.map((key) async {
+          try {
+            final uri = await ShadowAssetRegistry.remoteUrl(key);
+            if (uri != null) {
+              await DefaultCacheManager()
+                  .downloadFile(uri.toString())
+                  .timeout(const Duration(seconds: 8));
+            }
+            _prewarmedKeys.add(key);
+          } catch (_) {}
+        }));
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+      }
+    } finally {
+      _prewarmRunning = false;
+    }
+  }
   static int? get cachedBalanceCoins => _cachedBalanceCoins;
   static Map<String, int> get cachedBagQuantities =>
       Map<String, int>.unmodifiable(_cachedBagQuantities);
@@ -409,6 +459,7 @@ class GiftCatalogService {
       }
       _cachedCatalog = List<GiftCatalogItem>.unmodifiable(items);
       _loadedAt = DateTime.now();
+      unawaited(prewarmAllGiftsInBackground(_cachedCatalog!));
       return _cachedCatalog!;
     } catch (_) {
       if (_cachedOwnerUid != ownerUid ||
