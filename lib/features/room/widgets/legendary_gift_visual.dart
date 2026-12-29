@@ -93,11 +93,13 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
     final screenH = screenSize.height;
     final isRocket = _isRocketOrFire;
 
-    final giftArt = CosmeticAssetVisual(
-      assetKey: widget.assetKey,
-      imageUrl: widget.imageUrl,
-      fallbackAssetKey: widget.fallbackAssetKey,
-      fit: BoxFit.cover,
+        final giftArt = RepaintBoundary(
+      child: CosmeticAssetVisual(
+        assetKey: widget.assetKey,
+        imageUrl: widget.imageUrl,
+        fallbackAssetKey: widget.fallbackAssetKey,
+        fit: BoxFit.cover,
+      ),
     );
 
     if (!_motionAllowed) {
@@ -106,7 +108,8 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
 
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, _) {
+      child: giftArt,
+      builder: (context, cachedGiftArt) {
         final t = _controller.value;
 
         if (isRocket) {
@@ -125,7 +128,7 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
               width: screenW,
               height: screenH,
               child: Container(
-                color: Colors.black.withOpacity(0.45),
+                color: Colors.black.withValues(alpha: 0.45),
                 child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -177,7 +180,7 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
                   child: SizedBox(
                     width: rocketSize,
                     height: rocketSize,
-                    child: giftArt,
+                    child: cachedGiftArt,
                   ),
                 ),
               ),
@@ -205,33 +208,35 @@ class _LegendaryGiftVisualState extends State<LegendaryGiftVisual>
         final appear = (t / .10).clamp(0.0, 1.0);
         final disappear = ((1 - t) / .10).clamp(0.0, 1.0);
         final alpha = math.min(appear, disappear);
+        final topOffset = MediaQuery.paddingOf(context).top + 56.0;
 
-            final topOffset = MediaQuery.paddingOf(context).top + 56.0;
-    return Opacity(
-      opacity: alpha,
-      child: SizedBox(
-        width: screenW,
-        height: screenH,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned(
-              top: topOffset,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: giftArt,
+        return Opacity(
+          opacity: alpha,
+          child: SizedBox(
+            width: screenW,
+            height: screenH,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned(
+                  top: topOffset,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: cachedGiftArt!,
+                ),
+                RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _CinematicGiftVfxPainter(
+                      progress: t,
+                      isRocket: false,
+                    ),
+                  ),
+                ),
+              ],
             ),
-                        CustomPaint(
-              painter: _CinematicGiftVfxPainter(
-                progress: t,
-                isRocket: false,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
       },
     );
   }
