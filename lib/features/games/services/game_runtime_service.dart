@@ -163,10 +163,15 @@ class GameBetResult {
 }
 
 class GameRuntimeService {
+    static final http.Client _sharedClient = http.Client();
+  static String? _cachedToken;
+  static String? _cachedTokenUid;
+  static int _cachedTokenAtMs = 0;
+
   GameRuntimeService({
     http.Client? client,
     String? baseUrl,
-  })  : _client = client ?? http.Client(),
+  })  : _client = client ?? _sharedClient,
         _baseUrl = baseUrl ?? _defaultBaseUrl();
 
   final http.Client _client;
@@ -181,16 +186,26 @@ class GameRuntimeService {
       'SHADOW_CLOUDFLARE_API_BASE_URL',
     );
     if (configured.isNotEmpty) return configured;
-    return 'https://' 'shadow-live.ashraf-business-440.workers.dev/api';
+    return 'https://shadow-live.moamengamy19966.workers.dev/api';
   }
 
   Future<String> _token() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null || user.isAnonymous) throw StateError('account_required');
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (_cachedToken != null &&
+        _cachedTokenUid == user.uid &&
+        (nowMs - _cachedTokenAtMs) < 2700000) {
+      return _cachedToken!;
+    }
     final token = await user.getIdToken();
     if (token == null || token.isEmpty) throw StateError('not_signed_in');
+    _cachedToken = token;
+    _cachedTokenUid = user.uid;
+    _cachedTokenAtMs = nowMs;
     return token;
   }
+
 
   Future<Map<String, dynamic>> _post(Map<String, dynamic> payload) async {
     final token = await _token();
@@ -203,7 +218,7 @@ class GameRuntimeService {
           },
           body: jsonEncode(payload),
         )
-        .timeout(const Duration(seconds: 12));
+        .timeout(const Duration(seconds: 6));
 
     Map<String, dynamic> decoded = <String, dynamic>{};
     try {
@@ -425,5 +440,5 @@ class GameRuntimeService {
     return GameBetResult.fromJson(body);
   }
 
-  void close() => _client.close();
+    void close() {}
 }
