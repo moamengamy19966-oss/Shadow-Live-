@@ -252,11 +252,11 @@ class RoomSeatService {
             const String.fromEnvironment(
               'SHADOW_CLOUDFLARE_API_BASE_URL',
               defaultValue:
-                  'https://shadow-live.ashraf-business-440.workers.dev/api',
+                  'https://shadow-live.moamengamy19966.workers.dev/api',
             );
 
   static final http.Client _sharedClient = http.Client();
-  static const Duration _requestTimeout = Duration(seconds: 10);
+  static const Duration _requestTimeout = Duration(seconds: 5);
   static const Duration _tokenTtl = Duration(minutes: 45);
 
   static String? _cachedToken;
