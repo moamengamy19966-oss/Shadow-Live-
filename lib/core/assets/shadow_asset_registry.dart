@@ -9,8 +9,8 @@ class _AssetUriCacheEntry {
 
 abstract final class ShadowAssetRegistry {
   static const apiBase = String.fromEnvironment('SHADOW_ASSET_API_BASE');
-  static const fallbackApiBase = 'https://shadow-live.ashraf-business-440.workers.dev';
-  static const Duration _cacheLifetime = Duration(seconds: 30);
+  static const fallbackApiBase = 'https://shadow-live.moamengamy19966.workers.dev';
+  static const Duration _cacheLifetime = Duration(minutes: 15);
   static final Map<String, _AssetUriCacheEntry> _cache =
       <String, _AssetUriCacheEntry>{};
   static final http.Client _sharedClient = http.Client();
@@ -65,7 +65,7 @@ abstract final class ShadowAssetRegistry {
     final now = DateTime.now();
     if (!force &&
         _resolvedMem.isNotEmpty &&
-        now.difference(_bulkLoadedAt) < const Duration(seconds: 25)) {
+        now.difference(_bulkLoadedAt) < const Duration(minutes: 15)) {
       return Future<void>.value();
     }
     return _bulkLoadFuture ??= () async {
@@ -228,7 +228,7 @@ abstract final class ShadowAssetRegistry {
     }
     for (final ghUri in _githubFallbackUris(key)) {
       try {
-        final head = await c.head(ghUri).timeout(const Duration(seconds: 3));
+                final head = await c.head(ghUri).timeout(const Duration(milliseconds: 1200));
         if (head.statusCode == 200) {
           _resolvedMem[key] = ghUri;
           return ghUri;
