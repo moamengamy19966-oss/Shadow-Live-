@@ -5,31 +5,49 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
 class RoomGiftService {
+  static final http.Client _sharedClient = http.Client();
+  static String? _cachedToken;
+  static String? _cachedTokenUid;
+  static int _cachedTokenAtMs = 0;
+
   RoomGiftService({
     FirebaseAuth? auth,
     http.Client? client,
     String? baseUrl,
   })  : _auth = auth ?? FirebaseAuth.instance,
-        _client = client ?? http.Client(),
+        _client = client ?? _sharedClient,
         _baseUrl = baseUrl ??
             const String.fromEnvironment(
               'SHADOW_CLOUDFLARE_API_BASE_URL',
-              defaultValue: 'https://shadow-live.ashraf-business-440.workers.dev/api',
+              defaultValue: 'https://shadow-live.moamengamy19966.workers.dev/api',
             );
 
   final FirebaseAuth _auth;
   final http.Client _client;
   final String _baseUrl;
 
-  // Reuse an unresolved operation if an HTTP timeout/network failure may
-  // have hidden an already committed gift. This is scoped to this sheet's
-  // existing service instance; no extra backend request or listener.
   String _retryFingerprint = '';
   String _retryIdempotencyKey = '';
 
   void _clearRetryReservation() {
     _retryFingerprint = '';
     _retryIdempotencyKey = '';
+  }
+
+  Future<String?> _fastToken(User user) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (_cachedToken != null &&
+        _cachedTokenUid == user.uid &&
+        (nowMs - _cachedTokenAtMs) < 2700000) {
+      return _cachedToken;
+    }
+    final fresh = await user.getIdToken();
+    if (fresh != null && fresh.isNotEmpty) {
+      _cachedToken = fresh;
+      _cachedTokenUid = user.uid;
+      _cachedTokenAtMs = nowMs;
+    }
+    return fresh;
   }
 
   Future<Map<String, dynamic>> send({
@@ -43,9 +61,8 @@ class RoomGiftService {
     final user = _auth.currentUser;
     if (user == null) throw StateError('not_signed_in');
     final senderUid = user.uid;
-    final token = await user.getIdToken();
+    final token = await _fastToken(user);
     if (_auth.currentUser?.uid != senderUid) {
-      // The response could belong to a different account after an auth swap.
       throw StateError('gift_account_changed');
     }
     if (token == null || token.isEmpty) {
@@ -61,8 +78,6 @@ class RoomGiftService {
       throw StateError('recipient_required');
     }
 
-    // Preserve the recipient order: the server records recipient suboperations
-    // by index. A different order/selection must start a new transaction.
     final fingerprint = jsonEncode(<Object>[
       user.uid,
       roomId,
@@ -103,15 +118,13 @@ class RoomGiftService {
         'useGiftBag': useGiftBag,
         'idempotencyKey': key,
       }),
-    ).timeout(const Duration(seconds: 25));
+    ).timeout(const Duration(seconds: 12));
     } on TimeoutException {
       throw StateError('gift_connection_timeout');
     } on http.ClientException {
       throw StateError('gift_network_unavailable');
     }
 
-    // A request may have committed before the user switched accounts.
-    // Never surface that account's receipt/balance in the new session.
     if (_auth.currentUser?.uid != senderUid) {
       throw StateError('gift_account_changed');
     }
@@ -123,8 +136,6 @@ class RoomGiftService {
 
     if (response.statusCode < 200 || response.statusCode >= 300 || body['ok'] != true) {
       final serverCode = (body['code'] ?? '').toString();
-      // These 409 responses are authoritative *pre-charge* rejections in the
-      // worker. Others (e.g. idempotency contention) remain uncertain.
       final definiteConflict = response.statusCode == 409 &&
           const <String>{
             'insufficient_balance', 'gift_bag_insufficient', 'gift_inactive',
@@ -143,10 +154,9 @@ class RoomGiftService {
       }
       throw StateError((body['code'] ?? 'room_gift_failed').toString());
     }
-    // A confirmed success or existing-operation response is definitive.
     _clearRetryReservation();
     return body;
   }
 
-  void close() => _client.close();
+  void close() {}
 }
