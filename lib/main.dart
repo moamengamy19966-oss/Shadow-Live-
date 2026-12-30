@@ -2880,7 +2880,8 @@ String? _localUploadedBackgroundUrl;
                                         width: seat.occupied ? 1.5 : 1,
         ),
       ),
-                ? (seat.mysteriousMode
+              child: seat.occupied
+              ? (seat.mysteriousMode
               ? MysteriousIdentityAvatar(diameter: avatarDiameter)
               : ProfileAvatarWithFrame(
                   diameter: avatarDiameter,
