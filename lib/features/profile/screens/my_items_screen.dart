@@ -552,7 +552,7 @@ class _MyItemsScreenState extends State<MyItemsScreen>
     }
   }
 
-  Widget _preview(MyItemReward item) {
+    Widget _preview(MyItemReward item) {
     if (item.type == 'frame' &&
         usesAnimatedProfileFramePoc(item.assetKey)) {
       return AnimatedProfileFrameVisual(
@@ -561,11 +561,19 @@ class _MyItemsScreenState extends State<MyItemsScreen>
       );
     }
     if (item.imageUrl.trim().isNotEmpty || item.assetKey.trim().isNotEmpty) {
-      return CosmeticAssetVisual(
-        assetKey: item.assetKey,
-        imageUrl: item.imageUrl,
-        fallbackAssetKey: item.assetKey,
-        fit: BoxFit.contain,
+      return Stack(
+        alignment: Alignment.center,
+        children: [
+          _fallbackPreview(item),
+          Positioned.fill(
+            child: CosmeticAssetVisual(
+              assetKey: item.assetKey,
+              imageUrl: item.imageUrl,
+              fallbackAssetKey: item.assetKey,
+              fit: BoxFit.contain,
+            ),
+          ),
+        ],
       );
     }
     return _fallbackPreview(item);
