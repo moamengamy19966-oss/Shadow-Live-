@@ -2918,22 +2918,6 @@ String? _localUploadedBackgroundUrl;
                                               : Colors.white38,
                                 ),
                         ),
-                  
-                                     if (giftEffect != null)
-                          Positioned(
-                            left: (micSize - giftEffectSize) / 2,
-                            top: (micSize - giftEffectSize) / 2 - 4,
-                            child: IgnorePointer(
-                              child: SizedBox(
-                                width: giftEffectSize,
-                                height: giftEffectSize,
-                                child: CosmeticAssetVisual(
-                                  assetKey: giftEffect.assetKey,
-                                  imageUrl: giftEffect.imageUrl,
-                                ),
-                              ),
-                            ),
-                          ),
                         if (seatEmoji != null)
                           Positioned.fill(
                             child: IgnorePointer(
