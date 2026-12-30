@@ -37,6 +37,7 @@ dependencies:
   record: ^7.1.2
   audioplayers: ^6.6.1
   webview_flutter: ^4.10.0
+  flutter_svga: ^0.0.10
 
 dev_dependencies:
   flutter_test:
