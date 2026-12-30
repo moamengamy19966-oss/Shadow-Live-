@@ -56,7 +56,7 @@ jobs:
           rm -rf build/web site
           cp scripts/control_index.html web/index.html
           cp scripts/control_manifest.json web/manifest.json
-          flutter build web --release --pwa-strategy=none --target lib/main_control.dart --base-href /Shadow-Live-/control/
+          flutter build web --release --pwa-strategy=none --target lib/main_control.dart --base-href /Shadow-Live-/control/ --dart-define="SHADOW_CLOUDFLARE_API_BASE_URL=https://workers.dev"
           mkdir -p site/control
           cp -R build/web/. site/control/
           # Only Live may register private call FCM workers; never Control.
@@ -79,7 +79,7 @@ jobs:
           rm -rf build/web
           cp scripts/app_index.html web/index.html
           cp scripts/app_manifest.json web/manifest.json
-          flutter build web --release --pwa-strategy=none --target lib/main.dart --base-href /Shadow-Live-/live/ --dart-define="SHADOW_FIREBASE_WEB_VAPID_KEY=$SHADOW_FIREBASE_WEB_VAPID_KEY"
+          flutter build web --release --pwa-strategy=none --target lib/main.dart --base-href /Shadow-Live-/live/ --dart-define="SHADOW_FIREBASE_WEB_VAPID_KEY=$SHADOW_FIREBASE_WEB_VAPID_KEY" --dart-define="SHADOW_CLOUDFLARE_API_BASE_URL=https://workers.dev"
           mkdir -p site/live
           cp -R build/web/. site/live/
           sed -i 's#/Shadow-Live-/app/#/Shadow-Live-/live/#g' site/live/manifest.json
