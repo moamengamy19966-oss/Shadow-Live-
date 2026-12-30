@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svga/flutter_svga.dart';
 
 import '../../../core/assets/shadow_asset_registry.dart';
 
@@ -12,20 +13,24 @@ class CosmeticAssetVisual extends StatelessWidget {
     this.fallbackAssetKey = '',
     this.fit = BoxFit.contain,
     this.alignment = Alignment.center,
+    this.emptyFallback,
   });
 
   final String assetKey;
   final String imageUrl;
-  /// Only the shared gift player supplies this static fallback. The viewer
-  /// never changes the result of a confirmed server-side gift transaction.
   final String fallbackAssetKey;
   final BoxFit fit;
   final Alignment alignment;
+  final Widget? emptyFallback;
 
-    List<String> _bundledAssetCandidates(String rawKey) {
+  bool _isSvgaUrl(String url) {
+    final path = Uri.tryParse(url)?.path.toLowerCase() ?? url.toLowerCase();
+    return path.endsWith('.svga');
+  }
+  List<String> _bundledAssetCandidates(String rawKey) {
     final key = rawKey.trim();
     if (key.isEmpty) return const [];
-        final vipMatch = RegExp(r'^vip\.v(\d+)\.([a-zA-Z0-9_]+)$').firstMatch(key);
+    final vipMatch = RegExp(r'^vip\.v(\d+)\.([a-zA-Z0-9_]+)$').firstMatch(key);
     if (vipMatch != null) {
       final level = vipMatch.group(1)!;
       final slot = vipMatch.group(2)!;
@@ -53,7 +58,9 @@ class CosmeticAssetVisual extends StatelessWidget {
 
   Widget _bundledAsset(String rawKey, [int index = 0]) {
     final candidates = _bundledAssetCandidates(rawKey);
-    if (index >= candidates.length) return const SizedBox.shrink();
+    if (index >= candidates.length) {
+      return emptyFallback ?? const SizedBox.shrink();
+    }
     return Image.asset(
       candidates[index],
       fit: fit,
@@ -72,8 +79,15 @@ class CosmeticAssetVisual extends StatelessWidget {
       builder: (context, snapshot) {
         final uri = snapshot.data;
         if (uri == null) return _bundledAsset(key);
+        final uriStr = uri.toString();
+        if (_isSvgaUrl(uriStr)) {
+          return SVGAEasyPlayer(
+            resUrl: uriStr,
+            fit: fit,
+          );
+        }
         return Image.network(
-          uri.toString(),
+          uriStr,
           fit: fit,
           alignment: alignment,
           gaplessPlayback: true,
@@ -83,16 +97,22 @@ class CosmeticAssetVisual extends StatelessWidget {
       },
     );
   }
-
-
-  Widget _network(String url) => Image.network(
-        url,
+  Widget _network(String url) {
+    if (_isSvgaUrl(url)) {
+      return SVGAEasyPlayer(
+        resUrl: url,
         fit: fit,
-        alignment: alignment,
-        gaplessPlayback: true,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (_, __, ___) => _fallback(),
       );
+    }
+    return Image.network(
+      url,
+      fit: fit,
+      alignment: alignment,
+      gaplessPlayback: true,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (_, __, ___) => _fallback(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +125,9 @@ class CosmeticAssetVisual extends StatelessWidget {
     return FutureBuilder<Uri?>(
       future: ShadowAssetRegistry.remoteUrl(key),
       builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return emptyFallback ?? const SizedBox.shrink();
+        }
         final uri = snapshot.data;
         if (uri == null) return _fallback();
         return _network(uri.toString());
@@ -112,8 +135,6 @@ class CosmeticAssetVisual extends StatelessWidget {
     );
   }
 }
-
-
 const kAnimatedWealthLv2630FrameAssetKey =
     'levels.wealth.lv26_30.profileFrame';
 
@@ -215,7 +236,6 @@ class _AnimatedProfileFrameVisualState extends State<AnimatedProfileFrameVisual>
     );
   }
 }
-
 class _WealthLv2630FrameFxPainter extends CustomPainter {
   _WealthLv2630FrameFxPainter(this.animation) : super(repaint: animation);
 
@@ -235,8 +255,6 @@ class _WealthLv2630FrameFxPainter extends CustomPainter {
     final outerRadius = shortest * .455;
     final ringRect = Rect.fromCircle(center: center, radius: ringRadius);
 
-    // Royal outer aura: two counter-moving arcs create depth without touching
-    // the avatar center.
     final auraPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -264,7 +282,6 @@ class _WealthLv2630FrameFxPainter extends CustomPainter {
       auraPaint,
     );
 
-    // Main polished-gold sweep.
     final sweepStart = -math.pi / 2 + cycle;
     const sweepAngle = math.pi * .42;
     final specularHalo = Paint()
@@ -309,8 +326,6 @@ class _WealthLv2630FrameFxPainter extends CustomPainter {
       specularCore,
     );
 
-    // Opposing wing accents: two shorter highlights move in opposite
-    // directions so the frame feels alive rather than simply rotating.
     final wingPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -336,7 +351,6 @@ class _WealthLv2630FrameFxPainter extends CustomPainter {
       wingPaint,
     );
 
-    // Crown / upper-gem pulse.
     final crown = Offset(center.dx, center.dy - shortest * .455);
     final crownGlow = Paint()
       ..shader = RadialGradient(
@@ -358,7 +372,6 @@ class _WealthLv2630FrameFxPainter extends CustomPainter {
       .48 + .44 * pulse,
     );
 
-    // Four tiny orbiting particles add premium motion while staying bounded.
     final particlePaint = Paint()
       ..blendMode = BlendMode.plus
       ..color = const Color(0xFFFFE7A0);
@@ -381,8 +394,6 @@ class _WealthLv2630FrameFxPainter extends CustomPainter {
       );
     }
 
-    // Timed sparkle burst: brief accents on the outer ornaments instead of
-    // constant visual noise.
     final burst = _burstEnvelope(t);
     if (burst > 0) {
       final burstAngles = <double>[
@@ -449,3 +460,4 @@ class _WealthLv2630FrameFxPainter extends CustomPainter {
   bool shouldRepaint(covariant _WealthLv2630FrameFxPainter oldDelegate) =>
       oldDelegate.animation != animation;
 }
+
