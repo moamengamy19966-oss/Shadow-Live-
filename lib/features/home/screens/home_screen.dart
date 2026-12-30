@@ -1738,7 +1738,8 @@ class HomeAccountHeader extends StatelessWidget {
                 ),
               ),
             ),
-        ),
+          ],
+         ),
         const SizedBox(height: 8),
         Row(
           children: [
