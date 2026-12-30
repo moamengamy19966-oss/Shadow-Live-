@@ -2748,10 +2748,11 @@ String? _localUploadedBackgroundUrl;
     final count = seats.length;
     final columns = count <= 8 ? 4 : (count <= 12 ? 4 : (count <= 20 ? 5 : 6));
     final compact = count > 12;
-    final micSize = count > 20 ? 38.0 : (compact ? 42.0 : 54.0);
-    final badgeSize = compact ? 17.0 : 20.0;
-    final nameSize = compact ? 8.5 : 10.0;
-    final starSize = compact ? 8.0 : 9.0;
+    final micSize = count > 20 ? 46.0 : (compact ? 52.0 : 66.0);
+    final avatarDiameter = micSize - 4.0;
+    final badgeSize = compact ? 18.0 : 22.0;
+    final nameSize = compact ? 9.5 : 11.0;
+    final starSize = compact ? 8.5 : 10.0;
 
       final session = VoiceRoomSessionController.instance;
     final expando = _seatEmojiSeenAtMs;
@@ -2784,7 +2785,7 @@ String? _localUploadedBackgroundUrl;
             crossAxisCount: columns,
             mainAxisSpacing: compact ? 5 : 14,
             crossAxisSpacing: compact ? 5 : 10,
-            childAspectRatio: compact ? .88 : .78,
+            childAspectRatio: compact ? .82 : .74,
           ),
           itemBuilder: (_, index) {
             final seat = seats[index];
@@ -2879,13 +2880,12 @@ String? _localUploadedBackgroundUrl;
                                         width: seat.occupied ? 1.5 : 1,
         ),
       ),
-      child: seat.occupied
-          ? (seat.mysteriousMode
-              ? const MysteriousIdentityAvatar(diameter: 44)
+                ? (seat.mysteriousMode
+              ? MysteriousIdentityAvatar(diameter: avatarDiameter)
               : ProfileAvatarWithFrame(
-                  diameter: compact ? 42 : 48,
+                  diameter: avatarDiameter,
+                  frameScale: 1.26,
                   userId: seat.uid,
-                  
                   backgroundColor: const Color(0xFF251B3F),
                   placeholderColor: Colors.white70,
                   fallbackProfile: <String, dynamic>{
@@ -2907,7 +2907,7 @@ String? _localUploadedBackgroundUrl;
                                                   ? Icons.admin_panel_settings_rounded
                                                   : Icons.lock_open_rounded)
                                               : Icons.add_rounded,
-                                  size: compact ? 19 : 24,
+                                  size: compact ? 23 : 28,
                                   color: seat.locked
                                       ? Colors.orangeAccent
                                       : seat.muteLocked
@@ -2918,21 +2918,7 @@ String? _localUploadedBackgroundUrl;
                                               : Colors.white38,
                                 ),
                         ),
-                  if (seat.frameActive && !seat.mysteriousMode)
-                    Positioned(
-                      left: -6,
-                      top: -6,
-                      child: IgnorePointer(
-                        child: SizedBox(
-                          width: micSize + 12,
-                          height: micSize + 12,
-                          child: CosmeticAssetVisual(
-                            assetKey: seat.frameAssetKey,
-                            imageUrl: seat.frameImageUrl,
-                          ),
-                        ),
-                      ),
-                    ),
+                  
                                      if (giftEffect != null)
                           Positioned(
                             left: (micSize - giftEffectSize) / 2,
@@ -7345,7 +7331,7 @@ if (mounted && uploadedUrl.isNotEmpty) {
                 builder: (context, constraints) {
                   final height = constraints.maxHeight;
                   final micTop = min(165.0, height * .21);
-                  final micHeight = max(320.0, height * .50);
+                  final micHeight = max(350.0, height * .53);
                   final feedTop = min(height - 145, micTop + micHeight - 6);
 
                   return Stack(
