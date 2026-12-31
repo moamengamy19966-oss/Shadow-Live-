@@ -415,7 +415,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
 
   Widget _diamondExchangeCard() {
     final diamonds = int.tryParse(_diamondAmount.text.trim()) ?? 0;
-    final coins = diamonds * 10000;
+    final coins = diamonds * 105000;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -435,8 +435,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
             ),
           ),
           const SizedBox(height: 5),
-          const Text(
-            'السعر المعتمد: 1 💎 = 10,000 🪙',
+          const Text('السعر المعتمد: 1 💎 = 105,000 🪙',
             style: TextStyle(
               color: Color(0xFFC9B8FF),
               fontWeight: FontWeight.w700,
@@ -631,7 +630,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'المستلم يحصل على 10,000 عملة مقابل كل 1 ألماس.',
+                  'المستلم يحصل على 105,000 عملة مقابل كل 1 ألماس.',
                   style: TextStyle(color: Colors.white60),
                 ),
                 const SizedBox(height: 14),
@@ -670,7 +669,7 @@ class _RechargeScreenState extends State<RechargeScreen> {
                   (int.tryParse(amount.text.trim()) ?? 0) > 0
                       ? 'سيستلم 🪙 ' +
                           formatCompactAmount(
-                            (int.tryParse(amount.text.trim()) ?? 0) * 10000,
+                            (int.tryParse(amount.text.trim()) ?? 0) * 105000,
                           )
                       : 'أدخل عدد الألماس',
                   style: const TextStyle(color: Colors.white60),
