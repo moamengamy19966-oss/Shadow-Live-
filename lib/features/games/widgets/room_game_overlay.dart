@@ -190,7 +190,7 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
             (g.gameId == 'witch' || g.gameId == 'greedy_cat') &&
             _remainingSeconds <= 0) {
           final nowMs = DateTime.now().millisecondsSinceEpoch;
-          if (nowMs - lastPollMs >= 1200) {
+          if (nowMs - lastPollMs >= 400) {
             lastPollMs = nowMs;
             unawaited(_loadState(silent: true));
           }
