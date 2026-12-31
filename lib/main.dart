@@ -2915,9 +2915,7 @@ String? _localUploadedBackgroundUrl;
                                 ),
                               ),
                             ),
-                          ),
-
-                  if (seat.occupied)
+                          ),     
                                         if (giftEffect != null)
                         Positioned(
                           left: (micSize - giftEffectSize) / 2,
@@ -2948,8 +2946,9 @@ String? _localUploadedBackgroundUrl;
                             ),
                           ),
                         ),
-                    Positioned(
-                      right: -2,
+                      if (seat.occupied)
+                        Positioned(
+                          right: -2,
                       bottom: -2,
                       child: Container(
                         width: badgeSize,
