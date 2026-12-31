@@ -2806,35 +2806,7 @@ String? _localUploadedBackgroundUrl;
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  if (giftEffect != null)
-  Positioned(
-    left: (micSize - giftEffectSize) / 2,
-    top: (micSize - giftEffectSize) / 2 - 8,
-    child: IgnorePointer(
-      child: TweenAnimationBuilder<double>(
-        key: ValueKey('seat-gift-${giftEffect.eventId}-${seat.uid}'),
-        tween: Tween<double>(begin: 0.3, end: 1.0),
-        duration: const Duration(milliseconds: 550),
-        curve: Curves.elasticOut,
-        builder: (context, scale, child) {
-          return Transform.scale(
-            scale: scale,
-            child: child,
-          );
-        },
-        child: SizedBox(
-          width: giftEffectSize,
-          height: giftEffectSize,
-          child: CosmeticAssetVisual(
-            assetKey: giftEffect.assetKey,
-            imageUrl: giftEffect.imageUrl,
-            fallbackAssetKey: giftEffect.fallbackAssetKey,
-            fit: BoxFit.contain,
-          ),
-        ),
-      ),
-    ),
-  ),
+                  
                   if (seat.voiceWaveActive && !seat.mysteriousMode)
                     Positioned(
                       left: -8,
@@ -2946,6 +2918,36 @@ String? _localUploadedBackgroundUrl;
                           ),
 
                   if (seat.occupied)
+                                        if (giftEffect != null)
+                        Positioned(
+                          left: (micSize - giftEffectSize) / 2,
+                          top: (micSize - giftEffectSize) / 2 - 8,
+                          child: IgnorePointer(
+                            child: TweenAnimationBuilder<double>(
+                              key: ValueKey(
+                                  'seat-gift-${giftEffect.eventId}-${seat.uid}'),
+                              tween: Tween<double>(begin: 0.3, end: 1.0),
+                              duration: const Duration(milliseconds: 550),
+                              curve: Curves.elasticOut,
+                              builder: (context, scale, child) {
+                                return Transform.scale(
+                                  scale: scale,
+                                  child: child,
+                                );
+                              },
+                              child: SizedBox(
+                                width: giftEffectSize,
+                                height: giftEffectSize,
+                                child: CosmeticAssetVisual(
+                                  assetKey: giftEffect.assetKey,
+                                  imageUrl: giftEffect.imageUrl,
+                                  fallbackAssetKey: giftEffect.fallbackAssetKey,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                     Positioned(
                       right: -2,
                       bottom: -2,
