@@ -194,6 +194,8 @@ class _RoomGameOverlaySheetState extends State<RoomGameOverlaySheet> {
             lastPollMs = nowMs;
             unawaited(_loadState(silent: true));
           }
+                } else {
+          lastPollMs = 0;
         }
       },
     );
