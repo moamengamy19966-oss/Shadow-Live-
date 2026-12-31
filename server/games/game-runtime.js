@@ -27,7 +27,7 @@ const FALLBACK_CONFIG=Object.freeze({
   targetRtpBps:TARGET_RTP_BPS,
   timezoneOffsetMinutes:240,
   roundDurationSeconds:30,
-  lockBeforeMs:3000,
+  lockBeforeMs:1200,
   resultHoldMs:4000,
   games:Object.freeze({
     greedy_cat:Object.freeze({
