@@ -388,10 +388,11 @@ export function calculateAgencyMonthEndSurplusFromSnapshot({
   if (threshold > progress) {
     throw new Error("agency_surplus_target_threshold_conflict");
   }
-  const surplusCoins = progress - threshold;
-  if (!Number.isSafeInteger(surplusCoins) || surplusCoins < 0) {
+    const rawSurplusCoins = progress - threshold;
+  if (!Number.isSafeInteger(rawSurplusCoins) || rawSurplusCoins < 0) {
     throw new Error("invalid_agency_target_surplus_coins");
   }
+  const surplusCoins = threshold > 0 ? Math.floor(rawSurplusCoins * 0.25) : 0;
   return {
     progressCoins: progress,
     completedTargetCoins: threshold,
