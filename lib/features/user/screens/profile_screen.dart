@@ -20,6 +20,7 @@ import '../../profile/screens/public_profile_screen.dart';
 import '../../profile/widgets/profile_wallet_overlay.dart';
 import '../../profile/screens/my_items_screen.dart';
 import '../../profile/screens/user_level_screen.dart';
+import '../../profile/services/user_level_service.dart';
 import '../../profile/widgets/profile_identity_status_strip.dart';
 import '../../profile/widgets/profile_compact_header_identity.dart';
 import '../../profile/services/follow_service.dart';
@@ -57,7 +58,22 @@ class _ProfileScreenState extends State<ProfileScreen>
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _profileSub;
   StreamSubscription<User?>? _authSub;
   String? _boundUid;
+  final UserLevelService _levelService = UserLevelService();
+  UserLevelSummary? _levelSummary;
 
+  Future<void> _loadLevelSummary(String uid) async {
+    if (uid.isEmpty || _guest) return;
+    final cached = UserLevelService.cachedForUser(uid);
+    if (cached != null && mounted) {
+      setState(() => _levelSummary = cached);
+    }
+    try {
+      final fresh = await _levelService.loadSelf();
+      if (mounted && _boundUid == uid) {
+        setState(() => _levelSummary = fresh);
+      }
+    } catch (_) {}
+  }
   @override
   void initState() {
     super.initState();
@@ -88,6 +104,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   @override
   void dispose() {
     _personalRoomActions.close();
+    _levelService.close();
     _authSub?.cancel();
     _profileSub?.cancel();
     _tabs.dispose();
@@ -137,6 +154,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
     if (uid != null && uid.isNotEmpty) {
       context.read<UserBloc>().add(LoadUserProfile(uid));
+            unawaited(_loadLevelSummary(uid));
     }
   }
 
@@ -566,9 +584,12 @@ class _ProfileScreenState extends State<ProfileScreen>
              
   Widget _ownBadges(Map<String, dynamic> profile) {
     final vip = _num(profile, ['effectiveVipLevel', 'vipLevel']);
-    final wealthLvl = _num(profile, ['wealthLevel']);
-    final attrLvl = _num(profile, ['attractionLevel']);
-    final gameLvl = _num(profile, ['gameLevel']);
+        final wealthLvl =
+        _levelSummary?.wealth.level ?? _num(profile, ['wealthLevel']);
+    final attrLvl =
+        _levelSummary?.attraction.level ?? _num(profile, ['attractionLevel']);
+    final gameLvl =
+        _levelSummary?.games.level ?? _num(profile, ['gameLevel']);
     final rawBadges = profile['badges'] is List
         ? (profile['badges'] as List)
             .map((e) => e.toString().trim())
@@ -746,9 +767,10 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
             identityStatus: ProfileIdentityStatusStrip(
          wealthCrestAssetKey: (profile['equippedWealthCrestKey'] ?? '').toString(),   
-              membershipDays: membershipDays,
-              wealthLevel: _num(profile, ['wealthLevel']),
-              attractionLevel: _num(profile, ['attractionLevel']),
+              membershipDays: membershipDays,           wealthLevel:
+               _levelSummary?.wealth.level ?? _num(profile, ['wealthLevel']),
+           attractionLevel: _levelSummary?.attraction.level ??
+               _num(profile, ['attractionLevel']),
               vipLevel: _num(profile, ['effectiveVipLevel']),
               age: profile['age'],
               gender: gender,
