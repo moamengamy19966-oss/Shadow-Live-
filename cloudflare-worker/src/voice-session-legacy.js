@@ -4981,6 +4981,7 @@ export default async function handler(req,res){
     const authorization=clean(req.headers.authorization);
     if(!authorization.startsWith("Bearer "))throw new ApiError("unauthorized",401);
     const lightweightPresenceAction=
+     action==="roomSeatAction"||
       action==="roomPresenceHeartbeat"||
       action==="roomPresenceLeave"||
       action==="roomPresenceState"||
