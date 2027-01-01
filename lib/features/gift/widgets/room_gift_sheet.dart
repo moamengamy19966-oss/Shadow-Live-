@@ -21,6 +21,13 @@ Future<void> showRoomGiftSheet(
   List<VoiceSeat> Function()? currentSeats,
   String Function()? currentOwnerPhotoUrl,
   Future<bool> Function()? ensurePresence,
+  void Function({
+    required GiftCatalogItem gift,
+    required int quantity,
+    required String recipientMode,
+    required List<String> recipientIds,
+    required bool useGiftBag,
+  })? onGiftSent,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -40,6 +47,7 @@ Future<void> showRoomGiftSheet(
       currentSeats: currentSeats,
       currentOwnerPhotoUrl: currentOwnerPhotoUrl,
       ensurePresence: ensurePresence,
+      onGiftSent: onGiftSent,
     ),
   );
 }
@@ -56,6 +64,7 @@ class _RoomGiftContext extends StatefulWidget {
     this.currentSeats,
     this.currentOwnerPhotoUrl,
     this.ensurePresence,
+    this.onGiftSent,
   });
 
   final String roomId;
@@ -63,13 +72,18 @@ class _RoomGiftContext extends StatefulWidget {
   final String ownerPhotoUrl;
   final List<RoomPresenceUser> participants;
   final List<VoiceSeat> seats;
-  // Read current lists when the already-existing room controller notifies.
-  // No second websocket, Firebase subscription or network request.
   final Listenable? rosterListenable;
   final List<RoomPresenceUser> Function()? currentParticipants;
   final List<VoiceSeat> Function()? currentSeats;
   final String Function()? currentOwnerPhotoUrl;
   final Future<bool> Function()? ensurePresence;
+  final void Function({
+    required GiftCatalogItem gift,
+    required int quantity,
+    required String recipientMode,
+    required List<String> recipientIds,
+    required bool useGiftBag,
+  })? onGiftSent;
 
   @override
   State<_RoomGiftContext> createState() => _RoomGiftContextState();
@@ -333,6 +347,19 @@ class _RoomGiftContextState extends State<_RoomGiftContext> {
     final totalCost = (result['totalCost'] as num?)?.toInt() ?? 0;
     final paidCost =
         (result['paidCost'] as num?)?.toInt() ?? (useGiftBag ? 0 : totalCost);
+        final onSent = widget.onGiftSent;
+    if (onSent != null) {
+      onSent(
+        gift: gift,
+        quantity: quantity,
+        recipientMode: modeAtTap,
+        recipientIds: idsAtTap,
+        useGiftBag: useGiftBag,
+      );
+      if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    }
     return GiftPickerSendResult(
       balanceCoins: balance,
       recipientCount: recipientCount,
