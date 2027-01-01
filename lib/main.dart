@@ -63,6 +63,8 @@ import 'features/room/services/room_moderation_service.dart';
 import 'features/room/services/room_moderator_service.dart';
 import 'features/room/widgets/room_chat_panel.dart';
 import 'features/gift/widgets/room_gift_sheet.dart';
+import 'features/gift/services/gift_catalog_service.dart';
+import 'features/gift/services/room_gift_service.dart';
 import 'features/room/widgets/room_moderator_manager_sheet.dart';
 import 'features/room/widgets/room_music_sheet.dart';
 import 'features/room/widgets/room_pk_panel.dart';
@@ -340,7 +342,92 @@ String? _localUploadedBackgroundUrl;
   bool _initialGameOpened = false;
   bool _roomRecoveryInFlight = false;
   bool _roomStageRecovered = false;
+  GiftCatalogItem? _roomComboGift;
+  int _roomComboCount = 0;
+  String _roomComboRecipientMode = 'owner';
+  List<String> _roomComboRecipientIds = <String>[];
+  bool _roomComboUseBag = false;
+  double _roomComboCountdown = 0.0;
+  Timer? _roomComboTimer;
+  bool _roomComboSending = false;
 
+  void _startRoomCombo({
+    required GiftCatalogItem gift,
+    required int quantity,
+    required String recipientMode,
+    required List<String> recipientIds,
+    required bool useGiftBag,
+    bool resetCount = false,
+  }) {
+    _roomComboTimer?.cancel();
+    setState(() {
+      _roomComboGift = gift;
+      _roomComboCount = resetCount ? quantity : (_roomComboCount + quantity);
+      _roomComboRecipientMode = recipientMode;
+      _roomComboRecipientIds = List<String>.from(recipientIds);
+      _roomComboUseBag = useGiftBag;
+      _roomComboCountdown = 1.0;
+    });
+    const totalMs = 4000;
+    const stepMs = 50;
+    _roomComboTimer = Timer.periodic(const Duration(milliseconds: stepMs), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      final next = _roomComboCountdown - (stepMs / totalMs);
+      if (next <= 0) {
+        t.cancel();
+        setState(() {
+          _roomComboCountdown = 0.0;
+          _roomComboGift = null;
+          _roomComboCount = 0;
+        });
+      } else {
+        setState(() => _roomComboCountdown = next);
+      }
+    });
+  }
+
+  Future<void> _sendRoomComboAgain() async {
+    final gift = _roomComboGift;
+    if (gift == null || _roomComboSending) return;
+    final roomId = (_roomArguments['roomId'] ?? '').toString().trim();
+    if (roomId.isEmpty) return;
+    setState(() => _roomComboSending = true);
+    try {
+      final result = await RoomGiftService().send(
+        roomId: roomId,
+        giftId: gift.id,
+        quantity: 1,
+        recipientMode: _roomComboRecipientMode,
+        recipientIds: _roomComboRecipientIds,
+        useGiftBag: _roomComboUseBag,
+      );
+      final balance = (result['balance'] as num?)?.toInt();
+      if (balance != null) {
+        GiftCatalogService.updateCachedBalance(balance);
+      }
+      if (mounted) {
+        _startRoomCombo(
+          gift: gift,
+          quantity: 1,
+          recipientMode: _roomComboRecipientMode,
+          recipientIds: _roomComboRecipientIds,
+          useGiftBag: _roomComboUseBag,
+          resetCount: false,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text('تعذر تكرار الهدية: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _roomComboSending = false);
+    }
+  }
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
