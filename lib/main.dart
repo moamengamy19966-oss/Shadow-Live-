@@ -2776,7 +2776,11 @@ String? _localUploadedBackgroundUrl;
                 'msgId': msgId,
               });
         }
-
+        if (liveEmoji.isNotEmpty) {
+          Future.delayed(const Duration(milliseconds: 4100), () {
+            if (mounted) setState(() {});
+          });
+        }
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
