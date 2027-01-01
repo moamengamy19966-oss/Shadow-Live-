@@ -7213,6 +7213,22 @@ if (mounted && uploadedUrl.isNotEmpty) {
                         currentOwnerPhotoUrl: () => _ownerPhotoUrl,
                         ensurePresence:
                             _voiceSession.ensureRoomPresenceReady,
+                                          onGiftSent: ({
+                        required gift,
+                        required quantity,
+                        required recipientMode,
+                        required recipientIds,
+                        required useGiftBag,
+                      }) {
+                        _startRoomCombo(
+                          gift: gift,
+                          quantity: quantity,
+                          recipientMode: recipientMode,
+                          recipientIds: recipientIds,
+                          useGiftBag: useGiftBag,
+                          resetCount: true,
+                        );
+                      },
                       ),
               color: const Color(0xFFFFD54A),
             ),
@@ -7623,6 +7639,209 @@ if (mounted && uploadedUrl.isNotEmpty) {
                       // A visual-only layer ABOVE the room UI, so transparent
                       // entrance vehicles can cross the whole stage. IgnorePointer
                       // in RoomEffectCoordinatorHost preserves every room tap.
+                                    if (_roomComboGift != null && _roomComboCountdown > 0)
+                Positioned(
+                  left: 14,
+                  bottom: 78,
+                  child: GestureDetector(
+                    onTap: _roomComboSending ? null : _sendRoomComboAgain,
+                    child: SizedBox(
+                      width: 64,
+                      height: 64,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox(
+                            width: 62,
+                            height: 62,
+                            child: CircularProgressIndicator(
+                              value: _roomComboCountdown.clamp(0.0, 1.0),
+                              strokeWidth: 3.5,
+                              backgroundColor: Colors.white24,
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                Color(0xFFFFD54A),
+                              ),
+                            ),
+                          ),
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                colors: [Color(0xFFFFB74D), Color(0xFFFF6D00)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CosmeticAssetVisual(
+                                    assetKey: _roomComboGift!.assetKey,
+                                    imageUrl: _roomComboGift!.imageUrl,
+                                    fallbackAssetKey: _roomComboGift!.assetKey,
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                                Text(
+                                  '${_roomComboCount}x',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.0,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedBuilder(
+                    animation: _roomEffectCoordinator,
+                    builder: (context, _) {
+                      final combo = _roomEffectCoordinator.activeComboBanner;
+                      if (combo == null) return const SizedBox.shrink();
+                      final seats = _roomSeatState?.seats ?? const <VoiceSeat>[];
+                      final targetSeats = seats
+                          .where(
+                            (s) =>
+                                s.occupied &&
+                                (combo.recipientUids.isEmpty ||
+                                    combo.recipientUids.contains(s.uid)),
+                          )
+                          .toList(growable: false);
+                      final cols = seats.length <= 8
+                          ? 4
+                          : (seats.length <= 12
+                              ? 4
+                              : (seats.length <= 20 ? 5 : 6));
+                      final rows = ((seats.isEmpty ? 8 : seats.length) / cols)
+                          .ceil()
+                          .clamp(1, 5);
+                      return Stack(
+                        children: [
+                          for (var i = 0; i < targetSeats.length; i++)
+                            Builder(
+                              builder: (_) {
+                                final s = targetSeats[i];
+                                final col = s.index % cols;
+                                final row = s.index ~/ cols;
+                                final targetX =
+                                    ((col + 0.5) / cols) * constraints.maxWidth - 22;
+                                final targetY = micTop +
+                                    ((row + 0.5) / rows) * micHeight -
+                                    22;
+                                return TweenAnimationBuilder<double>(
+                                  key: ValueKey<String>(
+                                    'fly-${combo.eventId}-${combo.comboCount}-${s.uid}',
+                                  ),
+                                  tween: Tween<double>(begin: 0.0, end: 1.0),
+                                  duration: const Duration(milliseconds: 650),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, t, child) {
+                                    final startX = constraints.maxWidth * 0.5 - 22;
+                                    final startY = effectTop + 18;
+                                    final left = startX + (targetX - startX) * t;
+                                    final top = startY + (targetY - startY) * t;
+                                    final opacity = t > 0.85
+                                        ? ((1.0 - t) / 0.15).clamp(0.0, 1.0)
+                                        : 1.0;
+                                    return Positioned(
+                                      left: left,
+                                      top: top,
+                                      child: Opacity(
+                                        opacity: opacity,
+                                        child: Transform.scale(
+                                          scale: 1.15 - (0.45 * t),
+                                          child: child,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: SizedBox(
+                                    width: 44,
+                                    height: 44,
+                                    child: CosmeticAssetVisual(
+                                      assetKey: combo.assetKey,
+                                      imageUrl: combo.imageUrl,
+                                      fallbackAssetKey: combo.fallbackAssetKey,
+                                      fit: BoxFit.contain,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          Positioned(
+                            top: effectTop + 10,
+                            left: 0,
+                            right: 0,
+                            child: Center(
+                              child: TweenAnimationBuilder<double>(
+                                key: ValueKey<String>(
+                                  'combo-badge-${combo.eventId}-${combo.comboCount}',
+                                ),
+                                tween: Tween<double>(begin: 1.28, end: 1.0),
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOutBack,
+                                builder: (context, scale, child) =>
+                                    Transform.scale(scale: scale, child: child),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xCC101624),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: const Color(0xFFFFD54A),
+                                      width: 1.4,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SizedBox(
+                                        width: 36,
+                                        height: 36,
+                                        child: CosmeticAssetVisual(
+                                          assetKey: combo.assetKey,
+                                          imageUrl: combo.imageUrl,
+                                          fallbackAssetKey: combo.fallbackAssetKey,
+                                          fit: BoxFit.contain,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        '×${combo.comboCount}',
+                                        style: const TextStyle(
+                                          color: Color(0xFFFFD54A),
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w900,
+                                        ),    
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
                       Positioned.fill(
                         child: RoomEffectCoordinatorHost(
                           coordinator: _roomEffectCoordinator,
