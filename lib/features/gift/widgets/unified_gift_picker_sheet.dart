@@ -601,13 +601,21 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
         };
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           SnackBar(content: Text(message)),
-        );
-      } catch (_) {
+        );      } catch (e) {
         if (mounted) {
           if (previousBalance != null && !useGiftBag) {
             setState(() => _balanceCoins = previousBalance);
           }
-          setState(() => _uncertainSendFingerprint = operationFingerprint);
+          final errText = e.toString();
+          final isNetworkUncertain = errText.contains('TimeoutException') ||
+              errText.contains('SocketException') ||
+              errText.contains('ClientException');
+          if (isNetworkUncertain) {
+            setState(() => _uncertainSendFingerprint = operationFingerprint);
+          }
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text('تعذر إرسال الهدية: $errText')),
+          );
         }
       }
 
@@ -1170,14 +1178,36 @@ class _UnifiedGiftPickerSheetState extends State<UnifiedGiftPickerSheet>
               ],
             ),
             const SizedBox(height: 6),
-          ],
-          if (_uncertainSendFingerprint != null)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-              child: Text(
-                'نتيجة الإرسال غير مؤكدة. يُسمح فقط بإعادة نفس العملية دون خصم جديد.',
-                style: TextStyle(color: Colors.amberAccent, fontSize: 10),
-                textAlign: TextAlign.center,
+          ],          if (_uncertainSendFingerprint != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Flexible(
+                    child: Text(
+                      'نتيجة الإرسال غير مؤكدة. أعد المحاولة أو اضغط تخطي.',
+                      style: TextStyle(color: Colors.amberAccent, fontSize: 10),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        setState(() => _uncertainSendFingerprint = null),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 24),
+                    ),
+                    child: const Text(
+                      'تخطي',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           if (_comboGift != null && (_comboCountdown.isAnimating || _sending))
