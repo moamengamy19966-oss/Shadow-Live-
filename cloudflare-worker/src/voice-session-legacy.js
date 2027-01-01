@@ -4287,7 +4287,37 @@ function utcSupportPeriods(date=new Date()){
     month,
   };
 }
-
+function computeRoomLevelProgress(room,monthlySupport=0){
+  const thresholds=[0,105000,525000,2100000,5250000,10500000];
+  const storedLevel=Math.max(1,Math.min(6,Number(room.level||1)));
+  const effectivePoints=Math.max(
+    0,
+    Number(room.levelPoints||0),
+    Number(monthlySupport||0),
+  );
+  let computedLevel=1;
+  for(let i=thresholds.length-1;i>=1;i--){
+    if(effectivePoints>=thresholds[i]){
+      computedLevel=i+1;
+      break;
+    }
+  }
+  const level=Math.max(storedLevel,Math.min(6,computedLevel));
+  if(level>=6){
+    return {
+      level:6,
+      levelPoints:effectivePoints,
+      levelTarget:thresholds[5],
+    };
+  }
+  const currentFloor=thresholds[level-1];
+  const nextTarget=thresholds[level];
+  return {
+    level,
+    levelPoints:Math.max(0,effectivePoints-currentFloor),
+    levelTarget:Math.max(1,nextTarget-currentFloor),
+  };
+}
 async function supporterRankingUserSnapshots(db,list,viewerUid,maxUsers){
   const ids=[];
   const seen=new Set();
@@ -4626,9 +4656,7 @@ async function roomInsights(db,uid,body={}){
   return {
     ok:true,
     roomId,
-    level:Math.max(1,Number(room.level||1)),
-    levelPoints:Math.max(0,Number(room.levelPoints||0)),
-    levelTarget:Math.max(1,Number(room.levelTarget||1000)),
+        ...computeRoomLevelProgress(room,monthlySupport),
     followerCount:Math.max(0,Number(room.followerCount||0)),
     followed:followSnap.exists,
     favorited:favoriteSnap.exists,
@@ -4893,9 +4921,7 @@ async function roomBootstrap(db,decoded,body){
     },
     insights:{
       roomId,
-      level:Math.max(1,Number(room.level||1)),
-      levelPoints:Math.max(0,Number(room.levelPoints||0)),
-      levelTarget:Math.max(1,Number(room.levelTarget||1000)),
+         ...computeRoomLevelProgress(room,monthlySupport),
       followerCount:Math.max(0,Number(room.followerCount||0)),
       followed:followSnap.exists,
       favorited:favoriteSnap.exists,
