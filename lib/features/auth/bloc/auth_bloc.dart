@@ -156,8 +156,79 @@ class AuthBloc extends Bloc<AuthEvent,AuthState>{
 
  Future<UserCredential> _providerCredential(AuthProvider provider)async{return kIsWeb?FirebaseAuth.instance.signInWithPopup(provider):FirebaseAuth.instance.signInWithProvider(provider);}
  Future<void> _onAppleSignInRequested(AppleSignInRequested event,Emitter<AuthState> emit)async{emit(AuthLoading());try{if(!await _providerEnabled('apple',emit))return;final p=OAuthProvider('apple.com')..addScope('email')..addScope('name');final c=await _providerCredential(p);final u=c.user;if(u==null){emit(Unauthenticated());return;}await _emitUser(u,emit);}on FirebaseAuthException catch(e){if(e.code=='popup-closed-by-user'||e.code=='cancelled-popup-request'){emit(Unauthenticated());}else{emit(AuthError(providerSignInErrorMessage('Apple', e)));}}catch(e){emit(AuthError(e.toString()));}}
- Future<void> _onGoogleSignInRequested(GoogleSignInRequested event,Emitter<AuthState> emit)async{emit(AuthLoading());try{if(!await _providerEnabled('google',emit))return;final p=GoogleAuthProvider()..setCustomParameters({'prompt':'select_account'});final c=await _providerCredential(p);final u=c.user;if(u==null){emit(Unauthenticated());return;}await _emitUser(u,emit);}on FirebaseAuthException catch(e){if(e.code=='popup-closed-by-user'||e.code=='cancelled-popup-request'){emit(Unauthenticated());}else{emit(AuthError(providerSignInErrorMessage('Google', e)));}}catch(e){emit(AuthError(e.toString()));}}
- Future<void> _onFacebookSignInRequested(FacebookSignInRequested event,Emitter<AuthState> emit)async{emit(AuthLoading());try{if(!await _providerEnabled('facebook',emit))return;final p=FacebookAuthProvider()..addScope('email');final credential=await _providerCredential(p);final user=credential.user;if(user==null){emit(Unauthenticated());return;}await _emitUser(user,emit);}on FirebaseAuthException catch(e){if(e.code=='popup-closed-by-user'||e.code=='cancelled-popup-request'){emit(Unauthenticated());}else{emit(AuthError(providerSignInErrorMessage('Facebook', e)));}}catch(e){emit(AuthError(e.toString()));}}
+  Future<void> _onGoogleSignInRequested(GoogleSignInRequested event, Emitter<AuthState> emit) async {
+  emit(AuthLoading());
+  try {
+   if (!await _providerEnabled('google', emit)) return;
+   if (kIsWeb) {
+    final p = GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'});
+    final c = await FirebaseAuth.instance.signInWithPopup(p);
+    final u = c.user;
+    if (u == null) { emit(Unauthenticated()); return; }
+    await _emitUser(u, emit);
+    return;
+   }
+   final googleUser = await GoogleSignIn().signIn();
+   if (googleUser == null) {
+    emit(Unauthenticated());
+    return;
+   }
+   final googleAuth = await googleUser.authentication;
+   final cred = GoogleAuthProvider.credential(
+    accessToken: googleAuth.accessToken,
+    idToken: googleAuth.idToken,
+   );
+   final c = await FirebaseAuth.instance.signInWithCredential(cred);
+   final u = c.user;
+   if (u == null) { emit(Unauthenticated()); return; }
+   await _emitUser(u, emit);
+  } on FirebaseAuthException catch (e) {
+   if (e.code == 'popup-closed-by-user' || e.code == 'cancelled-popup-request') {
+    emit(Unauthenticated());
+   } else {
+    emit(AuthError(providerSignInErrorMessage('Google', e)));
+   }
+  } catch (e) {
+   emit(AuthError(e.toString()));
+  }
+ }
+
+ Future<void> _onFacebookSignInRequested(FacebookSignInRequested event, Emitter<AuthState> emit) async {
+  emit(AuthLoading());
+  try {
+   if (!await _providerEnabled('facebook', emit)) return;
+   if (kIsWeb) {
+    final p = FacebookAuthProvider()..addScope('email');
+    final c = await FirebaseAuth.instance.signInWithPopup(p);
+    final u = c.user;
+    if (u == null) { emit(Unauthenticated()); return; }
+    await _emitUser(u, emit);
+    return;
+   }
+   final result = await FacebookAuth.instance.login(permissions: ['email', 'public_profile']);
+   if (result.status == LoginStatus.cancelled) {
+    emit(Unauthenticated());
+    return;
+   }
+   if (result.status != LoginStatus.success || result.accessToken == null) {
+    emit(AuthError(result.message ?? 'تعذر تسجيل الدخول عبر فيسبوك'));
+    return;
+   }
+   final cred = FacebookAuthProvider.credential(result.accessToken!.tokenString);
+   final c = await FirebaseAuth.instance.signInWithCredential(cred);
+   final u = c.user;
+   if (u == null) { emit(Unauthenticated()); return; }
+   await _emitUser(u, emit);
+  } on FirebaseAuthException catch (e) {
+   if (e.code == 'popup-closed-by-user' || e.code == 'cancelled-popup-request') {
+    emit(Unauthenticated());
+   } else {
+    emit(AuthError(providerSignInErrorMessage('Facebook', e)));
+   }
+  } catch (e) {
+   emit(AuthError(e.toString()));
+  }
+ }
  Future<void> _onSignInRequested(SignInRequested event,Emitter<AuthState> emit)async{emit(AuthLoading());try{if(!await _providerEnabled('email',emit))return;final c=await _firebaseService.signInWithEmail(event.email,event.password);final u=c.user;if(u==null){emit(Unauthenticated());return;}await u.reload();final current=FirebaseAuth.instance.currentUser??u;if(_needsEmailVerification(current)){emit(EmailVerificationRequired(current));return;}await _emitUser(current,emit,seed:{'email':event.email});}catch(e){emit(AuthError(e.toString()));}}
  Future<void> _onSignUpRequested(SignUpRequested event,Emitter<AuthState> emit)async{emit(AuthLoading());try{if(!await _providerEnabled('email',emit))return;final c=await _firebaseService.signUpWithEmail(event.email,event.password);final u=c.user;if(u==null){emit(Unauthenticated());return;}try{await _sendVerification(u);}catch(_){}emit(EmailVerificationRequired(u));}catch(e){emit(AuthError(e.toString()));}}
 
