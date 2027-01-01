@@ -30,6 +30,8 @@ class RoomVisualEffect {
     required this.durationMs,
     required this.recipientUids,
     this.size = 0,
+    this.quantity = 1,
+    this.comboCount = 1,
     this.displayName = '',
     this.profileImageUrl = '',
     this.badgeLabel = '',
@@ -45,6 +47,8 @@ class RoomVisualEffect {
   final int durationMs;
   final List<String> recipientUids;
   final int size;
+  final int quantity;
+  final int comboCount;
   final String displayName;
   final String profileImageUrl;
   final String badgeLabel;
@@ -78,6 +82,11 @@ class RoomEffectCoordinator extends ChangeNotifier {
   Timer? _roomJoinTimer;
   Timer? _cinematicTimer;
   Timer? _seatCleanupTimer;
+    final Map<String, int> _giftComboCounts = <String, int>{};
+  final Map<String, int> _giftComboUpdatedAtMs = <String, int>{};
+  RoomVisualEffect? _activeComboBanner;
+  Timer? _comboBannerTimer;
+  RoomVisualEffect? get activeComboBanner => _activeComboBanner;
   bool _visualEnabled = true;
   bool _effectSoundEnabled = true;
   final Future<void> Function(String assetKey)? _playEffectSound;
@@ -389,6 +398,17 @@ class RoomEffectCoordinator extends ChangeNotifier {
             ? <String>[message['recipientUid'].toString().trim()]
             : const <String>[];
 
+    final quantity = ((message['quantity'] as num?)?.toInt() ?? 1).clamp(1, 1000000);
+    final senderUidForCombo = (message['senderUid'] ?? '').toString().trim();
+    final giftKey = (message['giftId'] ?? assetKey).toString().trim();
+    final comboKey = '$senderUidForCombo|$giftKey';
+    final lastComboMs = _giftComboUpdatedAtMs[comboKey] ?? 0;
+    final nextCombo = (nowMs - lastComboMs) <= 5000
+        ? (_giftComboCounts[comboKey] ?? 0) + quantity
+        : quantity;
+    _giftComboCounts[comboKey] = nextCombo;
+    _giftComboUpdatedAtMs[comboKey] = nowMs;
+
     final event = RoomVisualEffect(
       eventId: eventId,
       kind: 'gift',
@@ -399,9 +419,19 @@ class RoomEffectCoordinator extends ChangeNotifier {
       durationMs: durationMs,
       recipientUids: recipients,
       size: size,
+      quantity: quantity,
+      comboCount: nextCombo,
       displayName: (message['displayName'] ?? '').toString(),
       profileImageUrl: (message['profileImageUrl'] ?? '').toString(),
     );
+
+    _comboBannerTimer?.cancel();
+    _activeComboBanner = event;
+    _comboBannerTimer = Timer(const Duration(milliseconds: 3800), () {
+      _comboBannerTimer = null;
+      _activeComboBanner = null;
+      notifyListeners();
+    });
 
     if (recipients.isNotEmpty) {
       _showSeatEffect(event);
