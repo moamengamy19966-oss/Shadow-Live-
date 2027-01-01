@@ -7750,7 +7750,8 @@ if (mounted && uploadedUrl.isNotEmpty) {
                                   curve: Curves.easeOutCubic,
                                   builder: (context, t, child) {
                                     final startX = constraints.maxWidth * 0.5 - 22;
-                                    final startY = effectTop + 18;
+                                   final startY = micTop + 40;
+                                    
                                     final left = startX + (targetX - startX) * t;
                                     final top = startY + (targetY - startY) * t;
                                     final opacity = t > 0.85
@@ -7782,7 +7783,7 @@ if (mounted && uploadedUrl.isNotEmpty) {
                               },
                             ),
                           Positioned(
-                            top: effectTop + 10,
+                            top: micTop + 40,
                             left: 0,
                             right: 0,
                             child: Center(
