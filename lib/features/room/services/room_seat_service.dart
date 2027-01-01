@@ -256,7 +256,7 @@ class RoomSeatService {
             );
 
   static final http.Client _sharedClient = http.Client();
-  static const Duration _requestTimeout = Duration(seconds: 15);
+  static const Duration _requestTimeout = Duration(seconds: 10);
   static const Duration _tokenTtl = Duration(minutes: 45);
 
   static String? _cachedToken;
