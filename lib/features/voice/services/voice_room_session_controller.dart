@@ -508,7 +508,36 @@ class VoiceRoomSessionController extends ChangeNotifier {
       _roomChatMessages.removeRange(0, _roomChatMessages.length - 60);
     }
   }
+  int _chatClearedAtMs = 0;
 
+  bool get canClearRoomChat {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (uid.isEmpty) return false;
+    if (isOwner) return true;
+    final admins = _lastRawRoomState['adminUids'];
+    if (admins is List && admins.map((e) => e.toString()).contains(uid)) {
+      return true;
+    }
+    final mods = _lastRawRoomState['moderators'];
+    if (mods is List && mods.map((e) => e.toString()).contains(uid)) {
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> clearRoomChatForEveryone() async {
+    final targetRoomId = roomId.trim();
+    if (!_active || targetRoomId.isEmpty || !canClearRoomChat) return;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    _chatClearedAtMs = nowMs;
+    _roomChatMessages.clear();
+    _roomRecentJoinNotices.clear();
+    notifyListeners();
+    await FirebaseFirestore.instance
+        .collection('rooms')
+        .doc(targetRoomId)
+        .set(<String, dynamic>{'chatClearedAtMs': nowMs}, SetOptions(merge: true));
+  }
   void prepareRoomChatReply(Map<String, dynamic> message) {
     final id = (message['id'] ?? '').toString().trim();
     final senderUid = (message['senderUid'] ?? '').toString().trim();
@@ -1027,6 +1056,12 @@ class VoiceRoomSessionController extends ChangeNotifier {
           'activeRoomBackgroundExpiresAtMs':
               data['activeRoomBackgroundExpiresAtMs'] ?? 0,
         };
+                final clearedAt = (data['chatClearedAtMs'] as num?)?.toInt() ?? 0;
+        if (clearedAt > _chatClearedAtMs) {
+          _chatClearedAtMs = clearedAt;
+          _roomChatMessages.clear();
+          _roomRecentJoinNotices.clear();
+        }
         final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
         final ownerUid =
             (data['ownerUid'] ?? data['ownerId'] ?? data['hostId'] ?? '')
@@ -1351,6 +1386,7 @@ class VoiceRoomSessionController extends ChangeNotifier {
     _refreshScoresAfterReconnect = false;
     _lastRawRoomState = <String, dynamic>{};
     _roomChatMessages.clear();
+    _chatClearedAtMs = 0;
     _roomRecentJoinNotices.clear();
     _roomParticipants.clear();
     _roomChatReplyTarget = null;
