@@ -2083,33 +2083,36 @@ export async function sendRoomGift(db, senderUid, body = {}, options = {}) {
       recipientIds.length === 1
         ? first.roomReceiverName
         : String(recipientIds.length) + " مستخدمين";
-    const premiumEvent = premiumGiftCelebrationEvent({
-      operationId: key,
-      gift,
-      quantity,
-      totalCost: paidCost,
-      sender: {
-        uid: senderUid,
-        displayName: senderName,
-        profileImageUrl: senderPhoto,
-        publicId: clean(sender.publicId),
-      },
-      receiver: recipientIds.length === 1
-        ? {
-            uid: first.receiverId,
-            displayName: first.receiverName,
-            profileImageUrl: first.receiverProfileImageUrl,
-          }
-        : {},
-      roomId,
-      nowMs,
-    });
+        const premiumEvents = recipientResults
+      .map((item, idx) =>
+        premiumGiftCelebrationEvent({
+          operationId:
+            recipientResults.length === 1 ? key : `${key}_${idx + 1}`,
+          gift,
+          quantity,
+          totalCost: paidRecipientCost,
+          sender: {
+            uid: senderUid,
+            displayName: senderName,
+            profileImageUrl: senderPhoto,
+            publicId: clean(sender.publicId),
+          },
+          receiver: {
+            uid: item.receiverId,
+            displayName: item.receiverName,
+            profileImageUrl: item.receiverProfileImageUrl,
+          },
+          roomId,
+          nowMs: nowMs + idx,
+        }),
+      )
+      .filter(Boolean);
     return {
       ok: true,
       code: "ok",
       ...resultData,
       _rocketFeedEvents: rocketAdvance.explosions,
-      _globalAppEvents: premiumEvent ? [premiumEvent] : [],
+      _globalAppEvents: premiumEvents,
       _chatEvent: {
         roomId,
         message: {
@@ -2186,7 +2189,7 @@ export async function roomGift(request, env, ctx) {
   }
 
   try {
-    const decoded = await verifyFirebaseIdToken(request, env);
+    const decoded = await verifyFirebaseIdToken(request, env, { checkUserState: false });
     if (decoded.firebase?.sign_in_provider === "anonymous") {
       throw new ApiError("account_required", 403);
     }
