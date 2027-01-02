@@ -4247,10 +4247,19 @@ String? _localUploadedBackgroundUrl;
                                   _runLuckyWheel();
                                 }
                               : () => comingSoon('عجلة الحظ للمشرفين فقط'),
-                          iconColor: const Color(0xFFFFF59D),
-                        ),
-                        _RoomToolToggle(
-                          icon: Icons.auto_awesome_rounded,
+                      iconColor: const Color(0xFFFFF59D),
+                    ),
+                    if (_voiceSession.canClearRoomChat)
+                      tool(
+                        icon: Icons.cleaning_services_rounded,
+                        label: 'مسح الدردشة',
+                        onTap: () async {
+                          Navigator.pop(sheetContext);
+                          await _voiceSession.clearRoomChatForEveryone();
+                        },
+                        iconColor: const Color(0xFFFF6B6B),
+                      ),
+                    _RoomToolToggle(
                           label: 'مؤثرات الغرفة',
                           value: _roomEffectsEnabled,
                           onChanged: toggleRoomEffects,
