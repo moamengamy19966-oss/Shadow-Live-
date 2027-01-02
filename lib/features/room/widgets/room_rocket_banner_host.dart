@@ -483,13 +483,12 @@ class _RoomRocketBannerHostState extends State<RoomRocketBannerHost> {
             ),
           )
                 else if (event != null) ...[
-          if (_voice.active && _voice.roomId == event.roomId)
+                    if (_voice.active && _voice.roomId == event.roomId)
             Positioned.fill(
               child: IgnorePointer(
-                child: LegendaryGiftVisual(
+                child: _AnimatedRocketLaunchExplosion(
                   key: ValueKey('room-rocket-boom-${event.id}'),
-                  assetKey: 'rocket',
-                  durationMs: 4800,
+                  level: event.level,
                 ),
               ),
             ),
@@ -853,6 +852,226 @@ class _PremiumBannerGiftVisual extends StatelessWidget {
           url.toString(),
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => _bundledFallback(),
+        );
+      },
+    );
+  }
+}
+class _AnimatedRocketLaunchExplosion extends StatefulWidget {
+  const _AnimatedRocketLaunchExplosion({
+    super.key,
+    required this.level,
+  });
+
+  final int level;
+
+  @override
+  State<_AnimatedRocketLaunchExplosion> createState() =>
+      _AnimatedRocketLaunchExplosionState();
+}
+
+class _AnimatedRocketLaunchExplosionState
+    extends State<_AnimatedRocketLaunchExplosion>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 4200),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value;
+        final isFlying = t < 0.42;
+        final flyT = (t / 0.42).clamp(0.0, 1.0);
+        final boomT = ((t - 0.42) / 0.58).clamp(0.0, 1.0);
+        final curvedFly = Curves.easeInOutCubic.transform(flyT);
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final h = constraints.maxHeight;
+            final centerX = w * 0.5;
+            final centerY = h * 0.42;
+            final startY = h * 0.88;
+            final rocketY = startY + (centerY - startY) * curvedFly;
+
+            return Stack(
+              children: [
+                if (isFlying) ...[
+                  Positioned(
+                    left: centerX - 18,
+                    top: rocketY + 34,
+                    child: Opacity(
+                      opacity: (0.4 + 0.6 * flyT).clamp(0.0, 1.0),
+                      child: Container(
+                        width: 36,
+                        height: 60 + 70 * flyT,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0xFFFFF59D),
+                              Color(0xFFFF9800),
+                              Color(0xFFFF3D00),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: centerX - 42,
+                    top: rocketY - 42,
+                    child: Transform.rotate(
+                      angle: -math.pi / 4,
+                      child: Container(
+                        width: 84,
+                        height: 84,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFFF9800)
+                                  .withValues(alpha: 0.75),
+                              blurRadius: 28,
+                              spreadRadius: 6,
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.rocket_launch_rounded,
+                          color: Color(0xFFFFD54A),
+                          size: 74,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                if (!isFlying) ...[
+                  Positioned(
+                    left: centerX - (30 + 180 * boomT),
+                    top: centerY - (30 + 180 * boomT),
+                    child: Opacity(
+                      opacity: (1.0 - boomT).clamp(0.0, 1.0),
+                      child: Container(
+                        width: (30 + 180 * boomT) * 2,
+                        height: (30 + 180 * boomT) * 2,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFFFD54A),
+                            width: 6 * (1.0 - boomT * 0.7),
+                          ),
+                          gradient: RadialGradient(
+                            colors: [
+                              const Color(0xFFFFF59D)
+                                  .withValues(alpha: 0.55 * (1.0 - boomT)),
+                              const Color(0xFFFF6D00)
+                                  .withValues(alpha: 0.28 * (1.0 - boomT)),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (var i = 0; i < 12; i++)
+                    Builder(
+                      builder: (_) {
+                        final angle = (i / 12.0) * math.pi * 2;
+                        final dist =
+                            25 + 165 * Curves.easeOutCubic.transform(boomT);
+                        final px = centerX + math.cos(angle) * dist - 14;
+                        final py = centerY + math.sin(angle) * dist - 14;
+                        final isCoin = i.isEven;
+                        return Positioned(
+                          left: px,
+                          top: py,
+                          child: Opacity(
+                            opacity: (1.0 - boomT).clamp(0.0, 1.0),
+                            child: Transform.scale(
+                              scale: 1.25 - 0.55 * boomT,
+                              child: Icon(
+                                isCoin
+                                    ? Icons.monetization_on_rounded
+                                    : Icons.auto_awesome_rounded,
+                                color: isCoin
+                                    ? const Color(0xFFFFD54A)
+                                    : const Color(0xFFFF8A65),
+                                size: 28,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: centerY - 28,
+                    child: Center(
+                      child: Opacity(
+                        opacity: boomT > 0.8
+                            ? ((1.0 - boomT) / 0.2).clamp(0.0, 1.0)
+                            : 1.0,
+                        child: Transform.scale(
+                          scale: 0.85 +
+                              0.3 *
+                                  math.sin(
+                                    math.min(1.0, boomT * 2) * math.pi / 2,
+                                  ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFF6D00), Color(0xFFFFD54A)],
+                              ),
+                              borderRadius: BorderRadius.circular(999),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x99FF9800),
+                                  blurRadius: 24,
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              '🚀 صاروخ LV.${widget.level} انفجر!',
+                              style: const TextStyle(
+                                color: Color(0xFF1A1025),
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
         );
       },
     );
