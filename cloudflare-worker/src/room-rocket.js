@@ -2,20 +2,9 @@ const DEFAULT_LEVELS = [
   {
     id: "lv1",
     level: 1,
-    thresholdCoins: 100000,
-    winProbabilityBps: 3000,
-    coinPrizes: [
-      { coins: 100, weight: 45 },
-      { coins: 300, weight: 30 },
-      { coins: 500, weight: 18 },
-      { coins: 1000, weight: 7 },
-    ],
-  },
-  {
-    id: "lv2",
-    level: 2,
-    thresholdCoins: 500000,
-    winProbabilityBps: 3000,
+    thresholdCoins: 105000,
+    winProbabilityBps: 5000,
+    top3WinProbabilityBps: 8500,
     coinPrizes: [
       { coins: 500, weight: 40 },
       { coins: 1000, weight: 30 },
@@ -24,27 +13,42 @@ const DEFAULT_LEVELS = [
     ],
   },
   {
-    id: "lv3",
-    level: 3,
-    thresholdCoins: 1000000,
-    winProbabilityBps: 3000,
+    id: "lv2",
+    level: 2,
+    thresholdCoins: 525000,
+    winProbabilityBps: 5000,
+    top3WinProbabilityBps: 8500,
     coinPrizes: [
-      { coins: 1000, weight: 40 },
-      { coins: 3000, weight: 30 },
-      { coins: 7000, weight: 20 },
-      { coins: 15000, weight: 10 },
+      { coins: 2000, weight: 40 },
+      { coins: 5000, weight: 30 },
+      { coins: 10000, weight: 20 },
+      { coins: 25000, weight: 10 },
     ],
   },
   {
-    id: "lv4",
-    level: 4,
-    thresholdCoins: 5000000,
-    winProbabilityBps: 3000,
+    id: "lv3",
+    level: 3,
+    thresholdCoins: 1050000,
+    winProbabilityBps: 5500,
+    top3WinProbabilityBps: 9000,
     coinPrizes: [
       { coins: 5000, weight: 40 },
       { coins: 10000, weight: 30 },
       { coins: 25000, weight: 20 },
       { coins: 50000, weight: 10 },
+    ],
+  },
+  {
+    id: "lv4",
+    level: 4,
+    thresholdCoins: 3150000,
+    winProbabilityBps: 6000,
+    top3WinProbabilityBps: 9000,
+    coinPrizes: [
+      { coins: 15000, weight: 40 },
+      { coins: 35000, weight: 30 },
+      { coins: 75000, weight: 20 },
+      { coins: 150000, weight: 10 },
     ],
   },
 ];
@@ -53,10 +57,12 @@ export function defaultRoomRocketConfig() {
   return {
     enabled: true,
     explosionDurationSeconds: 10,
-    winProbabilityBps: 3000,
-    topContributorAttempts: 2,
+    winProbabilityBps: 5000,
+    top3WinProbabilityBps: 8500,
+    top3ExclusiveTopPrizesCount: 3,
+    topContributorAttempts: 3,
     regularAttempts: 1,
-    cosmeticDurationHours: [24, 72, 168],
+    cosmeticDurationHours:24,
     cosmeticStackCapHours: 720,
     noWinMessageAr: "حظ أوفر في المرة القادمة",
     rewardTypes: ["coins", "frame", "entrance", "voice_wave", "room_background"],
@@ -134,6 +140,12 @@ export function normalizeRoomRocketConfig(raw = {}) {
         0,
         10000,
       ),
+      top3WinProbabilityBps: integer(
+        item?.top3WinProbabilityBps ?? raw.top3WinProbabilityBps ?? fallback.top3WinProbabilityBps ?? 8500,
+        "invalid_win_probability",
+        0,
+        10000,
+      ),
       coinPrizes: normalizeCoinPrizes(item?.coinPrizes, fallback.coinPrizes),
       frameRewards: normalizeCosmeticRewards(item?.frameRewards, "frame"),
       entranceRewards: normalizeCosmeticRewards(item?.entranceRewards, "entrance"),
@@ -159,8 +171,15 @@ export function normalizeRoomRocketConfig(raw = {}) {
       0,
       10000,
     ),
+    top3WinProbabilityBps: integer(
+      raw.top3WinProbabilityBps ?? defaults.top3WinProbabilityBps,
+      "invalid_win_probability",
+      0,
+      10000,
+    ),
+    top3ExclusiveTopPrizesCount: 3,
     regularAttempts: 1,
-    topContributorAttempts: 2,
+    topContributorAttempts: 3,
     cosmeticDurationHours: Array.isArray(raw.cosmeticDurationHours)
       ? raw.cosmeticDurationHours.map((value) =>
           integer(value, "invalid_reward_duration", 1, 8760))
@@ -296,54 +315,3 @@ export function advanceRoomRocket({
       startsAtMs: startAtMs,
       endsAtMs: endAtMs,
       durationSeconds: policy.explosionDurationSeconds,
-      winProbabilityBps: level.winProbabilityBps,
-      triggerUid: sender.uid,
-      triggerDisplayName: clean(sender.displayName),
-      triggerProfileImageUrl: clean(sender.profileImageUrl),
-      triggerMysteriousMode: sender.mysteriousMode === true,
-      triggerMysteriousId: sender.mysteriousMode === true
-        ? clean(sender.mysteriousId).slice(0, 9)
-        : "",
-      contributors: ranked,
-      contributorIds: ranked.map((item) => item.uid),
-      top3: ranked.slice(0, 3),
-      rewardTypes: policy.rewardTypes,
-      rewardPool: {
-        coinPrizes: level.coinPrizes.map((item) => ({ ...item })),
-        frameRewards: level.frameRewards.map((item) => ({ ...item })),
-        entranceRewards: level.entranceRewards.map((item) => ({ ...item })),
-        voiceWaveRewards: level.voiceWaveRewards.map((item) => ({ ...item })),
-        roomBackgroundRewards: level.roomBackgroundRewards.map((item) => ({ ...item })),
-      },
-      cosmeticStackCapHours: policy.cosmeticStackCapHours,
-      noWinMessageAr: policy.noWinMessageAr,
-      regularAttempts: 1,
-      topContributorAttempts: 2,
-      vipRewardEnabled: false,
-      status: "queued",
-    });
-
-    queueAvailableAtMs = endAtMs;
-    progressCoins = 0;
-    contributors = {};
-    levelIndex += 1;
-    if (levelIndex >= policy.levels.length) {
-      levelIndex = 0;
-      cycleNumber += 1;
-    }
-  }
-
-  return {
-    nextState: {
-      cycleNumber,
-      levelIndex,
-      currentLevel: levelIndex + 1,
-      progressCoins,
-      levelThresholdCoins: policy.levels[levelIndex].thresholdCoins,
-      levelContributors: contributors,
-      queueAvailableAtMs,
-      explosionSequence: sequence,
-    },
-    explosions,
-  };
-}
