@@ -124,10 +124,20 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     return false;
   }
 
+    static DateTime? _rawCacheTime;
+  static Map<String, Map<String, dynamic>> _rawProfilesCache = {};
+  static List<Map<String, dynamic>> _rawTxCache = [];
+  static Map<String, String>? _rawCpCache;
+
   Future<Map<String, String>> _fetchActiveCpPairs(
     FirebaseFirestore db,
     Map<String, Map<String, dynamic>> cachedProfiles,
   ) async {
+    if (_rawCpCache != null &&
+        _rawCacheTime != null &&
+        DateTime.now().difference(_rawCacheTime!).inSeconds < 45) {
+      return _rawCpCache!;
+    }
     final Map<String, String> cpMap = {};
 
     void linkPair(String a, String b) {
@@ -139,37 +149,65 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       }
     }
 
-       for (final colName in [
-      'relationships',
-      'relationship_active_pairs',
-      'user_relationships',
-      'relations',
-    ]) {
-      try {
-        final snap = await db.collection(colName).limit(200).get();
-        for (final doc in snap.docs) {
-          final d = doc.data();
-          final type = (d['type'] ?? d['relationType'] ?? d['relationshipType'] ?? d['category'] ?? '').toString().toUpperCase().trim();
-          final status = (d['status'] ?? 'active').toString().toLowerCase().trim();
-          final isCp = type == 'CP' || type == 'LOVER' || type == 'LOVERS' || type == 'COUPLE' || type == 'عشاق';
-          if (!isCp) continue;
-          if (status == 'rejected' || status == 'ended' || status == 'cancelled' || status == 'broken') {
-            continue;
+    await Future.wait([
+      for (final colName in [
+        'relationships',
+        'relationship_active_pairs',
+        'user_relationships',
+        'relations',
+      ])
+        db.collection(colName).limit(80).get().then((snap) {
+          for (final doc in snap.docs) {
+            final d = doc.data();
+            final type = (d['type'] ??
+                    d['relationType'] ??
+                    d['relationshipType'] ??
+                    d['category'] ??
+                    '')
+                .toString()
+                .toUpperCase()
+                .trim();
+            final status =
+                (d['status'] ?? 'active').toString().toLowerCase().trim();
+            final isCp = type == 'CP' ||
+                type == 'LOVER' ||
+                type == 'LOVERS' ||
+                type == 'COUPLE' ||
+                type == 'عشاق';
+            if (!isCp) continue;
+            if (status == 'rejected' ||
+                status == 'ended' ||
+                status == 'cancelled' ||
+                status == 'broken') {
+              continue;
+            }
+            final u1 = (d['user1Id'] ??
+                    d['senderId'] ??
+                    d['fromUid'] ??
+                    d['uid1'] ??
+                    '')
+                .toString();
+            final u2 = (d['user2Id'] ??
+                    d['receiverId'] ??
+                    d['toUid'] ??
+                    d['uid2'] ??
+                    '')
+                .toString();
+            if (u1.isNotEmpty && u2.isNotEmpty) {
+              linkPair(u1, u2);
+            } else if (d['users'] is List && (d['users'] as List).length >= 2) {
+              final list = d['users'] as List;
+              linkPair(list[0].toString(), list[1].toString());
+            }
           }
-          final u1 = (d['user1Id'] ?? d['senderId'] ?? d['fromUid'] ?? d['uid1'] ?? '').toString();
-          final u2 = (d['user2Id'] ?? d['receiverId'] ?? d['toUid'] ?? d['uid2'] ?? '').toString();
-          if (u1.isNotEmpty && u2.isNotEmpty) {
-            linkPair(u1, u2);
-          } else if (d['users'] is List && (d['users'] as List).length >= 2) {
-            final list = d['users'] as List;
-            linkPair(list[0].toString(), list[1].toString());
-          }
-        }
-      } catch (_) {}
-    }
+        }).catchError((_) {}),
+    ]);
 
     cachedProfiles.forEach((uid, d) {
-      final directPartner = (d['cpPartnerId'] ?? d['cpUid'] ?? d['partnerId'] ?? '').toString().trim();
+      final directPartner =
+          (d['cpPartnerId'] ?? d['cpUid'] ?? d['partnerId'] ?? '')
+              .toString()
+              .trim();
       if (directPartner.isNotEmpty) {
         linkPair(uid, directPartner);
       }
@@ -179,12 +217,15 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         if (cpEntry is String && cpEntry.isNotEmpty) {
           linkPair(uid, cpEntry);
         } else if (cpEntry is Map) {
-          final pId = (cpEntry['partnerId'] ?? cpEntry['uid'] ?? cpEntry['userId'] ?? '').toString();
+          final pId =
+              (cpEntry['partnerId'] ?? cpEntry['uid'] ?? cpEntry['userId'] ?? '')
+                  .toString();
           if (pId.isNotEmpty) linkPair(uid, pId);
         }
       }
     });
 
+    _rawCpCache = cpMap;
     return cpMap;
   }
 
@@ -199,90 +240,105 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final cutoffDate = now.subtract(window);
     final cutoffMs = cutoffDate.millisecondsSinceEpoch;
 
-    final Map<String, Map<String, dynamic>> profiles = {};
-    try {
-      final pubSnap = await db.collection('public_profiles').limit(100).get();
-      for (final doc in pubSnap.docs) {
-        profiles[doc.id] = Map<String, dynamic>.from(doc.data());
-      }
-    } catch (_) {}
+        final bool cacheValid = _rawCacheTime != null &&
+        now.difference(_rawCacheTime!).inSeconds < 45 &&
+        _rawProfilesCache.isNotEmpty;
 
-    try {
-      final usersSnap = await db.collection('users').limit(100).get();
-      for (final doc in usersSnap.docs) {
-        profiles[doc.id] = {
-          ...?profiles[doc.id],
-          ...doc.data(),
-        };
-      }
-    } catch (_) {}
+    if (!cacheValid) {
+      final Map<String, Map<String, dynamic>> fetchedProfiles = {};
+      List<Map<String, dynamic>> fetchedTxs = [];
 
-    final activeCpMap = await _fetchActiveCpPairs(db, profiles);
+      await Future.wait([
+        db.collection('public_profiles').limit(80).get().then((pubSnap) {
+          for (final doc in pubSnap.docs) {
+            fetchedProfiles[doc.id] = {
+              ...?fetchedProfiles[doc.id],
+              ...doc.data(),
+            };
+          }
+        }).catchError((_) {}),
+        db.collection('users').limit(80).get().then((usersSnap) {
+          for (final doc in usersSnap.docs) {
+            fetchedProfiles[doc.id] = {
+              ...?fetchedProfiles[doc.id],
+              ...doc.data(),
+            };
+          }
+        }).catchError((_) {}),
+        (() async {
+          QuerySnapshot<Map<String, dynamic>> txSnap;
+          try {
+            txSnap = await db
+                .collection('gift_transactions')
+                .orderBy('createdAt', descending: true)
+                .limit(220)
+                .get();
+          } catch (_) {
+            txSnap = await db.collection('gift_transactions').limit(220).get();
+          }
+          fetchedTxs = txSnap.docs.map((d) => d.data()).toList(growable: false);
+        })().catchError((_) {}),
+      ]);
+
+      _rawProfilesCache = fetchedProfiles;
+      _rawTxCache = fetchedTxs;
+      _rawCpCache = null;
+      _rawCacheTime = now;
+    }
+
+    final profiles = _rawProfilesCache;
+    final activeCpMap = _tabIndex == 2
+        ? await _fetchActiveCpPairs(db, profiles)
+        : (_rawCpCache ?? const <String, String>{});
 
     final Map<String, int> sentByUid = {};
     final Map<String, int> receivedByUid = {};
     final Map<String, int> cpCoupleTotals = {};
     final Map<String, int> roomTotals = {};
-    final Map<String, int> agencyTotals = {};
 
-    try {
-              QuerySnapshot<Map<String, dynamic>> txSnap;
-      try {
-        txSnap = await db
-            .collection('gift_transactions')
-            .orderBy('createdAt', descending: true)
-            .limit(400)
-            .get();
-      } catch (_) {
-        txSnap = await db.collection('gift_transactions').limit(400).get();
+    for (final d in _rawTxCache) {
+      final ts = d['createdAt'];
+      final tsMs = d['createdAtMs'] ?? d['timestampMs'];
+      if (ts is Timestamp && ts.toDate().isBefore(cutoffDate)) continue;
+      if (tsMs is num && tsMs > 0 && tsMs < cutoffMs) continue;
+
+      final sUid = (d['senderId'] ?? d['senderUid'] ?? '').toString().trim();
+      final rUid = (d['receiverId'] ?? d['recipientId'] ?? d['receiverUid'] ?? '')
+          .toString()
+          .trim();
+      final rmId = (d['roomId'] ?? '').toString().trim();
+
+      final cost =
+          ((d['paidCost'] ?? d['totalCost'] ?? d['coins'] ?? 0) as num).toInt();
+      final recv = ((d['recipientShareCoins'] ??
+                  d['paidCost'] ??
+                  d['totalCost'] ??
+                  d['coins'] ??
+                  0) as num)
+              .toInt();
+
+      if (rmId.isNotEmpty && cost > 0) {
+        roomTotals[rmId] = (roomTotals[rmId] ?? 0) + cost;
       }
-      for (final doc in txSnap.docs) {
-        final d = doc.data();
-        final ts = d['createdAt'];
-        final tsMs = d['createdAtMs'] ?? d['timestampMs'];
-        if (ts is Timestamp && ts.toDate().isBefore(cutoffDate)) continue;
-        if (tsMs is num && tsMs > 0 && tsMs < cutoffMs) continue;
 
-        final sUid = (d['senderId'] ?? d['senderUid'] ?? '').toString().trim();
-        final rUid = (d['receiverId'] ?? d['recipientId'] ?? d['receiverUid'] ?? '').toString().trim();
-        final rmId = (d['roomId'] ?? '').toString().trim();
-        final agId = (d['agencyId'] ?? d['receiverAgencyId'] ?? '').toString().trim();
+      if (sUid.isEmpty || rUid.isEmpty || sUid == rUid) continue;
 
-                final cost = ((d['paidCost'] ?? d['totalCost'] ?? d['coins'] ?? 0) as num).toInt();
-        final recv = ((d['recipientShareCoins'] ??
-                    d['paidCost'] ??
-                    d['totalCost'] ??
-                    d['coins'] ??
-                    0) as num)
-                .toInt();
-
-        if (rmId.isNotEmpty && cost > 0) {
-          roomTotals[rmId] = (roomTotals[rmId] ?? 0) + cost;
+      if (_isCpCoupleTransaction(d, sUid, rUid, activeCpMap)) {
+        if (cost > 0) {
+          final sortedPair = [sUid, rUid]..sort();
+          final coupleKey = '${sortedPair[0]}_${sortedPair[1]}';
+          cpCoupleTotals[coupleKey] = (cpCoupleTotals[coupleKey] ?? 0) + cost;
         }
-        if (agId.isNotEmpty && cost > 0) {
-          agencyTotals[agId] = (agencyTotals[agId] ?? 0) + cost;
+      } else {
+        if (cost > 0) {
+          sentByUid[sUid] = (sentByUid[sUid] ?? 0) + cost;
         }
-
-        if (sUid.isEmpty || rUid.isEmpty || sUid == rUid) continue;
-
-        if (_isCpCoupleTransaction(d, sUid, rUid, activeCpMap)) {
-          if (cost > 0) {
-            final sortedPair = [sUid, rUid]..sort();
-            final coupleKey = '${sortedPair[0]}_${sortedPair[1]}';
-            cpCoupleTotals[coupleKey] = (cpCoupleTotals[coupleKey] ?? 0) + cost;
-          }
-        } else {
-          if (cost > 0) {
-            sentByUid[sUid] = (sentByUid[sUid] ?? 0) + cost;
-          }
-          if (recv > 0) {
-            receivedByUid[rUid] = (receivedByUid[rUid] ?? 0) + recv;
-          }
+        if (recv > 0) {
+          receivedByUid[rUid] = (receivedByUid[rUid] ?? 0) + recv;
         }
       }
-    } catch (_) {}
-
-    if (_tabIndex == 2) {
+    }
+        if (_tabIndex == 2) {
       final Set<String> allCoupleKeys = {...cpCoupleTotals.keys};
       activeCpMap.forEach((u1, u2) {
         final pair = [u1, u2]..sort();
