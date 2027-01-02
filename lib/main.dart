@@ -389,34 +389,55 @@ String? _localUploadedBackgroundUrl;
     });
   }
 
-  Future<void> _sendRoomComboAgain() async {
+    Future<void> _sendRoomComboAgain() async {
     final gift = _roomComboGift;
-    if (gift == null || _roomComboSending) return;
+    if (gift == null) return;
     final roomId = (_roomArguments['roomId'] ?? '').toString().trim();
     if (roomId.isEmpty) return;
-    setState(() => _roomComboSending = true);
+
+    final mode = _roomComboRecipientMode;
+    final recipients = List<String>.from(_roomComboRecipientIds);
+    final useBag = _roomComboUseBag;
+
+    _startRoomCombo(
+      gift: gift,
+      quantity: 1,
+      recipientMode: mode,
+      recipientIds: recipients,
+      useGiftBag: useBag,
+      resetCount: false,
+    );
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    _roomEffectCoordinator.ingestGiftMessage(<String, dynamic>{
+      'id': 'local_combo_${nowMs}_${_roomComboCount}',
+      'giftId': gift.id,
+      'giftName': gift.nameAr,
+      'assetKey': gift.assetKey,
+      'imageUrl': gift.imageUrl,
+      'quantity': 1,
+      'senderUid': FirebaseAuth.instance.currentUser?.uid ?? '',
+      'displayName': _ownerDisplayName,
+      'profileImageUrl': _ownerPhotoUrl,
+      'giftEffectEventId': 'local_fx_${nowMs}_${_roomComboCount}',
+      'giftEffectMode': 'none',
+      'giftEffectAssetKey': gift.assetKey,
+      'giftEffectDurationMs': 1800,
+      'giftEffectRecipientUids': recipients,
+    }, nowMs: nowMs);
+
     try {
       final result = await RoomGiftService().send(
         roomId: roomId,
         giftId: gift.id,
         quantity: 1,
-        recipientMode: _roomComboRecipientMode,
-        recipientIds: _roomComboRecipientIds,
-        useGiftBag: _roomComboUseBag,
+        recipientMode: mode,
+        recipientIds: recipients,
+        useGiftBag: useBag,
       );
       final balance = (result['balance'] as num?)?.toInt();
       if (balance != null) {
         GiftCatalogService.updateCachedBalance(balance);
-      }
-      if (mounted) {
-        _startRoomCombo(
-          gift: gift,
-          quantity: 1,
-          recipientMode: _roomComboRecipientMode,
-          recipientIds: _roomComboRecipientIds,
-          useGiftBag: _roomComboUseBag,
-          resetCount: false,
-        );
       }
     } catch (e) {
       if (mounted) {
@@ -424,8 +445,6 @@ String? _localUploadedBackgroundUrl;
           SnackBar(content: Text('تعذر تكرار الهدية: $e')),
         );
       }
-    } finally {
-      if (mounted) setState(() => _roomComboSending = false);
     }
   }
   @override
