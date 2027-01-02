@@ -103,9 +103,18 @@ function weightedPick(items){
   return items[items.length-1]||null;
 }
 
-function drawAttempts(explosion,attempts){
-  const chance=Math.max(0,Math.min(10000,Number(explosion?.winProbabilityBps||3000)));
-  const items=rewardItems(explosion);
+function drawAttempts(explosion,attempts,top3=false){
+  const chance=Math.max(0,Math.min(10000,Number(
+    top3 ? (explosion?.top3WinProbabilityBps||8500) : (explosion?.winProbabilityBps||5000)
+  )));
+  let items=rewardItems(explosion);
+  if(top3){
+    const coinItems=items.filter((i)=>i.type==="coins").sort((a,b)=>b.coins-a.coins);
+    if(coinItems.length>0){
+      const topCount=Math.max(1,Number(explosion?.top3ExclusiveTopPrizesCount||3));
+      items=coinItems.slice(0,topCount);
+    }
+  }
   const outcomes=[];
   for(let i=0;i<attempts;i+=1){
     if(crypto.randomInt(10000)>=chance||items.length===0){
@@ -148,7 +157,7 @@ export async function registerRocketEntry(db,uid,explosionId,nowMs=Date.now()){
     presenceSource="legacy_room_presence";
   }
 
-  const attempts=isTop3(explosion,uid)?2:1;
+  const attempts=isTop3(explosion,uid)?Number(explosion?.topContributorAttempts||3):1;
   const ref=explosionRef.collection("entries").doc(uid);
   await ref.set({
     uid,
@@ -177,8 +186,9 @@ export async function claimRocketReward(db,uid,explosionId,nowMs=Date.now()){
   const contributor=isContributor(explosion,uid);
   if(!contributor&&!entrySnap.exists) throw Error("not_eligible");
 
-  const attempts=isTop3(explosion,uid)?2:1;
-  const drawnOutcomes=drawAttempts(explosion,attempts);
+  const top3=isTop3(explosion,uid);
+const attempts=top3?Number(explosion?.topContributorAttempts||3):1;
+const drawnOutcomes=drawAttempts(explosion,attempts,top3);
   const resultRef=explosionRef.collection("results").doc(uid);
   const userRef=db.collection("users").doc(uid);
   const noWinMessageAr=clean(explosion.noWinMessageAr)||"حظ أوفر في المرة القادمة";
