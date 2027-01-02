@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MeMo</string>
-    <string name="facebook_app_id">1051087937398185</string>
-    <string name="fb_login_protocol_scheme">fb1051087937398185</string>
-    <string name="facebook_client_token">d41c65b781b524ccdccb84aa39dcf4a5</string>
+    <string name="app_name">Memo voice chat</string>
+    <string name="facebook_app_id">1982980169779662</string>
+    <string name="fb_login_protocol_scheme">fb1982980169779662</string>
+    <string name="facebook_client_token">59b3c895f7c89f088f5caadad18f3993</string>
 </resources>
